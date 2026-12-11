@@ -1,20 +1,14 @@
-# Large SQLite DB (exceeds GitHub 100 MB file limit; web uses chunked web/public/data/pack_*.bin)
-android/app/src/main/assets/cbyd.db
-
-# Web
+.venv/
+build/
+dist/
+__pycache__/
+*.py[cod]
+*$py.class
+flashcards/
+*.egg-info/
+cbyd.db
+*.tsbuildinfo
 web/node_modules/
 web/dist/
-web/.vite/
-
-# Android
-android/.gradle/
-android/.kotlin/
-android/build/
-android/app/build/
-android/local.properties
-android/.idea/
-*.iml
-
-# OS / Misc
-.DS_Store
-Thumbs.db
+web/.env.local
+firebase-debug.log
