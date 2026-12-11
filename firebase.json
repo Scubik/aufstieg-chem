@@ -1,5 +1,18 @@
 {
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Aufstieg | Химия",
+        "supportEmail": "kusmarcev17@gmail.com",
+        "authorizedRedirectUris": [
+          "https://aufstieg-c935a.firebaseapp.com/__/auth/handler",
+          "https://scubik.github.io",
+          "http://localhost:5173"
+        ]
+      }
+    }
   }
 }
