@@ -1,14 +1,20 @@
 import React from 'react';
 import {
+  Cloud,
   Copy,
   ExternalLink,
   FlaskConical,
   Globe,
+  LogIn,
+  LogOut,
   MessageSquare,
   Send,
-  User,
+  ShieldCheck,
+  User as UserIcon,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type { AppThemeMode, ViewMode } from '../types/models';
+import type { SyncStatus } from '../data/cloudSync';
 import { AufstiegChairLogo } from '../components/AufstiegLogo';
 import { openExternalUrl } from '../utils/telegram';
 
@@ -16,16 +22,40 @@ interface ContactsScreenProps {
   themeMode: AppThemeMode;
   adaptiveDark: boolean;
   defaultViewMode: ViewMode;
+  authUser: User | null;
+  authBusy: boolean;
+  isAdmin: boolean;
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  isFirebaseConfigured: boolean;
+  onSignInGoogle: () => void;
+  onSignOut: () => void;
   onThemeModeChange: (m: AppThemeMode) => void;
   onAdaptiveDarkChange: (v: boolean) => void;
   onDefaultViewModeChange: (v: ViewMode) => void;
   onShowMessage: (msg: string) => void;
 }
 
+const SYNC_STATUS_LABEL: Record<SyncStatus, string> = {
+  idle: 'Ожидание',
+  syncing: 'Синхронизация…',
+  synced: 'Синхронизировано',
+  error: 'Ошибка синхронизации',
+  offline: 'Локальный режим',
+};
+
 export const ContactsScreen: React.FC<ContactsScreenProps> = ({
   themeMode,
   adaptiveDark,
   defaultViewMode,
+  authUser,
+  authBusy,
+  isAdmin,
+  syncStatus,
+  syncError,
+  isFirebaseConfigured,
+  onSignInGoogle,
+  onSignOut,
   onThemeModeChange,
   onAdaptiveDarkChange,
   onDefaultViewModeChange,
@@ -50,6 +80,106 @@ export const ContactsScreen: React.FC<ContactsScreenProps> = ({
             <AufstiegChairLogo strokeColor="#FFFFFF" flagColor="#93C5FD" />
           </div>
           <div style={{ fontSize: 22, fontWeight: 700 }}>Aufstieg | Химия</div>
+        </div>
+
+        <div>
+          <div className="section-title">Аккаунт и синхронизация</div>
+          <div className="section-card">
+            {!isFirebaseConfigured ? (
+              <div className="setting-block">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Cloud size={20} color="var(--on-surface-variant)" />
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>Облачная синхронизация не настроена</div>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--on-surface-variant)', lineHeight: 1.45 }}>
+                  Добавьте переменные <code>VITE_FIREBASE_*</code> в окружение сборки, чтобы включить
+                  вход через Google и синхронизацию прогресса.
+                </div>
+              </div>
+            ) : authUser ? (
+              <div className="setting-block">
+                <div className="account-row">
+                  {authUser.photoURL ? (
+                    <img
+                      src={authUser.photoURL}
+                      alt=""
+                      className="account-avatar"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="account-avatar account-avatar-fallback">
+                      {(authUser.displayName || authUser.email || '?').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 15, fontWeight: 700 }}>
+                        {authUser.displayName || 'Пользователь'}
+                      </span>
+                      {isAdmin && (
+                        <span className="admin-badge">
+                          <ShieldCheck size={12} />
+                          Админ
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        color: 'var(--on-surface-variant)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {authUser.email}
+                    </div>
+                  </div>
+
+                  <span className={`sync-pill sync-pill-${syncStatus}`}>
+                    {SYNC_STATUS_LABEL[syncStatus]}
+                  </span>
+                </div>
+
+                {syncError && (
+                  <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{syncError}</div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="btn-cta-secondary"
+                    style={{ width: 'auto', height: 36, padding: '0 14px' }}
+                    onClick={onSignOut}
+                    disabled={authBusy}
+                  >
+                    <LogOut size={15} />
+                    Выйти
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="setting-block">
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Вход через Google</div>
+                <div style={{ fontSize: 13, color: 'var(--on-surface-variant)', lineHeight: 1.45 }}>
+                  Сохраняйте избранное, изученные синтезы и цепочки, историю просмотров и настройки
+                  между устройствами.
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    className="btn-cta-primary"
+                    style={{ width: 'auto', height: 40, padding: '0 16px' }}
+                    onClick={onSignInGoogle}
+                    disabled={authBusy}
+                  >
+                    <LogIn size={16} />
+                    {authBusy ? 'Вход…' : 'Войти через Google'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <div>
@@ -86,7 +216,7 @@ export const ContactsScreen: React.FC<ContactsScreenProps> = ({
               Нашли ошибку или есть идея для улучшения — напишите нам в Telegram:
             </div>
             <ContactRow
-              icon={<User size={20} color="var(--primary)" />}
+              icon={<UserIcon size={20} color="var(--primary)" />}
               title="@Eadweardik"
               subtitle="t.me/Eadweardik"
               onClick={() => openExternalUrl('https://t.me/Eadweardik')}
@@ -94,7 +224,7 @@ export const ContactsScreen: React.FC<ContactsScreenProps> = ({
             />
             <div className="divider" />
             <ContactRow
-              icon={<User size={20} color="var(--primary)" />}
+              icon={<UserIcon size={20} color="var(--primary)" />}
               title="@yasher2027"
               subtitle="t.me/yasher2027"
               onClick={() => openExternalUrl('https://t.me/yasher2027')}

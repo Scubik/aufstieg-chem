@@ -1,0 +1,228 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (must match request.auth.uid)
+// Fields (all optional to support partial merge writes):
+//   - favorites: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
+//   - completed: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
+//   - inorganicFavorites: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
+//   - inorganicCompleted: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
+//   - history: list<map> (max 60 items; boundary checks on first & last; exact keys:
+//       ['path', 'lastStep', 'totalSteps', 'timestamp'],
+//       path: string 1..512, lastStep: int 0..10000 <= totalSteps,
+//       totalSteps: int 0..10000, timestamp: int >= 0)
+//   - themeMode: string ('system' | 'light' | 'dark')
+//   - adaptiveDark: bool
+//   - defaultViewMode: string ('feed' | 'canvas')
+//   - email: string (0..256 chars)
+//   - displayName: string (0..128 chars)
+//   - photoURL: string (0..512 chars)
+//   - createdAt: timestamp | int >= 0 (immutable once set)
+//   - lastSeenAt: timestamp | int >= 0
+//   - updatedAt: timestamp | int >= 0
+//   - sessionsCount: int (0..10000000)
+//   - organicOpenedCount: int (0..10000000)
+//   - inorganicOpenedCount: int (0..10000000)
+//   - inorganicRevealsCount: int (0..10000000)
+//   - pdfExportsCount: int (0..10000000)
+//
+// Collection: resources
+// Document ID: {resourceId}
+// Fields:
+//   - title: string (required, 1..160 chars)
+//   - description: string (required, 0..1000 chars)
+//   - url: string (required, 0..1000 chars, empty or ^https?://.*)
+//   - category: string (required, 1..60 chars)
+//   - order: int (required, 0..100000)
+//   - createdAt: timestamp | int >= 0 (optional, immutable once set)
+//   - updatedAt: timestamp | int >= 0 (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+             request.auth.token.email == 'kusmarcev17@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidTimestampOrInt(val) {
+      return val is timestamp || (val is int && val >= 0);
+    }
+
+    function isValidCounter(val) {
+      return val is int && val >= 0 && val <= 10000000;
+    }
+
+    function isValidSyncId(val) {
+      return val is string && val.size() >= 1 && val.size() <= 512;
+    }
+
+    function isValidSyncIdList(listVal) {
+      return listVal is list &&
+             listVal.size() <= 2000 &&
+             (listVal.size() == 0 || (
+               isValidSyncId(listVal[0]) &&
+               isValidSyncId(listVal[listVal.size() - 1])
+             ));
+    }
+
+    function isValidHistoryItem(item) {
+      return item is map &&
+             item.keys().hasAll(['path', 'lastStep', 'totalSteps', 'timestamp']) &&
+             item.keys().hasOnly(['path', 'lastStep', 'totalSteps', 'timestamp']) &&
+             item.path is string &&
+             item.path.size() >= 1 &&
+             item.path.size() <= 512 &&
+             item.totalSteps is int &&
+             item.totalSteps >= 0 &&
+             item.totalSteps <= 10000 &&
+             item.lastStep is int &&
+             item.lastStep >= 0 &&
+             item.lastStep <= 10000 &&
+             item.lastStep <= item.totalSteps &&
+             item.timestamp is int &&
+             item.timestamp >= 0;
+    }
+
+    function isValidHistoryList(listVal) {
+      return listVal is list &&
+             listVal.size() <= 60 &&
+             (listVal.size() == 0 || (
+               isValidHistoryItem(listVal[0]) &&
+               isValidHistoryItem(listVal[listVal.size() - 1])
+             ));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserSyncDoc(data) {
+      return data.keys().hasOnly([
+               'favorites',
+               'completed',
+               'inorganicFavorites',
+               'inorganicCompleted',
+               'history',
+               'themeMode',
+               'adaptiveDark',
+               'defaultViewMode',
+               'email',
+               'displayName',
+               'photoURL',
+               'createdAt',
+               'lastSeenAt',
+               'updatedAt',
+               'sessionsCount',
+               'organicOpenedCount',
+               'inorganicOpenedCount',
+               'inorganicRevealsCount',
+               'pdfExportsCount'
+             ]) &&
+             (!('favorites' in data) || isValidSyncIdList(data.favorites)) &&
+             (!('completed' in data) || isValidSyncIdList(data.completed)) &&
+             (!('inorganicFavorites' in data) || isValidSyncIdList(data.inorganicFavorites)) &&
+             (!('inorganicCompleted' in data) || isValidSyncIdList(data.inorganicCompleted)) &&
+             (!('history' in data) || isValidHistoryList(data.history)) &&
+             (!('themeMode' in data) || (data.themeMode is string && data.themeMode in ['system', 'light', 'dark'])) &&
+             (!('adaptiveDark' in data) || (data.adaptiveDark is bool)) &&
+             (!('defaultViewMode' in data) || (data.defaultViewMode is string && data.defaultViewMode in ['feed', 'canvas'])) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512)) &&
+             (!('createdAt' in data) || isValidTimestampOrInt(data.createdAt)) &&
+             (!('lastSeenAt' in data) || isValidTimestampOrInt(data.lastSeenAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt)) &&
+             (!('sessionsCount' in data) || isValidCounter(data.sessionsCount)) &&
+             (!('organicOpenedCount' in data) || isValidCounter(data.organicOpenedCount)) &&
+             (!('inorganicOpenedCount' in data) || isValidCounter(data.inorganicOpenedCount)) &&
+             (!('inorganicRevealsCount' in data) || isValidCounter(data.inorganicRevealsCount)) &&
+             (!('pdfExportsCount' in data) || isValidCounter(data.pdfExportsCount));
+    }
+
+    function isValidResourceDoc(data) {
+      return data.keys().hasAll([
+               'title',
+               'description',
+               'url',
+               'category',
+               'order'
+             ]) &&
+             data.keys().hasOnly([
+               'title',
+               'description',
+               'url',
+               'category',
+               'order',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 160 &&
+             data.description is string &&
+             data.description.size() <= 1000 &&
+             data.url is string &&
+             data.url.size() <= 1000 &&
+             (data.url == '' || data.url.matches('^https?://.*')) &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 60 &&
+             data.order is int &&
+             data.order >= 0 &&
+             data.order <= 100000 &&
+             (!('createdAt' in data) || isValidTimestampOrInt(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUserSyncDoc(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidUserSyncDoc(request.resource.data) &&
+                       (!('createdAt' in resource.data) ||
+                         (('createdAt' in request.resource.data) &&
+                          request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidResourceDoc(request.resource.data);
+      allow update: if isAdmin() &&
+                       isValidResourceDoc(request.resource.data) &&
+                       (!('createdAt' in resource.data) ||
+                         (('createdAt' in request.resource.data) &&
+                          request.resource.data.createdAt == resource.data.createdAt));
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

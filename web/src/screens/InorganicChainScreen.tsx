@@ -23,6 +23,7 @@ interface InorganicChainScreenProps {
   onBack: () => void;
   onToggleFavorite: () => void;
   onToggleCompleted: () => void;
+  onRevealCompound?: () => void;
 }
 
 interface BoardTransform {
@@ -148,6 +149,7 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
   onBack,
   onToggleFavorite,
   onToggleCompleted,
+  onRevealCompound,
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -315,11 +317,13 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
   const handleRevealX = useCallback((xKey: string) => {
     hapticLight();
     setRevealedKeys((prev) => {
+      if (prev.has(xKey)) return prev;
+      onRevealCompound?.();
       const next = new Set(prev);
       next.add(xKey);
       return next;
     });
-  }, []);
+  }, [onRevealCompound]);
 
   const handleHideX = useCallback((xKey: string) => {
     hapticLight();

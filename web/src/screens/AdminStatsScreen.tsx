@@ -1,0 +1,253 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import type { AdminUserStatsRow } from '../types/models';
+import { fetchAllUsersStats } from '../data/cloudSync';
+
+interface AdminStatsScreenProps {
+  onShowMessage: (msg: string) => void;
+}
+
+function formatDateTime(ms: number): string {
+  if (!ms) return '—';
+  try {
+    return new Date(ms).toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '—';
+  }
+}
+
+export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
+  const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAllUsersStats();
+      setRows(data);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Не удалось загрузить статистику';
+      setError(msg);
+      onShowMessage(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, [onShowMessage]);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+
+  const summary = useMemo(() => {
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    let active7d = 0;
+    let totalSessions = 0;
+    let organicOpened = 0;
+    let inorganicOpened = 0;
+    let totalCompleted = 0;
+    let totalFavorites = 0;
+    let pdfExports = 0;
+
+    for (const r of rows) {
+      if (r.lastSeenAtMs >= weekAgo) active7d++;
+      totalSessions += r.sessionsCount;
+      organicOpened += r.organicOpenedCount;
+      inorganicOpened += r.inorganicOpenedCount;
+      totalCompleted += r.completedCount + r.inorganicCompletedCount;
+      totalFavorites += r.favoritesCount + r.inorganicFavoritesCount;
+      pdfExports += r.pdfExportsCount;
+    }
+
+    return {
+      totalUsers: rows.length,
+      active7d,
+      totalSessions,
+      organicOpened,
+      inorganicOpened,
+      totalCompleted,
+      totalFavorites,
+      pdfExports,
+    };
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        r.email.toLowerCase().includes(q) ||
+        r.displayName.toLowerCase().includes(q) ||
+        r.uid.toLowerCase().includes(q),
+    );
+  }, [rows, query]);
+
+  return (
+    <div className="page-scroll">
+      <div className="page-container">
+        <div className="section-heading-row" style={{ flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h1 className="page-title">Статистика пользователей</h1>
+            <span className="admin-badge">
+              <ShieldCheck size={13} />
+              Админ
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="btn-cta-secondary"
+            style={{ width: 'auto', height: 38, padding: '0 14px' }}
+            onClick={loadStats}
+            disabled={loading}
+          >
+            <RefreshCw size={15} />
+            Обновить
+          </button>
+        </div>
+
+        <div className="admin-kpi-grid">
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.totalUsers}</div>
+            <div className="admin-kpi-lbl">Всего пользователей</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.active7d}</div>
+            <div className="admin-kpi-lbl">Активны за 7 дней</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.totalSessions}</div>
+            <div className="admin-kpi-lbl">Сессий</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.organicOpened}</div>
+            <div className="admin-kpi-lbl">Открыто органики</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.inorganicOpened}</div>
+            <div className="admin-kpi-lbl">Открыто цепочек</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.totalCompleted}</div>
+            <div className="admin-kpi-lbl">Изучено всего</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.totalFavorites}</div>
+            <div className="admin-kpi-lbl">В избранном</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.pdfExports}</div>
+            <div className="admin-kpi-lbl">Экспортов PDF</div>
+          </div>
+        </div>
+
+        <div className="search-box" style={{ maxWidth: 420 }}>
+          <Search size={17} color="var(--on-surface-variant)" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск по имени или email…"
+          />
+        </div>
+
+        {loading ? (
+          <div className="section-card resources-empty-card">
+            <div className="spinner" />
+            <div className="resources-empty-desc">Загрузка статистики пользователей…</div>
+          </div>
+        ) : error ? (
+          <div className="section-card resources-empty-card">
+            <div className="resources-empty-title">Ошибка загрузки</div>
+            <div className="resources-empty-desc" style={{ color: 'var(--error)' }}>
+              {error}
+            </div>
+          </div>
+        ) : filteredRows.length === 0 ? (
+          <div className="section-card resources-empty-card">
+            <div className="resources-empty-icon">
+              <Users size={26} />
+            </div>
+            <div className="resources-empty-title">Пользователи не найдены</div>
+            <div className="resources-empty-desc">
+              {query ? 'Попробуйте изменить поисковый запрос.' : 'Пока никто не входил в аккаунт.'}
+            </div>
+          </div>
+        ) : (
+          <div className="section-card admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Пользователь</th>
+                  <th>Последний визит</th>
+                  <th>Сессии</th>
+                  <th>Органика (откр / изуч / избр)</th>
+                  <th>Неорганика (откр / изуч / избр / X)</th>
+                  <th>PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((u) => {
+                  const initials = (u.displayName || u.email || '?').slice(0, 2).toUpperCase();
+                  return (
+                    <tr key={u.uid}>
+                      <td>
+                        <div className="admin-user-cell">
+                          {u.photoURL ? (
+                            <img
+                              src={u.photoURL}
+                              alt=""
+                              className="account-avatar"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <span className="account-avatar account-avatar-fallback">{initials}</span>
+                          )}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+                              {u.displayName || 'Без имени'}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: 'var(--on-surface-variant)',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {u.email || u.uid}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="mono" style={{ fontSize: 12 }}>
+                        {formatDateTime(u.lastSeenAtMs)}
+                      </td>
+                      <td className="mono">{u.sessionsCount}</td>
+                      <td className="mono">
+                        {u.organicOpenedCount} / {u.completedCount} / {u.favoritesCount}
+                      </td>
+                      <td className="mono">
+                        {u.inorganicOpenedCount} / {u.inorganicCompletedCount} /{' '}
+                        {u.inorganicFavoritesCount} / {u.inorganicRevealsCount}
+                      </td>
+                      <td className="mono">{u.pdfExportsCount}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -1,17 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Atom,
   AtSign,
+  BarChart3,
   BookOpen,
   Bookmark,
   Compass,
   FlaskConical,
+  LogIn,
   Moon,
   Search,
   Sun,
   SunMoon,
   X,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type {
   AppSection,
   AppThemeMode,
@@ -54,8 +57,20 @@ import { InorganicChainScreen } from './screens/InorganicChainScreen';
 import { FavoritesHistoryScreen } from './screens/FavoritesHistoryScreen';
 import { ContactsScreen } from './screens/ContactsScreen';
 import { ResourcesScreen } from './screens/ResourcesScreen';
+import { AdminStatsScreen } from './screens/AdminStatsScreen';
 import { SynthesisScreen } from './screens/SynthesisScreen';
 import { getTgWebApp, initTelegramApp, syncTelegramChrome } from './utils/telegram';
+import { isAdminUser, isFirebaseConfigured } from './firebase';
+import {
+  incrementUserStat,
+  pushUserSyncData,
+  signInWithGoogleAccount,
+  signOutAccount,
+  subscribeAuth,
+  subscribeUserSync,
+  type SyncStatus,
+  type UserSyncData,
+} from './data/cloudSync';
 
 const HISTORIC_SYNTHESIS_PATHS = [
   'images/Tropinone%20%28Robinson%201917%29',
@@ -119,6 +134,36 @@ export const App: React.FC = () => {
   const [quickSearchQuery, setQuickSearchQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
 
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(
+    isFirebaseConfigured ? 'idle' : 'offline',
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const isAdmin = isAdminUser(authUser);
+
+  const latestSyncDataRef = useRef<UserSyncData>({
+    favorites: favoritesList,
+    completed: completedList,
+    inorganicFavorites: inorgFavList,
+    inorganicCompleted: inorgCompList,
+    history,
+    themeMode,
+    adaptiveDark,
+    defaultViewMode,
+  });
+  latestSyncDataRef.current = {
+    favorites: favoritesList,
+    completed: completedList,
+    inorganicFavorites: inorgFavList,
+    inorganicCompleted: inorgCompList,
+    history,
+    themeMode,
+    adaptiveDark,
+    defaultViewMode,
+  };
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);
@@ -128,6 +173,101 @@ export const App: React.FC = () => {
     const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Firebase Auth & Firestore real-time sync
+  useEffect(() => {
+    return subscribeAuth((user) => {
+      setAuthUser(user);
+      if (!user) {
+        setSyncStatus(isFirebaseConfigured ? 'idle' : 'offline');
+        setSyncError(null);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (section === 'admin' && !isAdmin) {
+      setSection('overview');
+    }
+  }, [section, isAdmin]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    return subscribeUserSync(
+      authUser,
+      () => latestSyncDataRef.current,
+      (merged) => {
+        setFavoritesList(merged.favorites);
+        saveFavorites(merged.favorites);
+        setCompletedList(merged.completed);
+        saveCompleted(merged.completed);
+        setInorgFavList(merged.inorganicFavorites);
+        saveInorganicFavorites(merged.inorganicFavorites);
+        setInorgCompList(merged.inorganicCompleted);
+        saveInorganicCompleted(merged.inorganicCompleted);
+        setHistory(merged.history);
+        saveHistory(merged.history);
+        setThemeMode(merged.themeMode);
+        saveThemeMode(merged.themeMode);
+        setAdaptiveDark(merged.adaptiveDark);
+        saveAdaptiveDark(merged.adaptiveDark);
+        setDefaultViewMode(merged.defaultViewMode);
+        saveDefaultViewMode(merged.defaultViewMode);
+      },
+      (st, errMsg) => {
+        setSyncStatus(st);
+        setSyncError(errMsg ?? null);
+      },
+    );
+  }, [authUser]);
+
+  const syncPatchToCloud = useCallback(
+    (patch: Partial<UserSyncData>) => {
+      if (!authUser) return;
+      const payload: UserSyncData = {
+        ...latestSyncDataRef.current,
+        ...patch,
+      };
+      latestSyncDataRef.current = payload;
+      setSyncStatus('syncing');
+      pushUserSyncData(authUser.uid, payload)
+        .then(() => {
+          setSyncStatus('synced');
+          setSyncError(null);
+        })
+        .catch((e) => {
+          setSyncStatus('error');
+          setSyncError(e instanceof Error ? e.message : 'Ошибка синхронизации');
+        });
+    },
+    [authUser],
+  );
+
+  const handleSignInGoogle = useCallback(async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    try {
+      await signInWithGoogleAccount();
+      showToast('Вход выполнен');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Не удалось войти через Google');
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [authBusy, showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    try {
+      await signOutAccount();
+      showToast('Вы вышли из аккаунта');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Не удалось выйти');
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [authBusy, showToast]);
 
   // Keyboard shortcut Ctrl+K / Cmd+K for global quick search
   useEffect(() => {
@@ -265,69 +405,93 @@ export const App: React.FC = () => {
     return { inorganic: inorg, organic: org };
   }, [quickSearchQuery, inorganicItems, allItems]);
 
-  const toggleFavorite = useCallback((path: string) => {
-    setFavoritesList((prev) => {
-      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
-      saveFavorites(next);
-      return next;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (path: string) => {
+      setFavoritesList((prev) => {
+        const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
+        saveFavorites(next);
+        syncPatchToCloud({ favorites: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
 
-  const toggleCompleted = useCallback((path: string) => {
-    setCompletedList((prev) => {
-      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
-      saveCompleted(next);
-      return next;
-    });
-  }, []);
+  const toggleCompleted = useCallback(
+    (path: string) => {
+      setCompletedList((prev) => {
+        const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
+        saveCompleted(next);
+        syncPatchToCloud({ completed: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
 
-  const toggleInorganicFavorite = useCallback((id: string) => {
-    setInorgFavList((prev) => {
-      const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
-      saveInorganicFavorites(next);
-      return next;
-    });
-  }, []);
+  const toggleInorganicFavorite = useCallback(
+    (id: string) => {
+      setInorgFavList((prev) => {
+        const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
+        saveInorganicFavorites(next);
+        syncPatchToCloud({ inorganicFavorites: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
 
-  const toggleInorganicCompleted = useCallback((id: string) => {
-    setInorgCompList((prev) => {
-      const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
-      saveInorganicCompleted(next);
-      return next;
-    });
-  }, []);
+  const toggleInorganicCompleted = useCallback(
+    (id: string) => {
+      setInorgCompList((prev) => {
+        const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
+        saveInorganicCompleted(next);
+        syncPatchToCloud({ inorganicCompleted: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
 
-  const recordHistory = useCallback((path: string, lastStep: number, totalSteps: number) => {
-    setHistory((prev) => {
-      const filtered = prev.filter((e) => e.path !== path);
-      const next: HistoryEntry[] = [
-        { path, lastStep, totalSteps, timestamp: Date.now() },
-        ...filtered,
-      ].slice(0, 60);
-      saveHistory(next);
-      return next;
-    });
-  }, []);
+  const recordHistory = useCallback(
+    (path: string, lastStep: number, totalSteps: number) => {
+      setHistory((prev) => {
+        const filtered = prev.filter((e) => e.path !== path);
+        const next: HistoryEntry[] = [
+          { path, lastStep, totalSteps, timestamp: Date.now() },
+          ...filtered,
+        ].slice(0, 60);
+        saveHistory(next);
+        syncPatchToCloud({ history: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
 
   const clearHistory = useCallback(() => {
     setHistory([]);
     saveHistory([]);
+    syncPatchToCloud({ history: [] });
     showToast('История просмотров очищена');
-  }, [showToast]);
+  }, [showToast, syncPatchToCloud]);
 
   const handleThemeChange = (mode: AppThemeMode) => {
     setThemeMode(mode);
     saveThemeMode(mode);
+    syncPatchToCloud({ themeMode: mode });
   };
 
   const handleAdaptiveDarkChange = (v: boolean) => {
     setAdaptiveDark(v);
     saveAdaptiveDark(v);
+    syncPatchToCloud({ adaptiveDark: v });
   };
 
   const handleDefaultViewChange = (v: ViewMode) => {
     setDefaultViewMode(v);
     saveDefaultViewMode(v);
+    syncPatchToCloud({ defaultViewMode: v });
   };
 
   const openSynthesis = useCallback(
@@ -345,6 +509,9 @@ export const App: React.FC = () => {
         } else {
           setSeqStack([seq]);
           recordHistory(item.path, 0, seq.steps.length);
+          if (authUser) {
+            incrementUserStat(authUser.uid, 'organicOpenedCount');
+          }
         }
       } catch (err) {
         setSeqError(err instanceof Error ? err.message : String(err));
@@ -352,25 +519,31 @@ export const App: React.FC = () => {
         setSeqLoading(false);
       }
     },
-    [recordHistory],
+    [recordHistory, authUser],
   );
 
-  const openInorganicChain = useCallback(async (chainId: string) => {
-    setActiveItem(null);
-    setSeqStack([]);
-    setActiveChainId(chainId);
-    setActiveChain(null);
-    setChainError(null);
-    setChainLoading(true);
-    try {
-      const detail = await inorganicRepository.loadChain(chainId);
-      setActiveChain(detail);
-    } catch (err) {
-      setChainError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setChainLoading(false);
-    }
-  }, []);
+  const openInorganicChain = useCallback(
+    async (chainId: string) => {
+      setActiveItem(null);
+      setSeqStack([]);
+      setActiveChainId(chainId);
+      setActiveChain(null);
+      setChainError(null);
+      setChainLoading(true);
+      try {
+        const detail = await inorganicRepository.loadChain(chainId);
+        setActiveChain(detail);
+        if (authUser) {
+          incrementUserStat(authUser.uid, 'inorganicOpenedCount');
+        }
+      } catch (err) {
+        setChainError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setChainLoading(false);
+      }
+    },
+    [authUser],
+  );
 
   const handleBackFromSynthesis = useCallback(() => {
     if (seqStack.length > 1) {
@@ -452,6 +625,9 @@ export const App: React.FC = () => {
     setIsExportingPdf(true);
     try {
       await exportSynthesisPdf(activeItem, seq, revealed);
+      if (authUser) {
+        incrementUserStat(authUser.uid, 'pdfExportsCount');
+      }
       showToast(`PDF сохранён: ${activeItem.displayTitle}`);
     } catch (err) {
       showToast(`Ошибка PDF: ${err instanceof Error ? err.message : String(err)}`);
@@ -532,6 +708,11 @@ export const App: React.FC = () => {
           onBack={handleBackFromChain}
           onToggleFavorite={() => toggleInorganicFavorite(activeChainId)}
           onToggleCompleted={() => toggleInorganicCompleted(activeChainId)}
+          onRevealCompound={() => {
+            if (authUser) {
+              incrementUserStat(authUser.uid, 'inorganicRevealsCount');
+            }
+          }}
         />
         {toast && <div className="toast">{toast}</div>}
       </>
@@ -545,6 +726,9 @@ export const App: React.FC = () => {
     { id: 'resources', label: 'Ресурсы', icon: <BookOpen size={16} /> },
     { id: 'collection', label: 'Коллекция', icon: <Bookmark size={16} /> },
     { id: 'contacts', label: 'Контакты', icon: <AtSign size={16} /> },
+    ...(isAdmin
+      ? [{ id: 'admin' as AppSection, label: 'Статистика', icon: <BarChart3 size={16} /> }]
+      : []),
   ];
 
   return (
@@ -610,6 +794,41 @@ export const App: React.FC = () => {
                 <Moon size={18} />
               )}
             </button>
+
+            {isFirebaseConfigured &&
+              (authUser ? (
+                <button
+                  type="button"
+                  className="header-user-pill"
+                  onClick={() => setSection(isAdmin ? 'admin' : 'contacts')}
+                  title={authUser.email || 'Аккаунт'}
+                >
+                  {authUser.photoURL ? (
+                    <img
+                      src={authUser.photoURL}
+                      alt=""
+                      className="header-user-avatar"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="header-user-avatar header-user-avatar-fallback">
+                      {(authUser.displayName || authUser.email || '?').slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  {isAdmin && <span className="header-admin-dot" title="Администратор" />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="header-auth-btn"
+                  onClick={handleSignInGoogle}
+                  disabled={authBusy}
+                  title="Войти через Google"
+                >
+                  <LogIn size={15} />
+                  <span>Войти</span>
+                </button>
+              ))}
           </div>
         </div>
       </header>
@@ -683,7 +902,13 @@ export const App: React.FC = () => {
           />
         )}
 
-        {section === 'resources' && <ResourcesScreen />}
+        {section === 'resources' && (
+          <ResourcesScreen
+            isAdmin={isAdmin}
+            isFirebaseConfigured={isFirebaseConfigured}
+            onShowMessage={showToast}
+          />
+        )}
 
         {section === 'collection' && (
           <FavoritesHistoryScreen
@@ -711,12 +936,22 @@ export const App: React.FC = () => {
             themeMode={themeMode}
             adaptiveDark={adaptiveDark}
             defaultViewMode={defaultViewMode}
+            authUser={authUser}
+            authBusy={authBusy}
+            isAdmin={isAdmin}
+            syncStatus={syncStatus}
+            syncError={syncError}
+            isFirebaseConfigured={isFirebaseConfigured}
+            onSignInGoogle={handleSignInGoogle}
+            onSignOut={handleSignOut}
             onThemeModeChange={handleThemeChange}
             onAdaptiveDarkChange={handleAdaptiveDarkChange}
             onDefaultViewModeChange={handleDefaultViewChange}
             onShowMessage={showToast}
           />
         )}
+
+        {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
       </div>
 
       <nav className="mobile-bottom-nav" aria-label="Мобильная навигация">

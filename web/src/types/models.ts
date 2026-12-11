@@ -2,7 +2,14 @@ export type AppThemeMode = 'system' | 'light' | 'dark';
 export type ViewMode = 'feed' | 'canvas';
 export type CatalogFilter = 'all' | 'drugs' | 'natural';
 export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc';
-export type AppSection = 'overview' | 'organic' | 'inorganic' | 'resources' | 'collection' | 'contacts';
+export type AppSection =
+  | 'overview'
+  | 'organic'
+  | 'inorganic'
+  | 'resources'
+  | 'collection'
+  | 'contacts'
+  | 'admin';
 export type GalaxyId = 's' | 'p' | 'noble-gases' | 'd' | 'platinum-noble' | 'f';
 
 export interface RawCatalogEntry {
@@ -123,4 +130,42 @@ export interface InorganicChainDetail {
   notes: string;
   svg: string;
   compounds: Record<string, InorganicCompound>;
+}
+
+export interface ResourceItem {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  category: string;
+  order: number;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface ResourceInput {
+  title: string;
+  description: string;
+  url: string;
+  category: string;
+  order: number;
+}
+
+export interface AdminUserStatsRow {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  createdAtMs: number;
+  lastSeenAtMs: number;
+  sessionsCount: number;
+  organicOpenedCount: number;
+  inorganicOpenedCount: number;
+  inorganicRevealsCount: number;
+  pdfExportsCount: number;
+  favoritesCount: number;
+  completedCount: number;
+  inorganicFavoritesCount: number;
+  inorganicCompletedCount: number;
+  historyCount: number;
 }
