@@ -44,6 +44,101 @@ function parseViewBoxDims(vb: string): { vx: number; vy: number; vw: number; vh:
   return { vx: 0, vy: 0, vw: 475, vh: 700 };
 }
 
+type NoteBlock =
+  | { kind: 'labeled'; label: string; text: string }
+  | { kind: 'heading'; text: string }
+  | { kind: 'bullet'; text: string }
+  | { kind: 'numbered'; num: string; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'pre'; text: string };
+
+function formatOmegaLabel(label: string): string {
+  return label.replace(/^Ω/, 'ω');
+}
+
+function appendWrappedLine(prev: string, nextLine: string): string {
+  if (!prev) return nextLine;
+  if (prev.endsWith('-') && !prev.endsWith(' -')) {
+    return `${prev}${nextLine}`;
+  }
+  return `${prev} ${nextLine}`;
+}
+
+function formatChainNotes(raw: string): NoteBlock[] {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !/^\d{1,3}$/.test(l));
+
+  if (lines.length === 0) return [];
+
+  if (lines.some((l) => /^Дополнение по цветам/i.test(l))) {
+    const blocks: NoteBlock[] = [];
+    const rest: string[] = [];
+    for (const line of lines) {
+      if (blocks.length === 0 && /^Дополнение по цветам/i.test(line)) {
+        blocks.push({ kind: 'heading', text: line });
+      } else {
+        rest.push(line);
+      }
+    }
+    if (rest.length > 0) {
+      blocks.push({ kind: 'pre', text: rest.join('\n') });
+    }
+    return blocks;
+  }
+
+  // Split inline headings if any appear mid-line
+  const expanded: string[] = [];
+  for (const line of lines) {
+    const parts = line
+      .split(/(?=(?:Тривиальные названия:|Полезно знать:|Внимание!))/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    expanded.push(...parts);
+  }
+
+  const blocks: NoteBlock[] = [];
+  const pushToLast = (line: string) => {
+    const last = blocks[blocks.length - 1];
+    if (!last || last.kind === 'heading' || last.kind === 'pre') {
+      blocks.push({ kind: 'paragraph', text: line });
+      return;
+    }
+    last.text = appendWrappedLine(last.text, line);
+  };
+
+  for (const line of expanded) {
+    const labeledMatch = line.match(/^(Тривиальные названия:|Полезно знать:|Внимание!)\s*(.*)$/);
+    if (labeledMatch) {
+      const label = labeledMatch[1];
+      const rest = labeledMatch[2].trim();
+      if (rest) {
+        blocks.push({ kind: 'labeled', label, text: rest });
+      } else {
+        blocks.push({ kind: 'heading', text: label });
+      }
+      continue;
+    }
+
+    const bulletMatch = line.match(/^[-–•]\s*(.+)$/);
+    if (bulletMatch) {
+      blocks.push({ kind: 'bullet', text: bulletMatch[1].trim() });
+      continue;
+    }
+
+    const numMatch = line.match(/^(\d+\))\s+(.+)$/);
+    if (numMatch) {
+      blocks.push({ kind: 'numbered', num: numMatch[1], text: numMatch[2].trim() });
+      continue;
+    }
+
+    pushToLast(line);
+  }
+
+  return blocks;
+}
+
 export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
   chain,
   isLoading,
@@ -128,8 +223,17 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
 
   useEffect(() => {
     window.addEventListener('resize', fitBoard);
-    return () => window.removeEventListener('resize', fitBoard);
-  }, [fitBoard]);
+    const panel = panelRef.current;
+    let ro: ResizeObserver | null = null;
+    if (panel && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => fitBoard());
+      ro.observe(panel);
+    }
+    return () => {
+      window.removeEventListener('resize', fitBoard);
+      ro?.disconnect();
+    };
+  }, [fitBoard, chain?.id, isLoading]);
 
   const zoomBy = useCallback(
     (factor: number, cx?: number, cy?: number) => {
@@ -217,6 +321,15 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
     });
   }, []);
 
+  const handleHideX = useCallback((xKey: string) => {
+    hapticLight();
+    setRevealedKeys((prev) => {
+      const next = new Set(prev);
+      next.delete(xKey);
+      return next;
+    });
+  }, []);
+
   // Keyboard shortcuts: + / - zoom, 0 fit, ArrowLeft/ArrowRight cycle X
   useEffect(() => {
     if (!chain) return;
@@ -256,6 +369,7 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
 
   const activeCompound = chain && selectedX ? chain.compounds[selectedX] : null;
   const gal = chain ? getGalaxyById(chain.galaxyId) : null;
+  const parsedNotes = useMemo(() => formatChainNotes(chain?.notes || ''), [chain?.notes]);
 
   return (
     <div className="chain-shell">
@@ -526,14 +640,24 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
 
             {selectedX && activeCompound ? (
               <div className="inspector-detail-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <span className="stage-pill">Вещество X{selectedX}</span>
-                  {!revealedKeys.has(selectedX) && (
+                  {revealedKeys.has(selectedX) ? (
+                    <button
+                      type="button"
+                      className="link-btn link-btn-muted"
+                      onClick={() => handleHideX(selectedX)}
+                    >
+                      <EyeOff size={14} />
+                      Скрыть ответ
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       className="link-btn"
                       onClick={() => handleRevealX(selectedX)}
                     >
+                      <Eye size={14} />
                       Открыть ответ
                     </button>
                   )}
@@ -561,7 +685,9 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
                     )}
                     {activeCompound.omega && (
                       <div className="inspector-kv">
-                        <span className="inspector-kv-label">{chain.omegaLabel}, %</span>
+                        <span className="inspector-kv-label inspector-kv-label-exact">
+                          {formatOmegaLabel(chain.omegaLabel)}, %
+                        </span>
                         <span className="mono">{activeCompound.omega}%</span>
                       </div>
                     )}
@@ -576,7 +702,9 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
                   <>
                     {activeCompound.omega && (
                       <div className="inspector-kv">
-                        <span className="inspector-kv-label">{chain.omegaLabel}, %</span>
+                        <span className="inspector-kv-label inspector-kv-label-exact">
+                          {formatOmegaLabel(chain.omegaLabel)}, %
+                        </span>
                         <span className="mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--primary)' }}>
                           {activeCompound.omega}%
                         </span>
@@ -594,12 +722,55 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
               </div>
             )}
 
-            {chain.notes && (
-              <div className="inspector-kv" style={{ paddingTop: 6, borderTop: '1px solid var(--outline-variant)' }}>
+            {parsedNotes.length > 0 && (
+              <div className="inspector-kv" style={{ paddingTop: 8, borderTop: '1px solid var(--outline-variant)' }}>
                 <span className="inspector-kv-label">Примечания к схеме</span>
-                <span style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--on-surface-variant)' }}>
-                  {chain.notes}
-                </span>
+                <div className="chain-notes-box">
+                  {parsedNotes.map((block, idx) => {
+                    if (block.kind === 'heading') {
+                      return (
+                        <div key={idx} className="chain-notes-label">
+                          {block.text}
+                        </div>
+                      );
+                    }
+                    if (block.kind === 'labeled') {
+                      return (
+                        <p key={idx} className="chain-notes-para">
+                          <strong className="chain-notes-label">{block.label}</strong> {block.text}
+                        </p>
+                      );
+                    }
+                    if (block.kind === 'bullet') {
+                      return (
+                        <div key={idx} className="chain-notes-item">
+                          <span className="chain-notes-bullet">•</span>
+                          <span>{block.text}</span>
+                        </div>
+                      );
+                    }
+                    if (block.kind === 'numbered') {
+                      return (
+                        <div key={idx} className="chain-notes-item">
+                          <span className="chain-notes-num">{block.num}</span>
+                          <span>{block.text}</span>
+                        </div>
+                      );
+                    }
+                    if (block.kind === 'pre') {
+                      return (
+                        <div key={idx} className="chain-notes-pre">
+                          {block.text}
+                        </div>
+                      );
+                    }
+                    return (
+                      <p key={idx} className="chain-notes-para">
+                        {block.text}
+                      </p>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </aside>

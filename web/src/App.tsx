@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Atom,
   AtSign,
+  BookOpen,
   Bookmark,
   Compass,
   FlaskConical,
@@ -52,6 +53,7 @@ import { InorganicCatalogScreen } from './screens/InorganicCatalogScreen';
 import { InorganicChainScreen } from './screens/InorganicChainScreen';
 import { FavoritesHistoryScreen } from './screens/FavoritesHistoryScreen';
 import { ContactsScreen } from './screens/ContactsScreen';
+import { ResourcesScreen } from './screens/ResourcesScreen';
 import { SynthesisScreen } from './screens/SynthesisScreen';
 import { getTgWebApp, initTelegramApp, syncTelegramChrome } from './utils/telegram';
 
@@ -540,6 +542,7 @@ export const App: React.FC = () => {
     { id: 'overview', label: 'Обзор', icon: <Compass size={16} /> },
     { id: 'organic', label: 'Органика', icon: <FlaskConical size={16} /> },
     { id: 'inorganic', label: 'Неорганика', icon: <Atom size={16} /> },
+    { id: 'resources', label: 'Ресурсы', icon: <BookOpen size={16} /> },
     { id: 'collection', label: 'Коллекция', icon: <Bookmark size={16} /> },
     { id: 'contacts', label: 'Контакты', icon: <AtSign size={16} /> },
   ];
@@ -679,6 +682,8 @@ export const App: React.FC = () => {
             onSelectRandom={handleSelectRandomInorganic}
           />
         )}
+
+        {section === 'resources' && <ResourcesScreen />}
 
         {section === 'collection' && (
           <FavoritesHistoryScreen

@@ -2,7 +2,7 @@ export type AppThemeMode = 'system' | 'light' | 'dark';
 export type ViewMode = 'feed' | 'canvas';
 export type CatalogFilter = 'all' | 'drugs' | 'natural';
 export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc';
-export type AppSection = 'overview' | 'organic' | 'inorganic' | 'collection' | 'contacts';
+export type AppSection = 'overview' | 'organic' | 'inorganic' | 'resources' | 'collection' | 'contacts';
 export type GalaxyId = 's' | 'p' | 'noble-gases' | 'd' | 'platinum-noble' | 'f';
 
 export interface RawCatalogEntry {

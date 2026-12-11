@@ -370,7 +370,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       if (dayP <= 0.02) return;
       const arc = 1 - dayP;
       const sx = Math.round(width - (isMobile ? 48 : 74) - arc * (isMobile ? 28 : 44) + smoothMouseX * 4);
-      const sy = Math.round((isMobile ? 28 : 52) + arc * arc * height * 0.72 + smoothMouseY * (isMobile ? 2 : 3));
+      const sy = Math.round((isMobile ? 24 : 34) + arc * arc * height * 0.72 + smoothMouseY * (isMobile ? 2 : 3));
       const pulse = Math.sin(t * 1.8) > 0 ? 1 : 0;
       const lowSun = Math.max(0, 1 - dayP / 0.65);
 
@@ -511,8 +511,8 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       }
 
       // 3. Far mountains (day/night crossfade)
-      const mtnScale = 3;
-      const farYOffset = isMobile ? 14 : 0;
+      const mtnScale = 2;
+      const farYOffset = isMobile ? 10 : 6;
       const farAlpha = 0.9 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(sprites.get('mountains-far'), mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
@@ -538,37 +538,34 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       // 4. Floating islands + realistic orbiting element sprites
       const nextStoneHits: ProjectedStoneHit[] = [];
       const nextIslandHits: ProjectedIslandHit[] = [];
-      const islandScale = 3;
+      const islandScale = 2;
 
       ELEMENT_GALAXIES.forEach((galaxy, gi) => {
         const pos = ISLAND_POSITIONS[galaxy.id];
         const isNightLit = galaxy.id === 'noble-gases' || galaxy.id === 'f';
         const isDenseIsland = galaxy.id === 's' || galaxy.id === 'p' || galaxy.id === 'd';
-        const baseObjScale = isMobile
-          ? isDenseIsland
-            ? 1.85
-            : 2.4
-          : isDenseIsland
-            ? 2
-            : 3;
+        const baseObjScale = isDenseIsland
+          ? isMobile
+            ? 1.45
+            : 1.65
+          : isMobile
+            ? 1.8
+            : 2.1;
 
         const bob = Math.sin(t * pos.bobSpeed + gi * 1.35) * pos.bobAmp;
-        let cx: number;
-        let cy: number;
-        if (isMobile) {
-          const slotSpacing = Math.max(200, width * 0.64);
-          const trackLen = ELEMENT_GALAXIES.length * slotSpacing;
-          const paradeSpeed = 30; // px/sec left-to-right
-          const rawX = (gi * slotSpacing + t * paradeSpeed) % trackLen;
-          cx = Math.round(rawX - slotSpacing * 0.5 + smoothMouseX * 6);
-          cy = Math.round(height * 0.34 + bob + (gi % 2 === 0 ? -4 : 4));
-          if (cx < -130 || cx > width + 130) return;
-        } else {
-          cx = Math.round(pos.rx * width + smoothMouseX * (10 + (gi % 2) * 5));
-          cy = Math.round(pos.ry * height + bob + smoothMouseY * 6);
-        }
+        const slotSpacing = isMobile
+          ? Math.max(185, width * 0.64)
+          : Math.max(220, Math.min(310, width * 0.42));
+        const trackLen = ELEMENT_GALAXIES.length * slotSpacing;
+        const paradeSpeed = isMobile ? 28 : 32; // px/sec left-to-right
+        const rawX = (gi * slotSpacing + t * paradeSpeed) % trackLen;
+        const cx = Math.round(rawX - slotSpacing * 0.5 + smoothMouseX * 6);
+        const cy = Math.round(
+          height * (isMobile ? 0.36 : 0.38) + bob + (gi % 2 === 0 ? -6 : 6) + smoothMouseY * 4,
+        );
+        if (cx < -140 || cx > width + 140) return;
 
-        const orbitScale = isMobile ? 0.76 : 1;
+        const orbitScale = isMobile ? 0.62 : 0.76;
         const orbitRx = pos.orbitRx * orbitScale;
         const orbitRy = pos.orbitRy * orbitScale;
 
@@ -601,7 +598,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         }
 
         // Pairwise 2D separation so orbiting stones don't overlap each other
-        const minSep = isDenseIsland ? (width < 640 ? 14 : 20) : width < 640 ? 20 : 28;
+        const minSep = isDenseIsland ? (isMobile ? 12 : 16) : isMobile ? 16 : 22;
         for (let pass = 0; pass < 3; pass++) {
           for (let i = 0; i < projectedItems.length; i++) {
             for (let j = i + 1; j < projectedItems.length; j++) {
@@ -745,7 +742,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       const nearDayImg = sprites.get('mountains-near-day');
       const nearMtnImg = dark ? nearNightImg : nearDayImg;
       const nearOffsetX = -smoothMouseX * 32;
-      const nearYOffset = isMobile ? 22 : 0;
+      const nearYOffset = isMobile ? 14 : 8;
       const nearAlpha = 0.96 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
