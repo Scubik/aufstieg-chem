@@ -324,8 +324,8 @@ input {
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(300px, 410px) 1fr;
-  min-height: 320px;
+  grid-template-columns: 1fr minmax(280px, 420px);
+  min-height: 0;
 }
 
 [data-theme='light'] .observatory-hero {
@@ -451,7 +451,8 @@ input {
 
 .galaxy-stage {
   position: relative;
-  min-height: 300px;
+  min-height: 250px;
+  height: 100%;
   width: 100%;
   overflow: hidden;
   cursor: default;
@@ -2088,7 +2089,8 @@ input {
   }
 
   .galaxy-stage {
-    min-height: 240px;
+    height: 220px;
+    min-height: 220px;
   }
 
   .galaxy-legend {

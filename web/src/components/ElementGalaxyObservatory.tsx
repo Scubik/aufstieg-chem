@@ -511,8 +511,8 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       }
 
       // 3. Far mountains (day/night crossfade)
-      const mtnScale = 2;
-      const farYOffset = isMobile ? 10 : 6;
+      const mtnScale = isMobile ? 2.5 : 3;
+      const farYOffset = isMobile ? 16 : 14;
       const farAlpha = 0.9 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(sprites.get('mountains-far'), mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
@@ -538,7 +538,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       // 4. Floating islands + realistic orbiting element sprites
       const nextStoneHits: ProjectedStoneHit[] = [];
       const nextIslandHits: ProjectedIslandHit[] = [];
-      const islandScale = 2;
+      const islandScale = isMobile ? 3 : 3.5;
 
       ELEMENT_GALAXIES.forEach((galaxy, gi) => {
         const pos = ISLAND_POSITIONS[galaxy.id];
@@ -546,26 +546,24 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         const isDenseIsland = galaxy.id === 's' || galaxy.id === 'p' || galaxy.id === 'd';
         const baseObjScale = isDenseIsland
           ? isMobile
-            ? 1.45
-            : 1.65
+            ? 2.0
+            : 2.3
           : isMobile
-            ? 1.8
-            : 2.1;
+            ? 2.6
+            : 3.2;
 
         const bob = Math.sin(t * pos.bobSpeed + gi * 1.35) * pos.bobAmp;
-        const slotSpacing = isMobile
-          ? Math.max(185, width * 0.64)
-          : Math.max(220, Math.min(310, width * 0.42));
+        const slotSpacing = Math.max(230, width * 0.72);
         const trackLen = ELEMENT_GALAXIES.length * slotSpacing;
-        const paradeSpeed = isMobile ? 28 : 32; // px/sec left-to-right
+        const paradeSpeed = isMobile ? 28 : 30; // px/sec left-to-right
         const rawX = (gi * slotSpacing + t * paradeSpeed) % trackLen;
         const cx = Math.round(rawX - slotSpacing * 0.5 + smoothMouseX * 6);
         const cy = Math.round(
-          height * (isMobile ? 0.36 : 0.38) + bob + (gi % 2 === 0 ? -6 : 6) + smoothMouseY * 4,
+          height * 0.37 + bob + (gi % 2 === 0 ? -5 : 5) + smoothMouseY * 4,
         );
-        if (cx < -140 || cx > width + 140) return;
+        if (cx < -170 || cx > width + 170) return;
 
-        const orbitScale = isMobile ? 0.62 : 0.76;
+        const orbitScale = isMobile ? 0.76 : 0.88;
         const orbitRx = pos.orbitRx * orbitScale;
         const orbitRy = pos.orbitRy * orbitScale;
 
@@ -598,7 +596,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         }
 
         // Pairwise 2D separation so orbiting stones don't overlap each other
-        const minSep = isDenseIsland ? (isMobile ? 12 : 16) : isMobile ? 16 : 22;
+        const minSep = isDenseIsland ? (isMobile ? 15 : 19) : isMobile ? 21 : 27;
         for (let pass = 0; pass < 3; pass++) {
           for (let i = 0; i < projectedItems.length; i++) {
             for (let j = i + 1; j < projectedItems.length; j++) {
@@ -742,7 +740,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       const nearDayImg = sprites.get('mountains-near-day');
       const nearMtnImg = dark ? nearNightImg : nearDayImg;
       const nearOffsetX = -smoothMouseX * 32;
-      const nearYOffset = isMobile ? 14 : 8;
+      const nearYOffset = isMobile ? 24 : 20;
       const nearAlpha = 0.96 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
@@ -928,6 +926,11 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
 
     resize();
     ensureLoop();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => resize());
+      ro.observe(canvas);
+    }
     window.addEventListener('resize', resize);
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mouseleave', handleMouseLeave);
@@ -936,6 +939,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
+      ro?.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', resize);
