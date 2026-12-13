@@ -553,13 +553,15 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             : 3.2;
 
         const bob = Math.sin(t * pos.bobSpeed + gi * 1.35) * pos.bobAmp;
-        const slotSpacing = Math.max(230, width * 0.72);
+        const slotSpacing = isMobile
+          ? Math.max(220, width * 0.72)
+          : Math.min(340, Math.max(260, width * 0.28));
         const trackLen = ELEMENT_GALAXIES.length * slotSpacing;
         const paradeSpeed = isMobile ? 28 : 30; // px/sec left-to-right
         const rawX = (gi * slotSpacing + t * paradeSpeed) % trackLen;
         const cx = Math.round(rawX - slotSpacing * 0.5 + smoothMouseX * 6);
         const cy = Math.round(
-          height * 0.34 + bob + (gi % 2 === 0 ? -5 : 5) + smoothMouseY * 4,
+          height * 0.3 + bob + (gi % 2 === 0 ? -4 : 4) + smoothMouseY * 4,
         );
         if (cx < -210 || cx > width + 210) return;
 
@@ -740,7 +742,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       const nearDayImg = sprites.get('mountains-near-day');
       const nearMtnImg = dark ? nearNightImg : nearDayImg;
       const nearOffsetX = -smoothMouseX * 32;
-      const nearYOffset = isMobile ? 34 : 38;
+      const nearYOffset = isMobile ? 38 : 44;
       const nearAlpha = 0.96 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
