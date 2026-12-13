@@ -29,7 +29,7 @@ class CbydRepository {
   private itemsByPath = new Map<string, CatalogItem>();
 
   private blobCache = new LruCache<string, Uint8Array>(48);
-  private sequenceCache = new LruCache<string, SequenceModel>(8);
+  private sequenceCache = new LruCache<string, SequenceModel>(16);
   private previewCache = new LruCache<string, ChemBitmap>(220);
 
   private inflightBlobs = new Map<string, Promise<Uint8Array | null>>();
@@ -84,6 +84,20 @@ class CbydRepository {
 
   getCachedPreview(path: string): ChemBitmap | undefined {
     return this.previewCache.get(path);
+  }
+
+  getCachedSequence(path: string): SequenceModel | undefined {
+    return this.sequenceCache.get(path);
+  }
+
+  async prefetchSequence(path: string): Promise<boolean> {
+    if (this.sequenceCache.get(path)) return true;
+    try {
+      const seq = await this.loadSequence(path);
+      return Boolean(seq);
+    } catch {
+      return false;
+    }
   }
 
   private async fetchBlob(item: CatalogItem): Promise<Uint8Array | null> {

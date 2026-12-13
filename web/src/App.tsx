@@ -31,6 +31,7 @@ import type {
 } from './types/models';
 import { repository } from './data/cbydRepository';
 import { inorganicRepository } from './data/inorganicRepository';
+import { RandomPrefetchQueue } from './data/randomPrefetch';
 import {
   loadAdaptiveDark,
   loadCompleted,
@@ -327,6 +328,48 @@ export const App: React.FC = () => {
   const inorganicFavorites = useMemo(() => new Set(inorgFavList), [inorgFavList]);
   const inorganicCompleted = useMemo(() => new Set(inorgCompList), [inorgCompList]);
 
+  const organicRandomQueueRef = useRef<RandomPrefetchQueue<CatalogItem> | null>(null);
+  if (!organicRandomQueueRef.current) {
+    organicRandomQueueRef.current = new RandomPrefetchQueue<CatalogItem>({
+      bufferSize: 6,
+      concurrency: 2,
+      getId: (item) => item.path,
+      isCached: (item) => Boolean(repository.getCachedSequence(item.path)),
+      prefetch: (item) => repository.prefetchSequence(item.path),
+    });
+  }
+
+  const inorganicRandomQueueRef = useRef<RandomPrefetchQueue<InorganicChainMeta> | null>(null);
+  if (!inorganicRandomQueueRef.current) {
+    inorganicRandomQueueRef.current = new RandomPrefetchQueue<InorganicChainMeta>({
+      bufferSize: 4,
+      concurrency: 2,
+      getId: (item) => item.id,
+      isCached: (item) => Boolean(inorganicRepository.getCachedChain(item.id)),
+      prefetch: (item) => inorganicRepository.prefetchChain(item.id),
+    });
+  }
+
+  useEffect(() => {
+    if (status !== 'ready' || allItems.length === 0) return;
+    const timer = window.setTimeout(() => {
+      organicRandomQueueRef.current?.configure(allItems, completed);
+      inorganicRandomQueueRef.current?.configure(inorganicItems, inorganicCompleted);
+    }, 600);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [status, allItems, inorganicItems, completed, inorganicCompleted]);
+
+  useEffect(() => {
+    const orgQ = organicRandomQueueRef.current;
+    const inorgQ = inorganicRandomQueueRef.current;
+    return () => {
+      orgQ?.dispose();
+      inorgQ?.dispose();
+    };
+  }, []);
+
   const itemsByPath = useMemo(() => {
     const m = new Map<string, CatalogItem>();
     for (const item of allItems) m.set(item.path, item);
@@ -494,8 +537,20 @@ export const App: React.FC = () => {
       setActiveChainId(null);
       setActiveChain(null);
       setActiveItem(item);
-      setSeqStack([]);
       setSeqError(null);
+
+      const cached = repository.getCachedSequence(item.path);
+      if (cached) {
+        setSeqStack([cached]);
+        setSeqLoading(false);
+        recordHistory(item.path, 0, cached.steps.length);
+        if (authUser) {
+          incrementUserStat(authUser.uid, 'organicOpenedCount');
+        }
+        return;
+      }
+
+      setSeqStack([]);
       setSeqLoading(true);
       try {
         const seq = await repository.loadSequence(item.path);
@@ -522,8 +577,21 @@ export const App: React.FC = () => {
       setActiveItem(null);
       setSeqStack([]);
       setActiveChainId(chainId);
-      setActiveChain(null);
       setChainError(null);
+
+      const cached = inorganicRepository.getCachedChain(chainId);
+      if (cached) {
+        setActiveChain(cached);
+        setChainLoading(false);
+        setLastInorganicId(chainId);
+        saveLastInorganicId(chainId);
+        if (authUser) {
+          incrementUserStat(authUser.uid, 'inorganicOpenedCount');
+        }
+        return;
+      }
+
+      setActiveChain(null);
       setChainLoading(true);
       try {
         const detail = await inorganicRepository.loadChain(chainId);
@@ -583,7 +651,9 @@ export const App: React.FC = () => {
   const handleSelectRandomOrganic = () => {
     const pool = filteredCatalog.length > 0 ? filteredCatalog : allItems;
     if (pool.length === 0) return;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick =
+      organicRandomQueueRef.current?.popNext(pool, completed) ??
+      pool[Math.floor(Math.random() * pool.length)];
     if (section === 'organic') {
       setSelectedRandomPath(pick.path);
       setRandomScrollReq((n) => n + 1);
@@ -606,7 +676,9 @@ export const App: React.FC = () => {
     });
     const pool = filteredPool.length > 0 ? filteredPool : inorganicItems;
     if (pool.length === 0) return;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick =
+      inorganicRandomQueueRef.current?.popNext(pool, inorganicCompleted) ??
+      pool[Math.floor(Math.random() * pool.length)];
     if (section === 'inorganic') {
       setSelectedRandomInorganicId(pick.id);
       setRandomInorganicScrollReq((n) => n + 1);

@@ -16,6 +16,20 @@ class InorganicRepository {
     return this.indexItems;
   }
 
+  getCachedChain(id: string): InorganicChainDetail | undefined {
+    return this.chainCache.get(id);
+  }
+
+  async prefetchChain(id: string): Promise<boolean> {
+    if (this.chainCache.get(id)) return true;
+    try {
+      await this.loadChain(id);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async loadChain(id: string): Promise<InorganicChainDetail> {
     const cached = this.chainCache.get(id);
     if (cached) return cached;

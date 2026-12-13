@@ -79,7 +79,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({
         }
         requestAnimationFrame(() => {
           const targetEl = cardRefs.current.get(selectedRandomPath);
-          targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetEl?.scrollIntoView({ behavior: 'auto', block: 'center' });
         });
       }
     }

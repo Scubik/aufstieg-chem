@@ -58,7 +58,7 @@ export const InorganicCatalogScreen: React.FC<InorganicCatalogScreenProps> = ({
       lastHandledReq.current = randomScrollRequest;
       requestAnimationFrame(() => {
         const targetEl = cardRefs.current.get(selectedRandomId);
-        targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl?.scrollIntoView({ behavior: 'auto', block: 'center' });
       });
     }
   }, [randomScrollRequest, selectedRandomId]);
