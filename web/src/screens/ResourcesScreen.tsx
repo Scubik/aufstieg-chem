@@ -495,7 +495,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
           </div>
         </div>
 
-        {loading && remoteItems.length === 0 ? (
+        {loading && mergedItems.length === 0 ? (
           <div className="section-card resources-empty-card">
             <div className="spinner" />
             <div className="resources-empty-desc">Загрузка ресурсов…</div>
