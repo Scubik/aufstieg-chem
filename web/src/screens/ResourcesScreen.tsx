@@ -1,5 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  ChevronDown,
+  ClipboardList,
+  Copy,
+  ExternalLink,
+  FileText,
+  Globe,
+  Pencil,
+  Plus,
+  Search,
+  Send,
+  Trash2,
+  Video,
+  X,
+} from 'lucide-react';
 import type { ResourceInput, ResourceItem } from '../types/models';
 import {
   createResource,
@@ -7,6 +22,13 @@ import {
   subscribeResources,
   updateResource,
 } from '../data/resourcesRepository';
+import {
+  DEFAULT_RESOURCES,
+  FORMAT_PRESETS,
+  SUBJECT_PRESETS,
+  formatResourceCategory,
+  parseResourceCategory,
+} from '../data/defaultResources';
 import { openExternalUrl } from '../utils/telegram';
 
 interface ResourcesScreenProps {
@@ -15,31 +37,106 @@ interface ResourcesScreenProps {
   onShowMessage: (msg: string) => void;
 }
 
-const CATEGORY_PRESETS = ['Учебники', 'Справочники', 'Задачи', 'Видео', 'Сайты', 'Другое'];
+interface EnrichedResource {
+  item: ResourceItem;
+  subject: string;
+  format: string;
+  domain: string;
+  isBuiltIn: boolean;
+}
 
-const EMPTY_FORM: ResourceInput = {
+interface EditorFormState {
+  title: string;
+  description: string;
+  url: string;
+  subject: string;
+  format: string;
+  order: number;
+}
+
+const EMPTY_FORM: EditorFormState = {
   title: '',
   description: '',
   url: '',
-  category: 'Учебники',
-  order: 0,
+  subject: 'Органика',
+  format: 'Сайты',
+  order: 100,
 };
+
+function normalizeUrl(url: string): string {
+  return url.trim().replace(/\/+$/, '').toLowerCase();
+}
+
+function extractDomain(url: string): string {
+  if (!url) return '';
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
+function getSubjectDotClass(subject: string): string {
+  switch (subject) {
+    case 'Неорганика':
+      return 'inorganic';
+    case 'Физхимия':
+      return 'physical';
+    case 'Аналитика':
+      return 'analytical';
+    case 'Общее':
+      return 'general';
+    default:
+      return '';
+  }
+}
+
+function renderSourceIcon(url: string, format: string): React.ReactNode {
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?')) {
+    return <FileText size={14} />;
+  }
+  if (
+    format === 'Видео' ||
+    lowerUrl.includes('youtube.com') ||
+    lowerUrl.includes('youtu.be')
+  ) {
+    return <Video size={14} />;
+  }
+  if (lowerUrl.includes('t.me/')) {
+    return <Send size={14} />;
+  }
+  if (format === 'Задачи') {
+    return <ClipboardList size={14} />;
+  }
+  if (format === 'Конспекты' || format === 'Учебники' || format === 'Справочники') {
+    return <BookOpen size={14} />;
+  }
+  return <Globe size={14} />;
+}
 
 export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   isAdmin,
   isFirebaseConfigured,
   onShowMessage,
 }) => {
-  const [items, setItems] = useState<ResourceItem[]>([]);
+  const [remoteItems, setRemoteItems] = useState<ResourceItem[]>([]);
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+
+  const [query, setQuery] = useState('');
+  const [activeSubject, setActiveSubject] = useState<string>('all');
+  const [activeFormat, setActiveFormat] = useState<string>('all');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [collapsedSubjects, setCollapsedSubjects] = useState<Set<string>>(() => new Set());
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<ResourceInput>(EMPTY_FORM);
+  const [form, setForm] = useState<EditorFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
@@ -50,7 +147,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     setError(null);
     return subscribeResources(
       (list) => {
-        setItems(list);
+        setRemoteItems(list);
         setLoading(false);
       },
       (err) => {
@@ -60,36 +157,176 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     );
   }, [isFirebaseConfigured]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const it of items) {
-      if (it.category) set.add(it.category);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return;
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const mergedItems = useMemo<EnrichedResource[]>(() => {
+    const seenUrls = new Set<string>();
+    const combined: ResourceItem[] = [];
+
+    for (const r of remoteItems) {
+      const norm = normalizeUrl(r.url);
+      if (norm) seenUrls.add(norm);
+      combined.push(r);
     }
-    return Array.from(set);
-  }, [items]);
+
+    for (const def of DEFAULT_RESOURCES) {
+      const norm = normalizeUrl(def.url);
+      if (norm && seenUrls.has(norm)) continue;
+      combined.push(def);
+    }
+
+    combined.sort((a, b) => a.order - b.order || b.createdAtMs - a.createdAtMs);
+
+    return combined.map((item) => {
+      const { subject, format } = parseResourceCategory(item.category);
+      return {
+        item,
+        subject,
+        format,
+        domain: extractDomain(item.url),
+        isBuiltIn: item.id.startsWith('builtin-'),
+      };
+    });
+  }, [remoteItems]);
+
+  const subjectCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of mergedItems) {
+      counts.set(entry.subject, (counts.get(entry.subject) ?? 0) + 1);
+    }
+    const ordered: Array<[string, number]> = [];
+    for (const s of SUBJECT_PRESETS) {
+      const c = counts.get(s);
+      if (c) ordered.push([s, c]);
+    }
+    for (const [s, c] of counts.entries()) {
+      if (!(SUBJECT_PRESETS as readonly string[]).includes(s)) {
+        ordered.push([s, c]);
+      }
+    }
+    return ordered;
+  }, [mergedItems]);
+
+  const availableFormats = useMemo(() => {
+    const present = new Set<string>();
+    for (const entry of mergedItems) {
+      if (entry.format) present.add(entry.format);
+    }
+    const ordered: string[] = [];
+    for (const f of FORMAT_PRESETS) {
+      if (present.has(f)) ordered.push(f);
+    }
+    for (const f of present) {
+      if (!(FORMAT_PRESETS as readonly string[]).includes(f)) {
+        ordered.push(f);
+      }
+    }
+    return ordered;
+  }, [mergedItems]);
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === 'all') return items;
-    return items.filter((it) => it.category === activeCategory);
-  }, [items, activeCategory]);
+    const q = query.trim().toLowerCase();
+    return mergedItems.filter((entry) => {
+      if (activeSubject !== 'all' && entry.subject !== activeSubject) return false;
+      if (activeFormat !== 'all' && entry.format !== activeFormat) return false;
+      if (!q) return true;
+      return (
+        entry.item.title.toLowerCase().includes(q) ||
+        entry.item.description.toLowerCase().includes(q) ||
+        entry.subject.toLowerCase().includes(q) ||
+        entry.format.toLowerCase().includes(q) ||
+        entry.domain.toLowerCase().includes(q)
+      );
+    });
+  }, [mergedItems, query, activeSubject, activeFormat]);
+
+  const groupedItems = useMemo(() => {
+    const groups = new Map<string, EnrichedResource[]>();
+    for (const entry of filteredItems) {
+      const list = groups.get(entry.subject);
+      if (list) list.push(entry);
+      else groups.set(entry.subject, [entry]);
+    }
+
+    const result: Array<{ subject: string; entries: EnrichedResource[] }> = [];
+    for (const s of SUBJECT_PRESETS) {
+      const entries = groups.get(s);
+      if (entries?.length) result.push({ subject: s, entries });
+    }
+    for (const [s, entries] of groups.entries()) {
+      if (!(SUBJECT_PRESETS as readonly string[]).includes(s)) {
+        result.push({ subject: s, entries });
+      }
+    }
+    return result;
+  }, [filteredItems]);
+
+  const hasActiveFilters =
+    query.trim().length > 0 || activeSubject !== 'all' || activeFormat !== 'all';
+
+  const resetFilters = () => {
+    setQuery('');
+    setActiveSubject('all');
+    setActiveFormat('all');
+  };
+
+  const toggleExpandRow = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleGroupCollapse = (subject: string) => {
+    setCollapsedSubjects((prev) => {
+      const next = new Set(prev);
+      if (next.has(subject)) next.delete(subject);
+      else next.add(subject);
+      return next;
+    });
+  };
+
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      onShowMessage('Ссылка скопирована');
+    } catch {
+      onShowMessage(url);
+    }
+  };
 
   const openCreateModal = () => {
+    const maxOrder = mergedItems.reduce((m, e) => Math.max(m, e.item.order), 0);
     setEditingId(null);
     setForm({
       ...EMPTY_FORM,
-      order: items.length > 0 ? Math.max(...items.map((i) => i.order)) + 10 : 10,
+      order: maxOrder + 10,
     });
     setEditorOpen(true);
   };
 
-  const openEditModal = (item: ResourceItem) => {
-    setEditingId(item.id);
+  const openEditModal = (entry: EnrichedResource) => {
+    setEditingId(entry.item.id);
     setForm({
-      title: item.title,
-      description: item.description,
-      url: item.url,
-      category: item.category,
-      order: item.order,
+      title: entry.item.title,
+      description: entry.item.description,
+      url: entry.item.url,
+      subject: entry.subject,
+      format: entry.format,
+      order: entry.item.order,
     });
     setEditorOpen(true);
   };
@@ -108,13 +345,21 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
       return;
     }
 
+    const payload: ResourceInput = {
+      title,
+      description: form.description,
+      url,
+      category: formatResourceCategory(form.subject, form.format),
+      order: form.order,
+    };
+
     setSaving(true);
     try {
       if (editingId) {
-        await updateResource(editingId, form);
+        await updateResource(editingId, payload);
         onShowMessage('Ресурс обновлён');
       } else {
-        await createResource(form);
+        await createResource(payload);
         onShowMessage('Ресурс добавлен');
       }
       setEditorOpen(false);
@@ -143,132 +388,293 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   return (
     <div className="page-scroll">
       <div className="page-container">
-        <div className="section-heading-row" style={{ flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="reg-page-head">
+          <div className="reg-title-row">
             <h1 className="page-title">Ресурсы</h1>
             {isAdmin && <span className="admin-badge">Админ</span>}
+            <span className="reg-count-meta mono">
+              Показано {filteredItems.length} из {mergedItems.length}
+            </span>
+            {hasActiveFilters && (
+              <button type="button" className="reg-reset-link" onClick={resetFilters}>
+                Сбросить
+              </button>
+            )}
           </div>
 
           {isAdmin && isFirebaseConfigured && (
             <button
               type="button"
               className="btn-cta-primary"
-              style={{ width: 'auto', height: 38, padding: '0 14px' }}
+              style={{ width: 'auto', height: 36, padding: '0 14px' }}
               onClick={openCreateModal}
             >
-              <Plus size={16} />
+              <Plus size={15} />
               Добавить ресурс
             </button>
           )}
         </div>
 
-        {categories.length > 0 && (
-          <div className="chips-row">
-            <button
-              type="button"
-              className={`chip ${activeCategory === 'all' ? 'selected' : ''}`}
-              onClick={() => setActiveCategory('all')}
-            >
-              Все ({items.length})
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`chip ${activeCategory === cat ? 'selected' : ''}`}
-                onClick={() => setActiveCategory(cat)}
-              >
-                {cat}
-              </button>
-            ))}
+        <div className="reg-toolbar">
+          <div className="reg-toolbar-top">
+            <div className={`reg-search-box ${query ? 'has-value' : ''}`}>
+              <Search size={14} className="reg-search-icon" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="reg-search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Поиск по названию, описанию, домену…"
+                aria-label="Поиск ресурсов"
+              />
+              <span className="reg-search-kbd">/</span>
+              {query && (
+                <button
+                  type="button"
+                  className="reg-search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="Очистить поиск"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
           </div>
-        )}
 
-        {loading ? (
+          <div className="reg-filter-row">
+            <div className="reg-filter-group">
+              <span className="reg-filter-label">Раздел</span>
+              <div className="reg-pill-strip">
+                <button
+                  type="button"
+                  className={`reg-pill-btn ${activeSubject === 'all' ? 'active' : ''}`}
+                  onClick={() => setActiveSubject('all')}
+                >
+                  <span>Все</span>
+                  <span className="reg-pill-count">{mergedItems.length}</span>
+                </button>
+                {subjectCounts.map(([subject, count]) => (
+                  <button
+                    key={subject}
+                    type="button"
+                    className={`reg-pill-btn ${activeSubject === subject ? 'active' : ''}`}
+                    onClick={() => setActiveSubject(subject)}
+                  >
+                    <span>{subject}</span>
+                    <span className="reg-pill-count">{count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {availableFormats.length > 0 && (
+              <div className="reg-filter-group">
+                <span className="reg-filter-label">Формат</span>
+                <div className="reg-format-strip">
+                  <button
+                    type="button"
+                    className={`reg-format-btn ${activeFormat === 'all' ? 'active' : ''}`}
+                    onClick={() => setActiveFormat('all')}
+                  >
+                    Все
+                  </button>
+                  {availableFormats.map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      className={`reg-format-btn ${activeFormat === fmt ? 'active' : ''}`}
+                      onClick={() => setActiveFormat(fmt)}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {loading && remoteItems.length === 0 ? (
           <div className="section-card resources-empty-card">
             <div className="spinner" />
             <div className="resources-empty-desc">Загрузка ресурсов…</div>
           </div>
-        ) : error ? (
-          <div className="section-card resources-empty-card">
-            <div className="resources-empty-title">Не удалось загрузить ресурсы</div>
-            <div className="resources-empty-desc" style={{ color: 'var(--error)' }}>
-              {error}
-            </div>
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="section-card resources-empty-card">
-            <div className="resources-empty-icon">
-              <BookOpen size={28} />
-            </div>
-            <div className="resources-empty-title">Раздел пока пуст</div>
-            <div className="resources-empty-desc">
-              {isAdmin
-                ? 'Вы вошли как администратор — добавьте первый учебник, справочник или полезную ссылку.'
-                : 'Здесь появятся полезные материалы, справочники и ресурсы по химии.'}
-            </div>
-            {isAdmin && isFirebaseConfigured && (
-              <button
-                type="button"
-                className="btn-cta-primary"
-                style={{ width: 'auto', marginTop: 6, padding: '0 16px' }}
-                onClick={openCreateModal}
-              >
-                <Plus size={16} />
-                Добавить первый ресурс
-              </button>
-            )}
-          </div>
         ) : (
-          <div className="resources-grid">
-            {filteredItems.map((item) => (
-              <div key={item.id} className="resource-card">
-                <div className="resource-card-top">
-                  <span className="stage-pill">{item.category}</span>
-                  {isAdmin && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <button
-                        type="button"
-                        className="card-icon-btn"
-                        aria-label="Редактировать"
-                        onClick={() => openEditModal(item)}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="card-icon-btn"
-                        aria-label="Удалить"
-                        disabled={deletingId === item.id}
-                        onClick={() => handleDelete(item)}
-                      >
-                        <Trash2 size={15} color="var(--error)" />
-                      </button>
-                    </div>
-                  )}
+          <>
+            {error && (
+              <div className="reg-error-banner">
+                Не удалось синхронизировать облачные ресурсы ({error}). Показан встроенный каталог.
+              </div>
+            )}
+
+            {groupedItems.length === 0 ? (
+              <div className="section-card resources-empty-card">
+                <div className="resources-empty-icon">
+                  <BookOpen size={26} />
                 </div>
-
-                <div className="resource-card-title">{item.title}</div>
-
-                {item.description && (
-                  <div className="resource-card-desc">{item.description}</div>
-                )}
-
-                {item.url && (
-                  <div className="resource-card-foot">
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => openExternalUrl(item.url)}
-                    >
-                      <span>Открыть ресурс</span>
-                      <ExternalLink size={14} />
-                    </button>
-                  </div>
+                <div className="resources-empty-title">Ничего не найдено</div>
+                <div className="resources-empty-desc">
+                  Попробуйте изменить запрос или сбросить активные фильтры.
+                </div>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="btn-cta-secondary"
+                    style={{ width: 'auto', marginTop: 4, padding: '0 14px', height: 36 }}
+                    onClick={resetFilters}
+                  >
+                    Сбросить фильтры
+                  </button>
                 )}
               </div>
-            ))}
-          </div>
+            ) : (
+              <div className="reg-shell">
+                <div className="reg-head reg-col-grid">
+                  <div />
+                  <div>Ресурс</div>
+                  <div>Описание</div>
+                  <div className="col-right">Источник</div>
+                  <div className="col-right">Ссылка</div>
+                </div>
+
+                {groupedItems.map(({ subject, entries }) => {
+                  const isCollapsed = collapsedSubjects.has(subject);
+                  const dotClass = getSubjectDotClass(subject);
+                  return (
+                    <section
+                      key={subject}
+                      className={`reg-group-section ${isCollapsed ? 'collapsed' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="reg-group-header"
+                        onClick={() => toggleGroupCollapse(subject)}
+                        aria-expanded={!isCollapsed}
+                      >
+                        <div className="reg-group-header-left">
+                          <ChevronDown size={14} className="reg-group-chevron" />
+                          <span className={`reg-group-dot ${dotClass}`} />
+                          <span className="reg-group-title">{subject}</span>
+                        </div>
+                        <span className="reg-group-count">{entries.length}</span>
+                      </button>
+
+                      <div className="reg-group-rows">
+                        {entries.map((entry) => {
+                          const { item, format, domain, isBuiltIn } = entry;
+                          const isExpanded = expandedIds.has(item.id);
+                          return (
+                            <div
+                              key={item.id}
+                              className={`reg-row-wrap ${isExpanded ? 'expanded' : ''}`}
+                            >
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                className="reg-row reg-col-grid"
+                                onClick={() => toggleExpandRow(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    toggleExpandRow(item.id);
+                                  }
+                                }}
+                                aria-expanded={isExpanded}
+                              >
+                                <div className="reg-src-icon" title={format}>
+                                  {renderSourceIcon(item.url, format)}
+                                </div>
+
+                                <div className="reg-identity">
+                                  <div className="reg-title-line">
+                                    <span className="reg-title">{item.title}</span>
+                                    <span className="reg-format-tag">{format}</span>
+                                  </div>
+                                  {item.description && (
+                                    <div className="reg-mobile-desc">{item.description}</div>
+                                  )}
+                                </div>
+
+                                <div className="reg-comment">{item.description || '—'}</div>
+
+                                <div className="reg-domain">{domain || '—'}</div>
+
+                                <div
+                                  className="reg-open-cell"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {isAdmin && !isBuiltIn && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="reg-admin-btn"
+                                        aria-label="Редактировать"
+                                        title="Редактировать"
+                                        onClick={() => openEditModal(entry)}
+                                      >
+                                        <Pencil size={13} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="reg-admin-btn danger"
+                                        aria-label="Удалить"
+                                        title="Удалить"
+                                        disabled={deletingId === item.id}
+                                        onClick={() => handleDelete(item)}
+                                      >
+                                        <Trash2 size={13} />
+                                      </button>
+                                    </>
+                                  )}
+                                  {item.url && (
+                                    <button
+                                      type="button"
+                                      className="reg-open-btn"
+                                      onClick={() => openExternalUrl(item.url)}
+                                    >
+                                      <span>Открыть</span>
+                                      <ExternalLink size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="reg-row-detail">
+                                <div className="reg-detail-text">
+                                  {item.description || 'Описание отсутствует.'}
+                                </div>
+                                {item.url && (
+                                  <div className="reg-detail-meta">
+                                    <button
+                                      type="button"
+                                      className="reg-copy-btn"
+                                      onClick={() => copyLink(item.url)}
+                                    >
+                                      <Copy size={12} />
+                                      <span>Скопировать ссылку</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="reg-open-btn"
+                                      onClick={() => openExternalUrl(item.url)}
+                                    >
+                                      <span>Открыть ресурс</span>
+                                      <ExternalLink size={12} />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -314,27 +720,37 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
             </label>
 
             <div className="form-field">
-              <span>Категория</span>
-              <div className="chips-row" style={{ marginBottom: 4 }}>
-                {CATEGORY_PRESETS.map((cat) => (
+              <span>Раздел</span>
+              <div className="chips-row" style={{ marginBottom: 2 }}>
+                {SUBJECT_PRESETS.map((subj) => (
                   <button
-                    key={cat}
+                    key={subj}
                     type="button"
-                    className={`chip ${form.category === cat ? 'selected' : ''}`}
+                    className={`chip ${form.subject === subj ? 'selected' : ''}`}
                     style={{ height: 30, padding: '0 10px', fontSize: 12 }}
-                    onClick={() => setForm((f) => ({ ...f, category: cat }))}
+                    onClick={() => setForm((f) => ({ ...f, subject: subj }))}
                   >
-                    {cat}
+                    {subj}
                   </button>
                 ))}
               </div>
-              <input
-                type="text"
-                maxLength={60}
-                value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                placeholder="Категория"
-              />
+            </div>
+
+            <div className="form-field">
+              <span>Формат</span>
+              <div className="chips-row" style={{ marginBottom: 2 }}>
+                {FORMAT_PRESETS.map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    className={`chip ${form.format === fmt ? 'selected' : ''}`}
+                    style={{ height: 30, padding: '0 10px', fontSize: 12 }}
+                    onClick={() => setForm((f) => ({ ...f, format: fmt }))}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <label className="form-field">

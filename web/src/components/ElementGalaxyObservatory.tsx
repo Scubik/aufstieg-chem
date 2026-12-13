@@ -116,6 +116,125 @@ function bakeNightSprite(img: HTMLImageElement): HTMLCanvasElement {
   return c;
 }
 
+const SUMMIT_CROP_X = 16;
+const SUMMIT_CROP_W = 68; // x = 16..83 around the Aufstieg peak at x=41
+
+function isInsideSummitMask(x: number, y: number): boolean {
+  const leftEdge = y < 14 ? 34 : Math.round(34 - (y - 14) * 0.55);
+  const rightEdge = y < 26 ? 73 : Math.round(73 + (y - 26) * 0.45);
+  return x >= leftEdge && x <= rightEdge;
+}
+
+function muteNightMountainPixel(
+  r: number,
+  g: number,
+  b: number,
+  variant: 'far' | 'near',
+): [number, number, number] {
+  if (variant === 'far') {
+    return [
+      Math.round(r * 0.76),
+      Math.round(g * 0.76),
+      Math.round(b * 0.74),
+    ];
+  }
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (lum > 110) {
+    // Muted shadowed snow on non-flag night peaks (eliminates bright cyan "glow")
+    const k = Math.min(1, (lum - 110) / 145);
+    return [
+      Math.round(32 + k * 16),
+      Math.round(62 + k * 24),
+      Math.round(98 + k * 30),
+    ];
+  }
+  if (b > 150) {
+    // Muted dark-slate slope (eliminates bright electric-blue highlights)
+    return [
+      Math.round(r * 0.62),
+      Math.round(g * 0.52),
+      Math.round(b * 0.4),
+    ];
+  }
+  return [
+    Math.round(r * 0.8),
+    Math.round(g * 0.76),
+    Math.round(b * 0.72),
+  ];
+}
+
+function bakeNightMountainSprite(
+  img: HTMLImageElement,
+  variant: 'far' | 'near',
+): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const bctx = c.getContext('2d')!;
+  bctx.imageSmoothingEnabled = false;
+  bctx.drawImage(img, 0, 0);
+  const data = bctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] === 0) continue;
+    const [nr, ng, nb] = muteNightMountainPixel(px[i], px[i + 1], px[i + 2], variant);
+    px[i] = nr;
+    px[i + 1] = ng;
+    px[i + 2] = nb;
+  }
+  bctx.putImageData(data, 0, 0);
+  return c;
+}
+
+function bakeSummitPeakSprite(
+  img: HTMLImageElement,
+  isNight: boolean,
+): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = SUMMIT_CROP_W;
+  c.height = img.height;
+  const bctx = c.getContext('2d')!;
+  bctx.imageSmoothingEnabled = false;
+  bctx.drawImage(
+    img,
+    SUMMIT_CROP_X,
+    0,
+    SUMMIT_CROP_W,
+    img.height,
+    0,
+    0,
+    SUMMIT_CROP_W,
+    img.height,
+  );
+  const data = bctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let y = 0; y < c.height; y++) {
+    const muteBlend = isNight ? Math.max(0, Math.min(1, (y - 15) / 15)) : 0;
+    for (let lx = 0; lx < c.width; lx++) {
+      const idx = (y * c.width + lx) * 4;
+      if (px[idx + 3] === 0) continue;
+      const sx = SUMMIT_CROP_X + lx;
+      if (!isInsideSummitMask(sx, y)) {
+        px[idx + 3] = 0;
+        continue;
+      }
+      if (isNight) {
+        const r = px[idx];
+        const g = px[idx + 1];
+        const b = px[idx + 2];
+        const [mr, mg, mb] = muteNightMountainPixel(r, g, b, 'near');
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const blend = lum <= 50 && b <= 150 ? 1 : muteBlend;
+        px[idx] = Math.round(r + (mr - r) * blend);
+        px[idx + 1] = Math.round(g + (mg - g) * blend);
+        px[idx + 2] = Math.round(b + (mb - b) * blend);
+      }
+    }
+  }
+  bctx.putImageData(data, 0, 0);
+  return c;
+}
+
 function createRng(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -207,6 +326,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
 
     const sprites = new Map<string, HTMLImageElement>();
     const nightSprites = new Map<string, HTMLCanvasElement>();
+    const summitSprites = new Map<'night' | 'day', HTMLCanvasElement>();
     Promise.all(
       spriteEntries.map(async ([key, url]) => {
         try {
@@ -220,6 +340,13 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             key === 'island-platinum-noble'
           ) {
             nightSprites.set(key, bakeNightSprite(img));
+          } else if (key === 'mountains-far') {
+            nightSprites.set(key, bakeNightMountainSprite(img, 'far'));
+          } else if (key === 'mountains-near') {
+            nightSprites.set(key, bakeNightMountainSprite(img, 'near'));
+            summitSprites.set('night', bakeSummitPeakSprite(img, true));
+          } else if (key === 'mountains-near-day') {
+            summitSprites.set('day', bakeSummitPeakSprite(img, false));
           }
         } catch {
           // ignore
@@ -347,13 +474,14 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
     };
 
     const drawTiledMountains = (
-      img: HTMLImageElement | undefined,
+      img: HTMLImageElement | HTMLCanvasElement | undefined,
       scale: number,
       offsetX: number,
       alpha: number,
       yOffset = 0,
     ) => {
-      if (!img || !img.complete || img.width === 0) return;
+      if (!img || img.width === 0) return;
+      if (img instanceof HTMLImageElement && !img.complete) return;
       const drawW = img.width * scale;
       const drawH = img.height * scale;
       const y = Math.round(height - drawH + yOffset);
@@ -510,24 +638,26 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         }
       }
 
-      // 3. Far mountains (day/night crossfade)
+      // 3. Far mountains (day/night crossfade; muted calm night palette)
       const mtnScale = isMobile ? 3.5 : 4.5;
       const farYOffset = isMobile ? 24 : 26;
       const farAlpha = 0.9 + 0.02 * dayProgress;
+      const farNightImg = nightSprites.get('mountains-far') ?? sprites.get('mountains-far');
+      const farDayImg = sprites.get('mountains-far-day');
       if (dayProgress <= 0.001) {
-        drawTiledMountains(sprites.get('mountains-far'), mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
+        drawTiledMountains(farNightImg, mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
       } else if (dayProgress >= 0.999) {
-        drawTiledMountains(sprites.get('mountains-far-day'), mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
+        drawTiledMountains(farDayImg, mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
       } else {
         drawTiledMountains(
-          sprites.get('mountains-far'),
+          farNightImg,
           mtnScale,
           -smoothMouseX * 16,
           farAlpha * (1 - dayProgress),
           farYOffset,
         );
         drawTiledMountains(
-          sprites.get('mountains-far-day'),
+          farDayImg,
           mtnScale,
           -smoothMouseX * 16,
           farAlpha * dayProgress,
@@ -535,7 +665,22 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         );
       }
 
-      // 4. Floating islands + realistic orbiting element sprites
+      // 4. Near mountains (behind floating islands; muted calm night palette with no glowing peaks)
+      const nearNightImg = nightSprites.get('mountains-near') ?? sprites.get('mountains-near');
+      const nearDayImg = sprites.get('mountains-near-day');
+      const nearOffsetX = -smoothMouseX * 32;
+      const nearYOffset = isMobile ? 38 : 44;
+      const nearAlpha = 0.96 + 0.02 * dayProgress;
+      if (dayProgress <= 0.001) {
+        drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
+      } else if (dayProgress >= 0.999) {
+        drawTiledMountains(nearDayImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
+      } else {
+        drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha * (1 - dayProgress), nearYOffset);
+        drawTiledMountains(nearDayImg, mtnScale, nearOffsetX, nearAlpha * dayProgress, nearYOffset);
+      }
+
+      // 5. Floating islands + realistic orbiting element sprites
       const nextStoneHits: ProjectedStoneHit[] = [];
       const nextIslandHits: ProjectedIslandHit[] = [];
       const islandScale = isMobile ? 3.6 : 4.3;
@@ -737,45 +882,64 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         ctx.globalAlpha = 1;
       });
 
-      // 5. Near mountains (day/night crossfade) + highlighted summit peak with waving Aufstieg flag
-      const nearNightImg = sprites.get('mountains-near');
-      const nearDayImg = sprites.get('mountains-near-day');
-      const nearMtnImg = dark ? nearNightImg : nearDayImg;
-      const nearOffsetX = -smoothMouseX * 32;
-      const nearYOffset = isMobile ? 38 : 44;
-      const nearAlpha = 0.96 + 0.02 * dayProgress;
-      if (dayProgress <= 0.001) {
-        drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
-      } else if (dayProgress >= 0.999) {
-        drawTiledMountains(nearDayImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
-      } else {
-        drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha * (1 - dayProgress), nearYOffset);
-        drawTiledMountains(nearDayImg, mtnScale, nearOffsetX, nearAlpha * dayProgress, nearYOffset);
-      }
+      // 6. Foreground Aufstieg summit peak ONLY (drawn above islands) + snow crest + waving flag
+      const nearBaseImg = dark ? nearNightImg : nearDayImg;
+      const nearReady =
+        nearBaseImg &&
+        nearBaseImg.width > 0 &&
+        (!(nearBaseImg instanceof HTMLImageElement) || nearBaseImg.complete);
 
-      if (nearMtnImg && nearMtnImg.complete && nearMtnImg.width > 0) {
-        const drawW = nearMtnImg.width * mtnScale;
-        const drawH = nearMtnImg.height * mtnScale;
+      if (nearReady && nearBaseImg) {
+        const drawW = nearBaseImg.width * mtnScale;
+        const drawH = nearBaseImg.height * mtnScale;
         const baseY = Math.round(height - drawH + nearYOffset);
         const peakPx = 41;
         const peakPy = 6;
         const targetX = width * (isMobile ? 0.5 : 0.62);
         let startX = Math.round(((nearOffsetX % drawW) + drawW) % drawW) - drawW;
         let bestPeakX: number | null = null;
+        let bestTileX: number | null = null;
         let bestDist = Infinity;
         while (startX < width) {
-          const candX = Math.round(startX) + peakPx * mtnScale;
+          const tileX = Math.round(startX);
+          const candX = tileX + peakPx * mtnScale;
           const dist = Math.abs(candX - targetX);
           if (candX >= 24 && candX <= width - 36 && dist < bestDist) {
             bestDist = dist;
             bestPeakX = candX;
+            bestTileX = tileX;
           }
           startX += drawW;
         }
 
-        if (bestPeakX !== null) {
+        if (bestPeakX !== null && bestTileX !== null) {
           const peakY = baseY + peakPy * mtnScale;
           const px = mtnScale;
+          const summitNight = summitSprites.get('night');
+          const summitDay = summitSprites.get('day');
+          const summitX = Math.round(bestTileX + SUMMIT_CROP_X * mtnScale);
+          const summitW = SUMMIT_CROP_W * mtnScale;
+
+          // Draw only this single foreground mountain peak above the floating islands
+          if (dayProgress <= 0.001 && summitNight) {
+            ctx.globalAlpha = nearAlpha;
+            ctx.drawImage(summitNight, summitX, baseY, summitW, drawH);
+            ctx.globalAlpha = 1;
+          } else if (dayProgress >= 0.999 && summitDay) {
+            ctx.globalAlpha = nearAlpha;
+            ctx.drawImage(summitDay, summitX, baseY, summitW, drawH);
+            ctx.globalAlpha = 1;
+          } else {
+            if (summitNight) {
+              ctx.globalAlpha = nearAlpha * (1 - dayProgress);
+              ctx.drawImage(summitNight, summitX, baseY, summitW, drawH);
+            }
+            if (summitDay) {
+              ctx.globalAlpha = nearAlpha * dayProgress;
+              ctx.drawImage(summitDay, summitX, baseY, summitW, drawH);
+            }
+            ctx.globalAlpha = 1;
+          }
 
           if (nightFactor > 0.05) {
             const glowR = px * 10;
