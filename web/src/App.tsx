@@ -10,6 +10,7 @@ import {
   LogIn,
   Moon,
   Search,
+  ShieldCheck,
   Sun,
   SunMoon,
   X,
@@ -38,6 +39,7 @@ import {
   loadHistory,
   loadInorganicCompleted,
   loadInorganicFavorites,
+  loadLastInorganicId,
   loadThemeMode,
   saveAdaptiveDark,
   saveCompleted,
@@ -46,6 +48,7 @@ import {
   saveHistory,
   saveInorganicCompleted,
   saveInorganicFavorites,
+  saveLastInorganicId,
   saveThemeMode,
 } from './data/userPreferences';
 import { exportSynthesisPdf } from './pdf/pdfExporter';
@@ -57,6 +60,7 @@ import { InorganicChainScreen } from './screens/InorganicChainScreen';
 import { FavoritesHistoryScreen } from './screens/FavoritesHistoryScreen';
 import { ContactsScreen } from './screens/ContactsScreen';
 import { ResourcesScreen } from './screens/ResourcesScreen';
+import { VsoshStatsScreen } from './screens/VsoshStatsScreen';
 import { AdminStatsScreen } from './screens/AdminStatsScreen';
 import { SynthesisScreen } from './screens/SynthesisScreen';
 import { getTgWebApp, initTelegramApp, syncTelegramChrome } from './utils/telegram';
@@ -71,18 +75,6 @@ import {
   type SyncStatus,
   type UserSyncData,
 } from './data/cloudSync';
-
-const HISTORIC_SYNTHESIS_PATHS = [
-  'images/Tropinone%20%28Robinson%201917%29',
-  'images/Indigo%20%28Baeyer%201882%29',
-  'images/Coniine%20%28Ladenberg%201886%29',
-  'images/Cubane%20%28Eaton%201964%29',
-  'images/Estrone%20%28Torgov%201963%29',
-  'images/Menthol%20%28Takasago%201980%29',
-  'images/Cantharidin%20%28Dauben%201980%29',
-  'images/Prismane%20%28Katz%201973%29',
-  'images/Endiandric%20Acid%20C%20%28Nicolaou%201982%29',
-];
 
 export const App: React.FC = () => {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -106,6 +98,7 @@ export const App: React.FC = () => {
   const [completedList, setCompletedList] = useState<string[]>(loadCompleted);
   const [inorgFavList, setInorgFavList] = useState<string[]>(loadInorganicFavorites);
   const [inorgCompList, setInorgCompList] = useState<string[]>(loadInorganicCompleted);
+  const [lastInorganicId, setLastInorganicId] = useState<string | null>(loadLastInorganicId);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
 
   const [systemDark, setSystemDark] = useState<boolean>(() => {
@@ -377,13 +370,15 @@ export const App: React.FC = () => {
     return list;
   }, [allItems, query, filter, sort]);
 
-  const featuredOrganic = useMemo(() => {
-    const historic = HISTORIC_SYNTHESIS_PATHS.map((p) => itemsByPath.get(p)).filter(
-      (x): x is CatalogItem => Boolean(x),
-    );
-    if (historic.length > 0) return historic;
-    return allItems.slice(0, 6);
-  }, [allItems, itemsByPath]);
+  const lastOrganicHistory = history.length > 0 ? history[0] : null;
+  const lastOrganicItem = useMemo(
+    () => (lastOrganicHistory ? itemsByPath.get(lastOrganicHistory.path) ?? null : null),
+    [lastOrganicHistory, itemsByPath],
+  );
+  const lastInorganicItem = useMemo(
+    () => (lastInorganicId ? inorganicById.get(lastInorganicId) ?? null : null),
+    [lastInorganicId, inorganicById],
+  );
 
   const quickSearchResults = useMemo(() => {
     const q = quickSearchQuery.trim().toLowerCase();
@@ -533,6 +528,8 @@ export const App: React.FC = () => {
       try {
         const detail = await inorganicRepository.loadChain(chainId);
         setActiveChain(detail);
+        setLastInorganicId(chainId);
+        saveLastInorganicId(chainId);
         if (authUser) {
           incrementUserStat(authUser.uid, 'inorganicOpenedCount');
         }
@@ -723,11 +720,12 @@ export const App: React.FC = () => {
     { id: 'overview', label: 'Обзор', icon: <Compass size={16} /> },
     { id: 'organic', label: 'Органика', icon: <FlaskConical size={16} /> },
     { id: 'inorganic', label: 'Неорганика', icon: <Atom size={16} /> },
+    { id: 'stats', label: 'Статистика', icon: <BarChart3 size={16} /> },
     { id: 'resources', label: 'Ресурсы', icon: <BookOpen size={16} /> },
     { id: 'collection', label: 'Коллекция', icon: <Bookmark size={16} /> },
     { id: 'contacts', label: 'Контакты', icon: <AtSign size={16} /> },
     ...(isAdmin
-      ? [{ id: 'admin' as AppSection, label: 'Статистика', icon: <BarChart3 size={16} /> }]
+      ? [{ id: 'admin' as AppSection, label: 'Админ', icon: <ShieldCheck size={16} /> }]
       : []),
   ];
 
@@ -836,11 +834,9 @@ export const App: React.FC = () => {
       <div className="main-content">
         {section === 'overview' && (
           <OverviewScreen
-            organicCount={allItems.length}
-            inorganicItems={inorganicItems}
-            featuredOrganic={featuredOrganic}
-            favorites={favorites}
-            completed={completed}
+            lastOrganicItem={lastOrganicItem}
+            lastOrganicHistory={lastOrganicHistory}
+            lastInorganicItem={lastInorganicItem}
             isDark={isDark}
             adaptiveDark={adaptiveDark}
             onSelectGalaxy={(galaxyId) => {
@@ -853,8 +849,6 @@ export const App: React.FC = () => {
             onRandomOrganic={handleSelectRandomOrganic}
             onRandomInorganic={handleSelectRandomInorganic}
             onOpenOrganicItem={openSynthesis}
-            onToggleOrganicFavorite={toggleFavorite}
-            onToggleOrganicCompleted={toggleCompleted}
           />
         )}
 
@@ -901,6 +895,8 @@ export const App: React.FC = () => {
             onSelectRandom={handleSelectRandomInorganic}
           />
         )}
+
+        {section === 'stats' && <VsoshStatsScreen />}
 
         {section === 'resources' && (
           <ResourcesScreen

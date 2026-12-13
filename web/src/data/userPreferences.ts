@@ -8,6 +8,7 @@ const KEYS = {
   completed: 'aufstieg_completed',
   inorganicFavorites: 'aufstieg_inorganic_favorites',
   inorganicCompleted: 'aufstieg_inorganic_completed',
+  lastInorganicId: 'aufstieg_last_inorganic_id',
   history: 'aufstieg_history',
 } as const;
 
@@ -95,4 +96,22 @@ export function loadInorganicCompleted(): string[] {
 
 export function saveInorganicCompleted(list: string[]): void {
   writeJson(KEYS.inorganicCompleted, list);
+}
+
+export function loadLastInorganicId(): string | null {
+  try {
+    const val = localStorage.getItem(KEYS.lastInorganicId);
+    return val ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastInorganicId(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(KEYS.lastInorganicId, id);
+    else localStorage.removeItem(KEYS.lastInorganicId);
+  } catch {
+    // ignore
+  }
 }

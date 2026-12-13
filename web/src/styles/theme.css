@@ -1,72 +1,71 @@
 :root {
-  --primary: #0284c7;
-  --primary-strong: #1d4ed8;
+  --primary: #2d4f82;
+  --primary-strong: #203c66;
   --on-primary: #ffffff;
-  --primary-container: #dbeafe;
-  --on-primary-container: #0c2d6b;
+  --primary-container: #e9eff7;
+  --on-primary-container: #1b345c;
 
-  --secondary: #0891b2;
+  --secondary: #2d6f67;
   --on-secondary: #ffffff;
-  --secondary-container: #cffafe;
-  --on-secondary-container: #083344;
+  --secondary-container: #e4f1ee;
+  --on-secondary-container: #18443f;
 
-  --tertiary: #2563eb;
-  --tertiary-container: #e0f2fe;
-  --on-tertiary-container: #075985;
+  --tertiary: #9a6324;
+  --tertiary-container: #f5ecdf;
+  --on-tertiary-container: #5c3a12;
 
-  --bg: #f1f7fd;
-  --bg-radial: radial-gradient(circle at 18% -10%, rgba(14, 165, 233, 0.14), transparent 55%),
-    radial-gradient(circle at 86% 6%, rgba(37, 99, 235, 0.1), transparent 50%);
-  --on-bg: #0b1c36;
+  --bg: #f6f5f1;
+  --bg-radial: none;
+  --on-bg: #19191c;
   --surface: #ffffff;
-  --surface-glass: rgba(255, 255, 255, 0.88);
-  --on-surface: #0b1c36;
-  --surface-variant: #e6effa;
-  --on-surface-variant: #4b688c;
-  --surface-low: #f7fbff;
-  --surface-container: #eaf2fb;
-  --surface-high: #dbe8f7;
-  --outline: #b8cde6;
-  --outline-variant: #d4e3f4;
-  --error: #dc2626;
-  --success: #059669;
-  --shadow-sm: 0 2px 10px rgba(15, 45, 92, 0.06);
-  --shadow-md: 0 12px 32px rgba(15, 45, 92, 0.1);
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --on-surface: #19191c;
+  --surface-variant: #efede7;
+  --on-surface-variant: #61605b;
+  --surface-low: #faf9f6;
+  --surface-container: #f1efe9;
+  --surface-high: #e7e4dc;
+  --outline: #d2cec4;
+  --outline-variant: #e4e1d8;
+  --error: #c43d3d;
+  --success: #2b7a57;
+  --shadow-sm: 0 1px 3px rgba(25, 25, 28, 0.05);
+  --shadow-md: 0 10px 28px rgba(25, 25, 28, 0.08);
 }
 
 [data-theme='dark'] {
-  --primary: #3b82f6;
-  --primary-strong: #2563eb;
-  --on-primary: #ffffff;
-  --primary-container: rgba(59, 130, 246, 0.16);
-  --on-primary-container: #93c5fd;
+  --primary: #7ca2db;
+  --primary-strong: #678ec9;
+  --on-primary: #111824;
+  --primary-container: rgba(124, 162, 219, 0.14);
+  --on-primary-container: #c5d9f6;
 
-  --secondary: #60a5fa;
-  --on-secondary: #0f172a;
-  --secondary-container: rgba(59, 130, 246, 0.12);
-  --on-secondary-container: #bfdbfe;
+  --secondary: #6eb0a4;
+  --on-secondary: #0f1f1c;
+  --secondary-container: rgba(110, 176, 164, 0.14);
+  --on-secondary-container: #b5ddd6;
 
-  --tertiary: #94a3b8;
-  --tertiary-container: rgba(148, 163, 184, 0.16);
-  --on-tertiary-container: #cbd5e1;
+  --tertiary: #c9a26b;
+  --tertiary-container: rgba(201, 162, 107, 0.14);
+  --on-tertiary-container: #e6cfa9;
 
-  --bg: #0f1115;
+  --bg: #131316;
   --bg-radial: none;
-  --on-bg: #e6e8ec;
-  --surface: #161920;
-  --surface-glass: rgba(22, 25, 32, 0.92);
-  --on-surface: #e6e8ec;
-  --surface-variant: #1f2430;
-  --on-surface-variant: #949ba8;
-  --surface-low: #12151b;
-  --surface-container: #1d212b;
-  --surface-high: #262b38;
-  --outline: #363d4d;
-  --outline-variant: #282d3a;
-  --error: #f87171;
-  --success: #34d399;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --on-bg: #ededf0;
+  --surface: #1b1b1f;
+  --surface-glass: rgba(27, 27, 31, 0.92);
+  --on-surface: #ededf0;
+  --surface-variant: #25252b;
+  --on-surface-variant: #9898a3;
+  --surface-low: #16161a;
+  --surface-container: #232328;
+  --surface-high: #2c2c33;
+  --outline: #3c3c47;
+  --outline-variant: #2e2e36;
+  --error: #e06c6c;
+  --success: #5cb38a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -318,7 +317,7 @@ input {
 /* Overview / Galaxy Observatory */
 .observatory-hero {
   position: relative;
-  border-radius: 24px;
+  border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--outline-variant);
   box-shadow: var(--shadow-sm);
@@ -326,11 +325,6 @@ input {
   display: grid;
   grid-template-columns: 1fr minmax(280px, 420px);
   min-height: 0;
-}
-
-[data-theme='light'] .observatory-hero {
-  background: linear-gradient(155deg, #f8fbff, #e7f2fe);
-  border-color: rgba(2, 132, 199, 0.22);
 }
 
 .observatory-sidebar {
@@ -375,30 +369,153 @@ input {
   margin: 0;
 }
 
-.hero-stats-grid {
+.hero-continue-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.hero-stat-tile {
-  background: color-mix(in srgb, var(--surface-container) 75%, transparent);
-  border: 1px solid var(--outline-variant);
+.hero-continue-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
   border-radius: 14px;
-  padding: 12px 10px;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  text-align: left;
+  min-width: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.hero-stat-val {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--primary);
+.hero-continue-btn:hover {
+  border-color: var(--primary);
+  background: var(--surface-high);
 }
 
-.hero-stat-lbl {
+.hero-continue-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-continue-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-continue-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--on-bg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-continue-sub {
   font-size: 11.5px;
   color: var(--on-surface-variant);
-  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-continue-visual {
+  width: 56px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.hero-continue-mol img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.hero-continue-symbol {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+}
+
+/* Public Olympiad Statistics Placeholder */
+.vsosh-card {
+  background: var(--surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.vsosh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 11.5px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.vsosh-lead {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--on-surface-variant);
+}
+
+.vsosh-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.vsosh-preview-tile {
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vsosh-preview-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-bg);
+}
+
+.vsosh-preview-desc {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+  line-height: 1.4;
 }
 
 .hero-cta-row {
@@ -2032,8 +2149,8 @@ input {
 }
 
 .hero-card {
-  border-radius: 22px;
-  background: linear-gradient(135deg, #0c2d6b, #0284c7, #0ea5e9);
+  border-radius: 20px;
+  background: #233349;
   padding: 24px;
   display: flex;
   align-items: center;
@@ -2042,7 +2159,7 @@ input {
 }
 
 [data-theme='dark'] .hero-card {
-  background: #1c2230;
+  background: var(--surface);
   border: 1px solid var(--outline-variant);
 }
 
@@ -2469,6 +2586,11 @@ input {
   .observatory-sidebar {
     padding: 20px 16px;
     gap: 14px;
+  }
+
+  .hero-continue-grid,
+  .vsosh-preview-grid {
+    grid-template-columns: 1fr;
   }
 
   .hero-headline {

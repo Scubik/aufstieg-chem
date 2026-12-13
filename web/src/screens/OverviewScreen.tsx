@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Atom, Dices, FlaskConical } from 'lucide-react';
-import type { CatalogItem, GalaxyId, InorganicChainMeta } from '../types/models';
+import type {
+  CatalogItem,
+  ChemBitmap,
+  GalaxyId,
+  HistoryEntry,
+  InorganicChainMeta,
+} from '../types/models';
+import { repository } from '../data/cbydRepository';
 import { ElementGalaxyObservatory } from '../components/ElementGalaxyObservatory';
-import { CatalogCard } from '../components/CatalogCard';
+import { ChemDiagramImage } from '../components/ChemDiagramImage';
 
 interface OverviewScreenProps {
-  organicCount: number;
-  inorganicItems: InorganicChainMeta[];
-  featuredOrganic: CatalogItem[];
-  favorites: Set<string>;
-  completed: Set<string>;
+  lastOrganicItem: CatalogItem | null;
+  lastOrganicHistory: HistoryEntry | null;
+  lastInorganicItem: InorganicChainMeta | null;
   isDark: boolean;
   adaptiveDark: boolean;
   onSelectGalaxy: (galaxyId: GalaxyId) => void;
@@ -19,16 +24,12 @@ interface OverviewScreenProps {
   onRandomOrganic: () => void;
   onRandomInorganic: () => void;
   onOpenOrganicItem: (item: CatalogItem) => void;
-  onToggleOrganicFavorite: (path: string) => void;
-  onToggleOrganicCompleted: (path: string) => void;
 }
 
 export const OverviewScreen: React.FC<OverviewScreenProps> = ({
-  organicCount,
-  inorganicItems,
-  featuredOrganic,
-  favorites,
-  completed,
+  lastOrganicItem,
+  lastOrganicHistory,
+  lastInorganicItem,
   isDark,
   adaptiveDark,
   onSelectGalaxy,
@@ -38,9 +39,37 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
   onRandomOrganic,
   onRandomInorganic,
   onOpenOrganicItem,
-  onToggleOrganicFavorite,
-  onToggleOrganicCompleted,
 }) => {
+  const [organicPreview, setOrganicPreview] = useState<ChemBitmap | undefined>(() =>
+    lastOrganicItem ? repository.getCachedPreview(lastOrganicItem.path) : undefined,
+  );
+
+  useEffect(() => {
+    if (!lastOrganicItem) {
+      setOrganicPreview(undefined);
+      return;
+    }
+    const cached = repository.getCachedPreview(lastOrganicItem.path);
+    if (cached) {
+      setOrganicPreview(cached);
+      return;
+    }
+    let cancelled = false;
+    repository.loadTargetPreview(lastOrganicItem.path).then((bmp) => {
+      if (!cancelled) setOrganicPreview(bmp ?? undefined);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lastOrganicItem]);
+
+  const organicStepText =
+    lastOrganicHistory && lastOrganicHistory.totalSteps > 0
+      ? `Шаг ${Math.min(lastOrganicHistory.lastStep + 1, lastOrganicHistory.totalSteps)} из ${lastOrganicHistory.totalSteps}`
+      : lastOrganicItem
+        ? [lastOrganicItem.author, lastOrganicItem.year].filter(Boolean).join(' · ')
+        : 'Выбрать синтез';
+
   return (
     <div className="page-scroll">
       <div className="page-container">
@@ -56,19 +85,71 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
               </p>
             </div>
 
-            <div className="hero-stats-grid">
-              <div className="hero-stat-tile">
-                <div className="hero-stat-val">{organicCount.toLocaleString('ru-RU')}</div>
-                <div className="hero-stat-lbl">Синтезов</div>
-              </div>
-              <div className="hero-stat-tile">
-                <div className="hero-stat-val">{inorganicItems.length}</div>
-                <div className="hero-stat-lbl">Цепочек</div>
-              </div>
+            <div className="hero-continue-grid">
+              <button
+                type="button"
+                className="hero-continue-btn"
+                onClick={() => (lastOrganicItem ? onOpenOrganicItem(lastOrganicItem) : onGoOrganic())}
+                title={
+                  lastOrganicItem
+                    ? `Продолжить: ${lastOrganicItem.displayTitle}`
+                    : 'Открыть каталог органических синтезов'
+                }
+              >
+                <div className="hero-continue-text">
+                  <span className="hero-continue-kicker">Продолжить · Органика</span>
+                  <span className="hero-continue-title">
+                    {lastOrganicItem ? lastOrganicItem.displayTitle : 'Нет недавних'}
+                  </span>
+                  <span className="hero-continue-sub">{organicStepText}</span>
+                </div>
+                <div className="hero-continue-visual hero-continue-mol">
+                  {lastOrganicItem && organicPreview ? (
+                    <ChemDiagramImage
+                      chem={organicPreview}
+                      alt={lastOrganicItem.displayTitle}
+                      isDark={isDark}
+                      adaptiveDark={adaptiveDark}
+                    />
+                  ) : (
+                    <FlaskConical size={20} style={{ opacity: 0.45 }} />
+                  )}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="hero-continue-btn"
+                onClick={() =>
+                  lastInorganicItem ? onOpenInorganicChain(lastInorganicItem.id) : onGoInorganic()
+                }
+                title={
+                  lastInorganicItem
+                    ? `Продолжить: ${lastInorganicItem.title}`
+                    : 'Открыть каталог неорганических цепочек'
+                }
+              >
+                <div className="hero-continue-text">
+                  <span className="hero-continue-kicker">Продолжить · Неорганика</span>
+                  <span className="hero-continue-title">
+                    {lastInorganicItem ? lastInorganicItem.title : 'Нет недавних'}
+                  </span>
+                  <span className="hero-continue-sub">
+                    {lastInorganicItem ? `${lastInorganicItem.xCount} превращений` : 'Выбрать элемент'}
+                  </span>
+                </div>
+                <div className="hero-continue-visual hero-continue-el">
+                  {lastInorganicItem ? (
+                    <span className="hero-continue-symbol mono">{lastInorganicItem.element}</span>
+                  ) : (
+                    <Atom size={20} style={{ opacity: 0.45 }} />
+                  )}
+                </div>
+              </button>
             </div>
 
             <div className="hero-cta-row">
-              <button type="button" className="btn-cta-primary" onClick={onGoOrganic}>
+              <button type="button" className="btn-cta-secondary" onClick={onGoOrganic}>
                 <FlaskConical size={16} />
                 Органика
               </button>
@@ -103,33 +184,6 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             onOpenChain={onOpenInorganicChain}
           />
         </section>
-
-        {featuredOrganic.length > 0 && (
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="section-heading-row">
-              <h2 className="section-heading">Важнейшие синтезы</h2>
-              <button type="button" className="link-btn" onClick={onGoOrganic}>
-                Открыть каталог →
-              </button>
-            </div>
-
-            <div className="catalog-list">
-              {featuredOrganic.map((item) => (
-                <CatalogCard
-                  key={item.path}
-                  item={item}
-                  isFavorite={favorites.has(item.path)}
-                  isCompleted={completed.has(item.path)}
-                  isDark={isDark}
-                  adaptiveDark={adaptiveDark}
-                  onToggleFavorite={onToggleOrganicFavorite}
-                  onToggleCompleted={onToggleOrganicCompleted}
-                  onOpen={onOpenOrganicItem}
-                />
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </div>
   );

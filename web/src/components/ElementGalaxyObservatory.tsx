@@ -511,8 +511,8 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       }
 
       // 3. Far mountains (day/night crossfade)
-      const mtnScale = isMobile ? 2.5 : 3;
-      const farYOffset = isMobile ? 16 : 14;
+      const mtnScale = isMobile ? 3.5 : 4.5;
+      const farYOffset = isMobile ? 24 : 26;
       const farAlpha = 0.9 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(sprites.get('mountains-far'), mtnScale, -smoothMouseX * 16, farAlpha, farYOffset);
@@ -538,7 +538,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       // 4. Floating islands + realistic orbiting element sprites
       const nextStoneHits: ProjectedStoneHit[] = [];
       const nextIslandHits: ProjectedIslandHit[] = [];
-      const islandScale = isMobile ? 3 : 3.5;
+      const islandScale = isMobile ? 3.6 : 4.3;
 
       ELEMENT_GALAXIES.forEach((galaxy, gi) => {
         const pos = ISLAND_POSITIONS[galaxy.id];
@@ -559,11 +559,11 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         const rawX = (gi * slotSpacing + t * paradeSpeed) % trackLen;
         const cx = Math.round(rawX - slotSpacing * 0.5 + smoothMouseX * 6);
         const cy = Math.round(
-          height * 0.37 + bob + (gi % 2 === 0 ? -5 : 5) + smoothMouseY * 4,
+          height * 0.34 + bob + (gi % 2 === 0 ? -5 : 5) + smoothMouseY * 4,
         );
-        if (cx < -170 || cx > width + 170) return;
+        if (cx < -210 || cx > width + 210) return;
 
-        const orbitScale = isMobile ? 0.76 : 0.88;
+        const orbitScale = isMobile ? 0.86 : 0.98;
         const orbitRx = pos.orbitRx * orbitScale;
         const orbitRy = pos.orbitRy * orbitScale;
 
@@ -740,7 +740,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       const nearDayImg = sprites.get('mountains-near-day');
       const nearMtnImg = dark ? nearNightImg : nearDayImg;
       const nearOffsetX = -smoothMouseX * 32;
-      const nearYOffset = isMobile ? 24 : 20;
+      const nearYOffset = isMobile ? 34 : 38;
       const nearAlpha = 0.96 + 0.02 * dayProgress;
       if (dayProgress <= 0.001) {
         drawTiledMountains(nearNightImg, mtnScale, nearOffsetX, nearAlpha, nearYOffset);
