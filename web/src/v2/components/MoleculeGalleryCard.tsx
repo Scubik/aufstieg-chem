@@ -1,0 +1,260 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Circle, FlaskConical, Heart, Pill } from 'lucide-react';
+import type { CatalogItem, ChemBitmap } from '../../types/models';
+import { repository } from '../../data/cbydRepository';
+import { ChemDiagramImage } from '../../components/ChemDiagramImage';
+import { hapticLight } from '../../utils/telegram';
+
+interface MoleculeGalleryCardProps {
+  item: CatalogItem;
+  layout: 'gallery' | 'list';
+  isFavorite: boolean;
+  isCompleted: boolean;
+  isDark: boolean;
+  adaptiveDark: boolean;
+  isHighlighted?: boolean;
+  trailingBadge?: string | null;
+  onToggleFavorite: (path: string) => void;
+  onToggleCompleted: (path: string) => void;
+  onOpen: (item: CatalogItem) => void;
+  cardRef?: (el: HTMLDivElement | null) => void;
+}
+
+export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.memo(({
+  item,
+  layout,
+  isFavorite,
+  isCompleted,
+  isDark,
+  adaptiveDark,
+  isHighlighted = false,
+  trailingBadge = null,
+  onToggleFavorite,
+  onToggleCompleted,
+  onOpen,
+  cardRef,
+}) => {
+  const [preview, setPreview] = useState<ChemBitmap | undefined>(() =>
+    repository.getCachedPreview(item.path),
+  );
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const cached = repository.getCachedPreview(item.path);
+    if (cached) {
+      setPreview(cached);
+      return;
+    }
+
+    const el = boxRef.current;
+    if (!el) return;
+
+    let cancelled = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          repository.loadTargetPreview(item.path).then((bmp) => {
+            if (!cancelled && bmp) setPreview(bmp);
+          });
+        }
+      },
+      { rootMargin: '280px' },
+    );
+
+    observer.observe(el);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [item.path]);
+
+  if (layout === 'list') {
+    const subtitle = [item.author, item.year].filter(Boolean).join(' · ');
+    return (
+      <div
+        ref={(el) => {
+          boxRef.current = el;
+          cardRef?.(el);
+        }}
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          hapticLight();
+          onOpen(item);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpen(item);
+          }
+        }}
+        className={`v2-mol-row ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
+      >
+        <div className="v2-mol-row-thumb">
+          {preview ? (
+            <ChemDiagramImage
+              chem={preview}
+              alt={item.displayTitle}
+              isDark={isDark}
+              adaptiveDark={adaptiveDark}
+            />
+          ) : (
+            <FlaskConical size={20} style={{ opacity: 0.28 }} />
+          )}
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div className="v2-mol-title" style={{ fontSize: 14.5, WebkitLineClamp: 1 }}>
+            {item.displayTitle}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {subtitle && (
+              <span style={{ fontSize: 12, color: 'var(--v2-ink-muted)' }}>{subtitle}</span>
+            )}
+            {trailingBadge && (
+              <span className="v2-stage-badge" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+                {trailingBadge}
+              </span>
+            )}
+            {item.isDrug && (
+              <span className="v2-tag-drug">
+                <Pill size={11} style={{ flexShrink: 0 }} />
+                <span>{item.drug}</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          <button
+            type="button"
+            className="v2-mini-action"
+            aria-label={isFavorite ? 'Убрать из избранного' : 'В избранное'}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticLight();
+              onToggleFavorite(item.path);
+            }}
+          >
+            <Heart
+              size={16}
+              color={isFavorite ? 'var(--v2-rose)' : 'currentColor'}
+              fill={isFavorite ? 'var(--v2-rose)' : 'none'}
+            />
+          </button>
+          <button
+            type="button"
+            className="v2-mini-action"
+            aria-label={isCompleted ? 'Снять отметку' : 'Отметить изученным'}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticLight();
+              onToggleCompleted(item.path);
+            }}
+          >
+            {isCompleted ? (
+              <CheckCircle2 size={16} color="var(--v2-teal)" />
+            ) : (
+              <Circle size={16} />
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={(el) => {
+        boxRef.current = el;
+        cardRef?.(el);
+      }}
+      role="button"
+      tabIndex={0}
+      onClick={() => {
+        hapticLight();
+        onOpen(item);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(item);
+        }
+      }}
+      className={`v2-mol-card ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
+    >
+      <div className="v2-mol-plate">
+        <div className="v2-mol-floating-badges">
+          {item.isDrug && (
+            <span className="v2-tag-drug">
+              <Pill size={11} style={{ flexShrink: 0 }} />
+              <span>{item.drug}</span>
+            </span>
+          )}
+          {trailingBadge && (
+            <span className="v2-stage-badge" style={{ padding: '2px 7px', fontSize: 10.5 }}>
+              {trailingBadge}
+            </span>
+          )}
+        </div>
+
+        <div className="v2-mol-floating-actions">
+          <button
+            type="button"
+            className="v2-mini-action"
+            aria-label={isFavorite ? 'Убрать из избранного' : 'В избранное'}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticLight();
+              onToggleFavorite(item.path);
+            }}
+          >
+            <Heart
+              size={15}
+              color={isFavorite ? 'var(--v2-rose)' : 'currentColor'}
+              fill={isFavorite ? 'var(--v2-rose)' : 'none'}
+            />
+          </button>
+          <button
+            type="button"
+            className="v2-mini-action"
+            aria-label={isCompleted ? 'Снять отметку' : 'Отметить изученным'}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticLight();
+              onToggleCompleted(item.path);
+            }}
+          >
+            {isCompleted ? (
+              <CheckCircle2 size={15} color="var(--v2-teal)" />
+            ) : (
+              <Circle size={15} />
+            )}
+          </button>
+        </div>
+
+        {preview ? (
+          <ChemDiagramImage
+            chem={preview}
+            alt={item.displayTitle}
+            isDark={isDark}
+            adaptiveDark={adaptiveDark}
+          />
+        ) : (
+          <FlaskConical size={28} style={{ opacity: 0.22 }} />
+        )}
+      </div>
+
+      <div className="v2-mol-body">
+        <div className="v2-mol-title">{item.displayTitle}</div>
+        <div className="v2-mol-sub">
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {item.author || 'Полный синтез'}
+          </span>
+          {item.year && <span className="v2-tag-year">{item.year}</span>}
+        </div>
+      </div>
+    </div>
+  );
+});

@@ -5,6 +5,7 @@ import {
   doc,
   onSnapshot,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -70,11 +71,36 @@ function normalizeInput(input: ResourceInput): ResourceInput {
   };
 }
 
+export const HIDDEN_RESOURCE_CATEGORY = '__hidden__';
+
 export async function createResource(input: ResourceInput): Promise<void> {
   if (!db) throw new Error('Firebase не настроен');
   const clean = normalizeInput(input);
   await addDoc(collection(db, 'resources'), {
     ...clean,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function saveResourceById(id: string, input: ResourceInput): Promise<void> {
+  if (!db) throw new Error('Firebase не настроен');
+  const clean = normalizeInput(input);
+  await setDoc(doc(db, 'resources', id), {
+    ...clean,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function hideBuiltInResource(id: string): Promise<void> {
+  if (!db) throw new Error('Firebase не настроен');
+  await setDoc(doc(db, 'resources', id), {
+    title: '[deleted]',
+    description: '',
+    url: '',
+    category: HIDDEN_RESOURCE_CATEGORY,
+    order: 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

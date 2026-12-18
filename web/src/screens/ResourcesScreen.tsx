@@ -19,6 +19,9 @@ import type { ResourceInput, ResourceItem } from '../types/models';
 import {
   createResource,
   deleteResource,
+  HIDDEN_RESOURCE_CATEGORY,
+  hideBuiltInResource,
+  saveResourceById,
   subscribeResources,
   updateResource,
 } from '../data/resourcesRepository';
@@ -35,6 +38,13 @@ interface ResourcesScreenProps {
   isAdmin: boolean;
   isFirebaseConfigured: boolean;
   onShowMessage: (msg: string) => void;
+  hideToolbar?: boolean;
+  externalQuery?: string;
+  onExternalQueryChange?: (q: string) => void;
+  externalSubject?: string;
+  onExternalSubjectChange?: (s: string) => void;
+  externalFormat?: string;
+  onExternalFormatChange?: (f: string) => void;
 }
 
 interface EnrichedResource {
@@ -119,19 +129,35 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   isAdmin,
   isFirebaseConfigured,
   onShowMessage,
+  hideToolbar = false,
+  externalQuery,
+  onExternalQueryChange,
+  externalSubject,
+  onExternalSubjectChange,
+  externalFormat,
+  onExternalFormatChange,
 }) => {
   const [remoteItems, setRemoteItems] = useState<ResourceItem[]>([]);
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
 
-  const [query, setQuery] = useState('');
-  const [activeSubject, setActiveSubject] = useState<string>('all');
-  const [activeFormat, setActiveFormat] = useState<string>('all');
+  const [internalQuery, setInternalQuery] = useState('');
+  const [internalSubject, setInternalSubject] = useState<string>('all');
+  const [internalFormat, setInternalFormat] = useState<string>('all');
+
+  const query = externalQuery ?? internalQuery;
+  const setQuery = onExternalQueryChange ?? setInternalQuery;
+  const activeSubject = externalSubject ?? internalSubject;
+  const setActiveSubject = onExternalSubjectChange ?? setInternalSubject;
+  const activeFormat = externalFormat ?? internalFormat;
+  const setActiveFormat = onExternalFormatChange ?? setInternalFormat;
+
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [collapsedSubjects, setCollapsedSubjects] = useState<Set<string>>(() => new Set());
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingIsBuiltIn, setEditingIsBuiltIn] = useState(false);
   const [form, setForm] = useState<EditorFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -158,6 +184,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   }, [isFirebaseConfigured]);
 
   useEffect(() => {
+    if (hideToolbar) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -168,19 +195,27 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [hideToolbar]);
 
   const mergedItems = useMemo<EnrichedResource[]>(() => {
+    const seenIds = new Set<string>();
     const seenUrls = new Set<string>();
+    const remoteIds = new Set<string>();
     const combined: ResourceItem[] = [];
 
     for (const r of remoteItems) {
+      seenIds.add(r.id);
+      remoteIds.add(r.id);
+      if (r.category === HIDDEN_RESOURCE_CATEGORY) {
+        continue;
+      }
       const norm = normalizeUrl(r.url);
       if (norm) seenUrls.add(norm);
       combined.push(r);
     }
 
     for (const def of DEFAULT_RESOURCES) {
+      if (seenIds.has(def.id)) continue;
       const norm = normalizeUrl(def.url);
       if (norm && seenUrls.has(norm)) continue;
       combined.push(def);
@@ -195,7 +230,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
         subject,
         format,
         domain: extractDomain(item.url),
-        isBuiltIn: item.id.startsWith('builtin-'),
+        isBuiltIn: item.id.startsWith('builtin-') && !remoteIds.has(item.id),
       };
     });
   }, [remoteItems]);
@@ -311,6 +346,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   const openCreateModal = () => {
     const maxOrder = mergedItems.reduce((m, e) => Math.max(m, e.item.order), 0);
     setEditingId(null);
+    setEditingIsBuiltIn(false);
     setForm({
       ...EMPTY_FORM,
       order: maxOrder + 10,
@@ -320,6 +356,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
 
   const openEditModal = (entry: EnrichedResource) => {
     setEditingId(entry.item.id);
+    setEditingIsBuiltIn(entry.isBuiltIn);
     setForm({
       title: entry.item.title,
       description: entry.item.description,
@@ -356,7 +393,11 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     setSaving(true);
     try {
       if (editingId) {
-        await updateResource(editingId, payload);
+        if (editingIsBuiltIn) {
+          await saveResourceById(editingId, payload);
+        } else {
+          await updateResource(editingId, payload);
+        }
         onShowMessage('Ресурс обновлён');
       } else {
         await createResource(payload);
@@ -364,6 +405,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
       }
       setEditorOpen(false);
       setEditingId(null);
+      setEditingIsBuiltIn(false);
     } catch (err) {
       onShowMessage(err instanceof Error ? err.message : 'Не удалось сохранить ресурс');
     } finally {
@@ -371,12 +413,17 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     }
   };
 
-  const handleDelete = async (item: ResourceItem) => {
+  const handleDelete = async (entry: EnrichedResource) => {
+    const { item, isBuiltIn } = entry;
     if (deletingId) return;
     if (!window.confirm(`Удалить ресурс «${item.title}»?`)) return;
     setDeletingId(item.id);
     try {
-      await deleteResource(item.id);
+      if (isBuiltIn || item.id.startsWith('builtin-')) {
+        await hideBuiltInResource(item.id);
+      } else {
+        await deleteResource(item.id);
+      }
       onShowMessage('Ресурс удалён');
     } catch (err) {
       onShowMessage(err instanceof Error ? err.message : 'Не удалось удалить ресурс');
@@ -415,6 +462,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
           )}
         </div>
 
+        {!hideToolbar && (
         <div className="reg-toolbar">
           <div className="reg-toolbar-top">
             <div className={`reg-search-box ${query ? 'has-value' : ''}`}>
@@ -494,6 +542,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
             )}
           </div>
         </div>
+        )}
 
         {loading && mergedItems.length === 0 ? (
           <div className="section-card resources-empty-card">
@@ -562,7 +611,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
 
                       <div className="reg-group-rows">
                         {entries.map((entry) => {
-                          const { item, format, domain, isBuiltIn } = entry;
+                          const { item, format, domain } = entry;
                           const isExpanded = expandedIds.has(item.id);
                           return (
                             <div
@@ -604,7 +653,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
                                   className="reg-open-cell"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  {isAdmin && !isBuiltIn && (
+                                  {isAdmin && isFirebaseConfigured && (
                                     <>
                                       <button
                                         type="button"
@@ -621,7 +670,7 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
                                         aria-label="Удалить"
                                         title="Удалить"
                                         disabled={deletingId === item.id}
-                                        onClick={() => handleDelete(item)}
+                                        onClick={() => handleDelete(entry)}
                                       >
                                         <Trash2 size={13} />
                                       </button>
