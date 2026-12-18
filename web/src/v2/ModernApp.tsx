@@ -125,6 +125,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
   const [resourcesFormat, setResourcesFormat] = useState<string>('all');
 
   const [collectionQuery, setCollectionQuery] = useState('');
+  const [statsQuery, setStatsQuery] = useState('');
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
   const topSearchRef = useRef<HTMLInputElement | null>(null);
   const topSearchWrapRef = useRef<HTMLDivElement | null>(null);
@@ -305,7 +306,8 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     section === 'organic' ||
     section === 'inorganic' ||
     section === 'resources' ||
-    section === 'collection';
+    section === 'collection' ||
+    section === 'stats';
 
   useEffect(() => {
     setFilterPopoverOpen(false);
@@ -881,13 +883,16 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
           ? resourcesQuery
           : section === 'collection'
             ? collectionQuery
-            : '';
+            : section === 'stats'
+              ? statsQuery
+              : '';
 
   const setActiveSearchValue = (val: string) => {
     if (section === 'organic') setQuery(val);
     else if (section === 'inorganic') setInorganicQuery(val);
     else if (section === 'resources') setResourcesQuery(val);
     else if (section === 'collection') setCollectionQuery(val);
+    else if (section === 'stats') setStatsQuery(val);
   };
 
   const activeSearchPlaceholder =
@@ -899,7 +904,9 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
           ? 'Поиск ресурса, темы или домена…'
           : section === 'collection'
             ? 'Поиск в избранном, изученном и истории…'
-            : 'Поиск синтеза, автора или элемента…';
+            : section === 'stats'
+              ? 'Поиск именной реакции, реагента или задачи…'
+              : 'Поиск синтеза, автора или элемента…';
 
   const activeFilterCount =
     section === 'organic'
@@ -1551,7 +1558,12 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
             />
           )}
 
-          {section === 'stats' && <VsoshStatsScreenV2 />}
+          {section === 'stats' && (
+            <VsoshStatsScreenV2
+              searchQuery={statsQuery}
+              onClearSearch={() => setStatsQuery('')}
+            />
+          )}
 
           {section === 'collection' && (
             <CollectionScreenV2
