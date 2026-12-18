@@ -421,7 +421,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     const timer = window.setTimeout(() => {
       organicRandomQueueRef.current?.configure(allItems, completed);
       inorganicRandomQueueRef.current?.configure(inorganicItems, inorganicCompleted);
-    }, 600);
+    }, 150);
     return () => window.clearTimeout(timer);
   }, [status, allItems, inorganicItems, completed, inorganicCompleted]);
 
@@ -729,6 +729,12 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
       organicRandomQueueRef.current?.popNext(pool, completed) ??
       pool[Math.floor(Math.random() * pool.length)];
     if (section === 'organic') {
+      if (!repository.getCachedPreview(pick.path)) {
+        repository.loadTargetPreview(pick.path, { priority: 'high' });
+      }
+      if (!repository.getCachedSequence(pick.path)) {
+        repository.prefetchSequence(pick.path);
+      }
       setSelectedRandomPath(pick.path);
       setRandomScrollReq((n) => n + 1);
       showToast(`Случайный синтез: ${pick.displayTitle}`);

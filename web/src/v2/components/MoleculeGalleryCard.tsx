@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, FlaskConical, Heart, Pill } from 'lucide-react';
 import type { CatalogItem, ChemBitmap } from '../../types/models';
 import { repository } from '../../data/cbydRepository';
@@ -37,7 +37,6 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   const [preview, setPreview] = useState<ChemBitmap | undefined>(() =>
     repository.getCachedPreview(item.path),
   );
-  const boxRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const cached = repository.getCachedPreview(item.path);
@@ -46,37 +45,28 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
       return;
     }
 
-    const el = boxRef.current;
-    if (!el) return;
-
-    let cancelled = false;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          observer.disconnect();
-          repository.loadTargetPreview(item.path).then((bmp) => {
-            if (!cancelled && bmp) setPreview(bmp);
-          });
+    const controller = new AbortController();
+    repository
+      .loadTargetPreview(item.path, {
+        signal: controller.signal,
+        priority: isHighlighted ? 'high' : 'normal',
+      })
+      .then((bmp) => {
+        if (!controller.signal.aborted && bmp) {
+          setPreview(bmp);
         }
-      },
-      { rootMargin: '280px' },
-    );
+      });
 
-    observer.observe(el);
     return () => {
-      cancelled = true;
-      observer.disconnect();
+      controller.abort();
     };
-  }, [item.path]);
+  }, [item.path, isHighlighted]);
 
   if (layout === 'list') {
     const subtitle = [item.author, item.year].filter(Boolean).join(' · ');
     return (
       <div
-        ref={(el) => {
-          boxRef.current = el;
-          cardRef?.(el);
-        }}
+        ref={cardRef}
         role="button"
         tabIndex={0}
         onClick={() => {
@@ -166,10 +156,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
 
   return (
     <div
-      ref={(el) => {
-        boxRef.current = el;
-        cardRef?.(el);
-      }}
+      ref={cardRef}
       role="button"
       tabIndex={0}
       onClick={() => {

@@ -1208,6 +1208,7 @@
 
 .v2-mol-card {
   position: relative;
+  height: 224px;
   border-radius: 10px;
   background: var(--v2-surface);
   border: 1px solid var(--v2-border);
@@ -1216,8 +1217,6 @@
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.14s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 224px;
 }
 
 .v2-mol-card:hover {
@@ -1366,14 +1365,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  height: 82px;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--v2-surface);
   border: 1px solid var(--v2-border);
   cursor: pointer;
   transition: border-color 0.14s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 82px;
 }
 
 .v2-mol-row:hover {

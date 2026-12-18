@@ -247,7 +247,7 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
       setHoveredChainId(selectedRandomId);
       requestAnimationFrame(() => {
         const targetEl = cardRefs.current.get(selectedRandomId);
-        targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl?.scrollIntoView({ behavior: 'auto', block: 'center' });
       });
     }
   }, [randomScrollRequest, selectedRandomId]);

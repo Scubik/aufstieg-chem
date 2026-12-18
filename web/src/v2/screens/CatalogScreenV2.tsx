@@ -32,8 +32,6 @@ interface CatalogScreenV2Props {
   onSelectRandom: () => void;
 }
 
-const PAGE_STEP = 60;
-
 export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   items,
   totalCount,
@@ -53,12 +51,16 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   onOpenItem,
   onSelectRandom,
 }) => {
-  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
   const [layout, setLayout] = useState<CatalogLayout>(() =>
     localStorage.getItem('aufstieg_v2_org_layout') === 'list' ? 'list' : 'gallery',
   );
   const listRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [viewport, setViewport] = useState<{ width: number; height: number }>({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  });
+  const [scrollTop, setScrollTop] = useState(0);
+  const scrollRafRef = useRef<number | null>(null);
   const lastHandledReq = useRef(0);
 
   const displayItems = useMemo(() => {
@@ -69,39 +71,102 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   }, [items, studyFilter, completed, favorites]);
 
   useEffect(() => {
-    setVisibleCount(PAGE_STEP);
-  }, [query, filter, sort, studyFilter]);
+    const el = listRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      setViewport({
+        width: el.clientWidth || window.innerWidth,
+        height: el.clientHeight || window.innerHeight,
+      });
+    };
+
+    updateSize();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateSize);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', updateSize);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, [displayItems.length]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
+
+  const gridMetrics = useMemo(() => {
+    const vw = viewport.width;
+    const hPad = vw <= 960 ? 28 : 52;
+    const innerW = Math.max(200, Math.min(1380, vw) - hPad);
+
+    if (layout === 'list') {
+      const gap = 10;
+      const cols = vw <= 640 ? 1 : Math.max(1, Math.floor((innerW + gap) / (360 + gap)));
+      return { cols, rowHeight: 82, rowPitch: 92 };
+    }
+
+    const gap = 14;
+    const minCol = vw <= 640 ? 220 : 270;
+    const cols = Math.max(1, Math.floor((innerW + gap) / (minCol + gap)));
+    return { cols, rowHeight: 224, rowPitch: 238 };
+  }, [viewport.width, layout]);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = 0;
+    setScrollTop(0);
+  }, [query, filter, sort, studyFilter, layout]);
 
   useEffect(() => {
     if (randomScrollRequest > lastHandledReq.current && selectedRandomPath) {
       lastHandledReq.current = randomScrollRequest;
       const idx = displayItems.findIndex((it) => it.path === selectedRandomPath);
-      if (idx >= 0) {
-        if (idx >= visibleCount) {
-          setVisibleCount(idx + 24);
-        }
-        requestAnimationFrame(() => {
-          const targetEl = cardRefs.current.get(selectedRandomPath);
-          targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
+      const el = listRef.current;
+      if (idx >= 0 && el) {
+        const targetRow = Math.floor(idx / gridMetrics.cols);
+        const vh = el.clientHeight || viewport.height;
+        const targetTop = Math.max(
+          0,
+          targetRow * gridMetrics.rowPitch - Math.max(0, (vh - gridMetrics.rowHeight) / 2),
+        );
+        el.scrollTop = targetTop;
+        setScrollTop(targetTop);
       }
     }
-  }, [randomScrollRequest, selectedRandomPath, displayItems, visibleCount]);
+  }, [randomScrollRequest, selectedRandomPath, displayItems, gridMetrics, viewport.height]);
 
   const handleScroll = () => {
-    const el = listRef.current;
-    if (!el) return;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 460) {
-      if (visibleCount < displayItems.length) {
-        setVisibleCount((c) => Math.min(displayItems.length, c + PAGE_STEP));
-      }
-    }
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = listRef.current;
+      if (el) setScrollTop(el.scrollTop);
+    });
   };
+
+  const totalRows = Math.ceil(displayItems.length / gridMetrics.cols);
+  const startRow = Math.max(0, Math.floor(scrollTop / gridMetrics.rowPitch) - 2);
+  const endRow = Math.min(
+    Math.max(0, totalRows - 1),
+    Math.ceil((scrollTop + Math.max(400, viewport.height)) / gridMetrics.rowPitch) + 2,
+  );
+  const visibleItems =
+    displayItems.length === 0
+      ? []
+      : displayItems.slice(startRow * gridMetrics.cols, (endRow + 1) * gridMetrics.cols);
+  const topPad = startRow * gridMetrics.rowPitch;
+  const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
 
   const hasActiveFilters =
     query.trim().length > 0 || filter !== 'all' || studyFilter !== 'all' || sort !== 'name_asc';
-
-  const visibleItems = displayItems.slice(0, visibleCount);
 
   return (
     <div className="v2-catalog-shell">
@@ -177,44 +242,32 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
         </div>
       ) : (
         <div ref={listRef} className="v2-scroll" onScroll={handleScroll}>
-          <div className={layout === 'gallery' ? 'v2-mol-grid' : 'v2-mol-list'}>
-            {visibleItems.map((item) => {
-              const isRandom = item.path === selectedRandomPath;
-              return (
-                <MoleculeGalleryCard
-                  key={item.path}
-                  item={item}
-                  layout={layout}
-                  isFavorite={favorites.has(item.path)}
-                  isCompleted={completed.has(item.path)}
-                  isDark={isDark}
-                  adaptiveDark={adaptiveDark}
-                  isHighlighted={isRandom}
-                  trailingBadge={isRandom ? 'Случайный выбор' : null}
-                  onToggleFavorite={onToggleFavorite}
-                  onToggleCompleted={onToggleCompleted}
-                  onOpen={onOpenItem}
-                  cardRef={(el) => {
-                    if (el) cardRefs.current.set(item.path, el);
-                    else cardRefs.current.delete(item.path);
-                  }}
-                />
-              );
-            })}
-          </div>
-
-          {visibleCount < displayItems.length && (
-            <div style={{ maxWidth: 1380, margin: '0 auto', padding: '0 26px 36px' }}>
-              <button
-                type="button"
-                className="v2-btn secondary"
-                style={{ width: '100%' }}
-                onClick={() => setVisibleCount((c) => Math.min(displayItems.length, c + PAGE_STEP))}
-              >
-                Показать ещё ({displayItems.length - visibleCount})
-              </button>
+          <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>
+            <div
+              className={layout === 'gallery' ? 'v2-mol-grid' : 'v2-mol-list'}
+              style={{ gridTemplateColumns: `repeat(${gridMetrics.cols}, minmax(0, 1fr))` }}
+            >
+              {visibleItems.map((item) => {
+                const isRandom = item.path === selectedRandomPath;
+                return (
+                  <MoleculeGalleryCard
+                    key={item.path}
+                    item={item}
+                    layout={layout}
+                    isFavorite={favorites.has(item.path)}
+                    isCompleted={completed.has(item.path)}
+                    isDark={isDark}
+                    adaptiveDark={adaptiveDark}
+                    isHighlighted={isRandom}
+                    trailingBadge={isRandom ? 'Случайный выбор' : null}
+                    onToggleFavorite={onToggleFavorite}
+                    onToggleCompleted={onToggleCompleted}
+                    onOpen={onOpenItem}
+                  />
+                );
+              })}
             </div>
-          )}
+          </div>
         </div>
       )}
     </div>

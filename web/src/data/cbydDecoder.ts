@@ -1,5 +1,6 @@
 import { XzReadableStream } from 'xz-decompress';
 import type { ChemBitmap, ReactionParts, SequenceModel, StepModel } from '../types/models';
+import { decodePreviewInWorker, decompressInWorker } from './cbydWorkerPool';
 
 const GRAY4_ALPHA = [255, 170, 85, 0]; // 255 - [0, 85, 170, 255]
 const SPLIT_MIN_GAP = 40;
@@ -277,7 +278,7 @@ function parseRecords(raw: Uint8Array, startPos: number): RawImageRecord[] {
 }
 
 export async function unpackSequence(payload: Uint8Array): Promise<SequenceModel> {
-  const raw = await decompressXz(payload);
+  const raw = (await decompressInWorker(payload)) ?? (await decompressXz(payload));
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const treeLen = view.getInt32(0, true);
   const treeStr = new TextDecoder('utf-8').decode(raw.subarray(4, 4 + treeLen));
@@ -364,10 +365,76 @@ export async function unpackSequence(payload: Uint8Array): Promise<SequenceModel
   return parseSeq(tree);
 }
 
+export function scaleChemBitmap(chem: ChemBitmap, maxDim: number = 220): ChemBitmap {
+  const longest = Math.max(chem.width, chem.height);
+  if (longest <= maxDim) return chem;
+
+  const scale = maxDim / longest;
+  const dstW = Math.max(1, Math.round(chem.width * scale));
+  const dstH = Math.max(1, Math.round(chem.height * scale));
+  const scaled = makeCanvas(dstW, dstH);
+  const ctx = scaled.getContext('2d');
+  if (!ctx) return chem;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(chem.canvas, 0, 0, dstW, dstH);
+
+  return { canvas: scaled, width: dstW, height: dstH, isColored: chem.isColored };
+}
+
+async function decodeEncodedBytes(bytes: Uint8Array, fallbackW: number, fallbackH: number): Promise<ChemBitmap | null> {
+  const blobCopy = new Uint8Array(bytes.byteLength);
+  blobCopy.set(bytes);
+  const blob = new Blob([blobCopy]);
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = (e) => reject(e);
+      el.src = url;
+    });
+    const w = img.naturalWidth || fallbackW;
+    const h = img.naturalHeight || fallbackH;
+    const canvas = makeCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    ctx?.drawImage(img, 0, 0);
+    return { canvas, width: w, height: h, isColored: true };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function unpackTargetPreview(
   payload: Uint8Array,
   maxDim: number = 220,
 ): Promise<ChemBitmap | null> {
+  const workerRes = await decodePreviewInWorker(payload);
+  if (workerRes) {
+    if (workerRes.kind === 'empty') return null;
+
+    if (workerRes.kind === 'rgba') {
+      const canvas = makeCanvas(workerRes.width, workerRes.height);
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const clamped = new Uint8ClampedArray(workerRes.rgba.length);
+        clamped.set(workerRes.rgba);
+        const imgData = new ImageData(clamped, workerRes.width, workerRes.height);
+        ctx.putImageData(imgData, 0, 0);
+        return scaleChemBitmap(
+          { canvas, width: workerRes.width, height: workerRes.height, isColored: false },
+          maxDim,
+        );
+      }
+    }
+
+    if (workerRes.kind === 'encoded') {
+      const decoded = await decodeEncodedBytes(workerRes.bytes, workerRes.width, workerRes.height);
+      if (!decoded) return null;
+      return scaleChemBitmap(trimCanvas(decoded, 6), maxDim);
+    }
+  }
+
   const raw = await decompressXz(payload);
   if (raw.length < 4) return null;
 
@@ -397,19 +464,5 @@ export async function unpackTargetPreview(
   const decoded = await decodeRecord(raw, records[targetIdx]);
   if (!decoded) return null;
 
-  const trimmed = trimCanvas(decoded, 6);
-  const longest = Math.max(trimmed.width, trimmed.height);
-  if (longest <= maxDim) return trimmed;
-
-  const scale = maxDim / longest;
-  const dstW = Math.max(1, Math.round(trimmed.width * scale));
-  const dstH = Math.max(1, Math.round(trimmed.height * scale));
-  const scaled = makeCanvas(dstW, dstH);
-  const ctx = scaled.getContext('2d');
-  if (!ctx) return trimmed;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(trimmed.canvas, 0, 0, dstW, dstH);
-
-  return { canvas: scaled, width: dstW, height: dstH, isColored: trimmed.isColored };
+  return scaleChemBitmap(trimCanvas(decoded, 6), maxDim);
 }

@@ -1,5 +1,6 @@
 import type { CatalogItem, CatalogManifest, ChemBitmap, SequenceModel } from '../types/models';
-import { unpackSequence, unpackTargetPreview } from './cbydDecoder';
+import { scaleChemBitmap, unpackSequence, unpackTargetPreview } from './cbydDecoder';
+import { getCachedPreviewFromDb, savePreviewToDb } from './previewCacheDb';
 
 class LruCache<K, V> {
   private map = new Map<K, V>();
@@ -23,6 +24,17 @@ class LruCache<K, V> {
   }
 }
 
+export interface PreviewLoadOptions {
+  signal?: AbortSignal;
+  priority?: 'high' | 'normal';
+}
+
+interface PreviewQueueEntry {
+  run: () => void;
+  cancel: () => void;
+  priority: 'high' | 'normal';
+}
+
 class CbydRepository {
   private manifest: CatalogManifest | null = null;
   private items: CatalogItem[] = [];
@@ -30,15 +42,15 @@ class CbydRepository {
 
   private blobCache = new LruCache<string, Uint8Array>(48);
   private sequenceCache = new LruCache<string, SequenceModel>(16);
-  private previewCache = new LruCache<string, ChemBitmap>(220);
+  private previewCache = new LruCache<string, ChemBitmap>(400);
 
   private inflightBlobs = new Map<string, Promise<Uint8Array | null>>();
   private inflightPreviews = new Map<string, Promise<ChemBitmap | null>>();
 
-  // Limit concurrent Range requests for previews so mobile Safari / Telegram stays snappy
+  // Limit concurrent Range requests + worker decodes while prioritizing visible/high-priority cards
   private activePreviewCount = 0;
-  private previewQueue: Array<() => void> = [];
-  private readonly maxPreviewConcurrency = 4;
+  private previewQueue: PreviewQueueEntry[] = [];
+  private readonly maxPreviewConcurrency = 6;
 
   async loadCatalog(): Promise<CatalogItem[]> {
     if (this.items.length > 0) return this.items;
@@ -162,31 +174,104 @@ class CbydRepository {
 
     const seq = await unpackSequence(blob);
     this.sequenceCache.set(path, seq);
+
+    // Derive and cache the card preview from the already-decoded sequence
+    if (!this.previewCache.get(path)) {
+      const target =
+        seq.steps.length > 0 ? seq.steps[seq.steps.length - 1].product : seq.start;
+      if (target) {
+        const thumb = scaleChemBitmap(target, 220);
+        this.previewCache.set(path, thumb);
+        savePreviewToDb(path, thumb);
+      }
+    }
+
     return seq;
   }
 
-  private acquirePreviewSlot(): Promise<void> {
+  private acquirePreviewSlot(
+    priority: 'high' | 'normal',
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false);
+
     if (this.activePreviewCount < this.maxPreviewConcurrency) {
       this.activePreviewCount++;
-      return Promise.resolve();
+      return Promise.resolve(true);
     }
+
     return new Promise((resolve) => {
-      this.previewQueue.push(() => {
-        this.activePreviewCount++;
-        resolve();
-      });
+      let settled = false;
+      const cleanupAbort = () => {
+        if (signal) signal.removeEventListener('abort', onAbort);
+      };
+
+      const entry: PreviewQueueEntry = {
+        priority,
+        run: () => {
+          if (settled) return;
+          settled = true;
+          cleanupAbort();
+          this.activePreviewCount++;
+          resolve(true);
+        },
+        cancel: () => {
+          if (settled) return;
+          settled = true;
+          cleanupAbort();
+          resolve(false);
+        },
+      };
+
+      const onAbort = () => {
+        const idx = this.previewQueue.indexOf(entry);
+        if (idx !== -1) {
+          this.previewQueue.splice(idx, 1);
+        }
+        entry.cancel();
+      };
+
+      if (signal) {
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      if (priority === 'high') {
+        this.previewQueue.unshift(entry);
+      } else {
+        // LIFO for normal cards so newly scrolled-into-view cards load before older off-screen ones
+        const firstNormalIdx = this.previewQueue.findIndex((e) => e.priority !== 'high');
+        if (firstNormalIdx === -1) {
+          this.previewQueue.push(entry);
+        } else {
+          this.previewQueue.splice(firstNormalIdx, 0, entry);
+        }
+      }
     });
   }
 
   private releasePreviewSlot(): void {
     this.activePreviewCount = Math.max(0, this.activePreviewCount - 1);
     const next = this.previewQueue.shift();
-    if (next) next();
+    if (next) next.run();
   }
 
-  async loadTargetPreview(path: string): Promise<ChemBitmap | null> {
+  async loadTargetPreview(
+    path: string,
+    options?: PreviewLoadOptions,
+  ): Promise<ChemBitmap | null> {
     const cached = this.previewCache.get(path);
     if (cached) return cached;
+
+    if (options?.signal?.aborted) return null;
+
+    // Persistent IndexedDB cache check (instant, no Range request or XZ decode)
+    const dbCached = await getCachedPreviewFromDb(path);
+    if (dbCached) {
+      this.previewCache.set(path, dbCached);
+      return dbCached;
+    }
+
+    if (options?.signal?.aborted) return null;
 
     const inflight = this.inflightPreviews.get(path);
     if (inflight) return inflight;
@@ -194,11 +279,17 @@ class CbydRepository {
     const item = this.itemsByPath.get(path);
     if (!item || item.chunkIndex < 0) return null;
 
+    const priority = options?.priority ?? 'normal';
+    const signal = options?.signal;
+
     const promise = (async () => {
-      await this.acquirePreviewSlot();
+      const acquired = await this.acquirePreviewSlot(priority, signal);
+      if (!acquired) return null;
       try {
         const again = this.previewCache.get(path);
         if (again) return again;
+
+        if (signal?.aborted) return null;
 
         const blob = await this.fetchBlob(item);
         if (!blob) return null;
@@ -206,6 +297,7 @@ class CbydRepository {
         const preview = await unpackTargetPreview(blob, 220);
         if (preview) {
           this.previewCache.set(path, preview);
+          savePreviewToDb(path, preview);
         }
         return preview;
       } catch {
