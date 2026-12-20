@@ -1,3 +1,4 @@
+import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Atom,
@@ -7,6 +8,7 @@ import {
   Compass,
   Dices,
   FlaskConical,
+  Heart,
   History,
   LogIn,
   MoreHorizontal,
@@ -98,6 +100,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
   admin: 'Админ-панель',
+  support: 'Поддержать проект',
 };
 
 export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
@@ -925,7 +928,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     section === 'organic' || section === 'inorganic' || section === 'resources';
 
   const isMoreSectionActive =
-    section === 'resources' || section === 'stats' || section === 'contacts' || section === 'admin';
+    section === 'resources' || section === 'stats' || section === 'contacts' || section === 'admin' || section === 'support';
 
   return (
     <div className="v2-root">
@@ -1093,6 +1096,17 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'support' ? 'active' : ''}`}
+              onClick={() => setSection('support')}
+              title="Поддержать проект"
+            >
+              <span className="v2-nav-item-left">
+                <Heart size={17} />
+                <span className="v2-nav-label">Поддержать проект</span>
+              </span>
+            </button>
           </div>
         </nav>
 
@@ -1608,6 +1622,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
             />
           )}
 
+          {section === 'support' && <SupportScreen />}
           {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
         </main>
 
@@ -1727,6 +1742,19 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
                   </span>
                 </button>
               )}
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'support' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('support');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Heart size={17} />
+                  <span>Поддержать проект</span>
+                </span>
+              </button>
 
               <div className="divider" style={{ margin: '4px 0' }} />
 

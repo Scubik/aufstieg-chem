@@ -1,3 +1,4 @@
+import { SupportScreen } from './screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Atom,
@@ -7,6 +8,7 @@ import {
   Bookmark,
   Compass,
   FlaskConical,
+  Heart,
   LogIn,
   Moon,
   Search,
@@ -804,6 +806,7 @@ export const ClassicApp: React.FC<ClassicAppProps> = ({ onSwitchToModern }) => {
     ...(isAdmin
       ? [{ id: 'admin' as AppSection, label: 'Админ', icon: <ShieldCheck size={16} /> }]
       : []),
+    { id: 'support', label: 'Поддержать проект', icon: <Heart size={16} /> },
   ];
 
   return (
@@ -1041,6 +1044,7 @@ export const ClassicApp: React.FC<ClassicAppProps> = ({ onSwitchToModern }) => {
           />
         )}
 
+        {section === 'support' && <SupportScreen />}
         {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
       </div>
 

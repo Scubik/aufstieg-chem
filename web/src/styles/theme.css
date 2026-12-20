@@ -3399,10 +3399,12 @@ input {
 
   .mobile-bottom-nav {
     display: flex;
+    overflow-x: auto;
+    gap: 12px;
     background: var(--surface);
     border-top: 1px solid var(--outline-variant);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-    justify-content: space-around;
+    justify-content: flex-start;
     align-items: center;
     flex-shrink: 0;
   }
@@ -3412,8 +3414,8 @@ input {
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    flex: 1;
-    min-width: 0;
+    flex: 1 0 auto;
+    white-space: nowrap;
     font-size: 10.5px;
     font-weight: 500;
     color: var(--on-surface-variant);
