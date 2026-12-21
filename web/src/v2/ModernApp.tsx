@@ -78,6 +78,7 @@ import { InorganicChainScreenV2 } from './screens/InorganicChainScreenV2';
 import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
+import { TestScreenV2 } from './screens/TestScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { AdminStatsScreen } from '../screens/AdminStatsScreen';
@@ -98,6 +99,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
   inorganic: 'Неорганические цепочки',
+  test: 'Тест',
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
   stats: 'Статистика ВсОШ',
@@ -1157,6 +1159,18 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-label">Статистика ВсОШ</span>
               </span>
             </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'test' ? 'active' : ''}`}
+              onClick={() => setSection('test')}
+              title="Тест"
+            >
+              <span className="v2-nav-item-left">
+                <FlaskConical size={17} />
+                <span className="v2-nav-label">Тест</span>
+              </span>
+            </button>
           </div>
 
           <div className="v2-nav-group">
@@ -1714,6 +1728,8 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
+          {section === 'test' && <TestScreenV2 isDark={isDark} adaptiveDark={adaptiveDark} />}
+
           {section === 'collection' && (
             <CollectionScreenV2
               itemsByPath={itemsByPath}
@@ -1858,6 +1874,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <BarChart3 size={17} />
                   <span>Статистика ВсОШ</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'test' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('test');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <FlaskConical size={17} />
+                  <span>Тест</span>
                 </span>
               </button>
 
