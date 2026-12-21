@@ -1,3 +1,4 @@
+import { elementLabels, familyKey } from './periodicArtwork';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -195,6 +196,55 @@ for (const g of ELEMENT_GALAXIES) {
   }
 }
 
+function ElementArtwork({ cell, count }: { cell: PeriodicCellDef; count?: number }) {
+  const [, mass, oxidation, ru, en, radioactive] = elementLabels[cell.sym];
+  return (
+    <svg viewBox="0 0 74 78" className="v2-pcell-art" aria-label={cell.sym + " · " + ru}>
+      <text x="4" y="20" fontSize="18" fontWeight="700">{cell.sym}</text>
+      <text x="70" y="13" textAnchor="end" fontSize="11">{cell.z}</text>
+      {count !== undefined && (
+        <g>
+          <rect x="35" y="17" width="27" height="11" rx="3" fill="#fff" fillOpacity=".52" />
+          <text x="48.5" y="25.5" textAnchor="middle" fontSize="9" fontWeight="700">
+            {cell.row === 8 ? 'Ln' : count + 'X'}
+          </text>
+        </g>
+      )}
+      <text x="4" y="40" fontSize="10">{mass}</text>
+      <text x="70" y="40" textAnchor="end" fontSize="9">{oxidation}</text>
+      <text x="4" y="53" fontSize={ru.length > 10 ? 8 : 9.5}>{ru}</text>
+      <text x="4" y="68" fontSize={en.length > 10 ? 7.6 : 8.5} fontWeight="400">{en}</text>
+      {mass && <circle cx="65" cy="65" r="4.5" fill="#fff" stroke="#6b6b6b" strokeWidth=".6" />}
+      {radioactive && <circle cx="65" cy="65" r="2" fill="#d32f2f" />}
+    </svg>
+  );
+}
+
+function TableLegend() {
+  return (
+    <div className="v2-ptable-key">
+      <div className="v2-ptable-guide">
+        <b>Символ</b>
+        <span>Атомная масса</span>
+        <span>Название</span>
+      </div>
+      <div className="v2-ptable-example" style={{ backgroundColor: familyKey.transition.color }}>
+        <ElementArtwork cell={MAIN_PERIODIC_CELLS.find(cell => cell.sym === 'Au')!} />
+      </div>
+      <div className="v2-ptable-guide">
+        <b>Номер</b>
+        <span>Степень окисления</span>
+        <span><i className="v2-radioactive-mark" /> Радиоактивность</span>
+      </div>
+      <div className="v2-ptable-swatches">
+        {Object.values(familyKey).map(({ label, color }) => (
+          <span key={label}><i style={{ backgroundColor: color }} />{label}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> = ({
   items,
   query,
@@ -387,7 +437,12 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
 
             <div className="v2-ptable-scroll">
               <div className="v2-ptable-card">
+                <div className="v2-ptable-title">Периодическая система химических элементов Д. И. Менделеева</div>
+                <div className="v2-ptable-groups" aria-hidden="true">
+                  {Array.from({ length: 18 }, (_, i) => <span key={i}>{i + 1}</span>)}
+                </div>
                 <div className="v2-ptable-grid">
+                  <TableLegend />
                   {MAIN_PERIODIC_CELLS.map((cell) => {
                     const meta = cell.chainId ? itemsById.get(cell.chainId) : undefined;
                     const hasChain = Boolean(meta);
@@ -410,7 +465,7 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
                           {
                             gridRow: cell.row,
                             gridColumn: cell.col,
-                            '--el-accent': GALAXY_CSS_VAR[cell.galaxyId],
+                            backgroundColor: familyKey[elementLabels[cell.sym][0]].color,
                           } as React.CSSProperties
                         }
                         onMouseEnter={() => {
@@ -437,14 +492,13 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
                             : `${cell.nameRu} (${cell.sym}) — нет отдельной цепочки`
                         }
                       >
-                        <span className="v2-pcell-z">{cell.z}</span>
+                        {cell.col === 1 && <span aria-hidden="true" className="v2-period">{cell.row}</span>}
+                        <ElementArtwork cell={cell} count={meta?.xCount} />
                         {isDone ? (
                           <span className="v2-pcell-dot done" />
                         ) : isFav ? (
                           <span className="v2-pcell-dot fav" />
                         ) : null}
-                        <span className="v2-pcell-sym">{cell.sym}</span>
-                        {meta && <span className="v2-pcell-x">{meta.xCount}X</span>}
                       </div>
                     );
                   })}
@@ -504,7 +558,7 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
                           {
                             gridRow: cell.row - 7,
                             gridColumn: cell.col,
-                            '--el-accent': GALAXY_CSS_VAR[cell.galaxyId],
+                            backgroundColor: familyKey[elementLabels[cell.sym][0]].color,
                           } as React.CSSProperties
                         }
                         onMouseEnter={() => {
@@ -522,18 +576,12 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
                             : `${cell.nameRu} (${cell.sym})`
                         }
                       >
-                        <span className="v2-pcell-z">{cell.z}</span>
+                        <ElementArtwork cell={cell} count={meta?.xCount} />
                         {isDone ? (
                           <span className="v2-pcell-dot done" />
                         ) : isFav ? (
                           <span className="v2-pcell-dot fav" />
                         ) : null}
-                        <span className="v2-pcell-sym">{cell.sym}</span>
-                        {meta && (
-                          <span className="v2-pcell-x">
-                            {cell.chainId === 'ln' ? 'Ln' : `${meta.xCount}X`}
-                          </span>
-                        )}
                       </div>
                     );
                   })}

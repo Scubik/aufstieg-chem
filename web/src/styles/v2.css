@@ -1538,97 +1538,122 @@
 }
 
 .v2-ptable-card {
-  min-width: 860px;
+  min-width: 1080px;
+  padding: 18px 14px 18px 32px;
   background: var(--v2-surface);
   border: 1px solid var(--v2-border);
   border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  container-type: inline-size;
 }
 
+.v2-ptable-title {
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: 2cqw;
+  font-weight: 700;
+}
+
+@media (max-width: 1280px) {
+  .v2-ptable-card .v2-ptable-title { display: none; }
+}
+
+.v2-ptable-groups,
 .v2-ptable-grid {
   display: grid;
-  grid-template-columns: repeat(18, minmax(42px, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 1px;
 }
+
+.v2-ptable-groups, .v2-period {
+  text-align: center;
+  font-size: 1cqw;
+  font-weight: 600;
+  color: var(--v2-ink);
+  padding-bottom: 4px;
+}
+
+.v2-period {
+  position: absolute;
+  right: 100%;
+  width: 26px;
+  top: 40%;
+}
+
+.v2-ptable-key {
+  grid-area: 1 / 3 / 4 / 13;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  color: var(--v2-ink);
+  font-size: 1cqw;
+  line-height: 1.15;
+}
+
+.v2-ptable-example {
+  width: 10cqw;
+  border: 1px solid #1a1a1a;
+}
+
+.v2-ptable-guide {
+  display: grid;
+  gap: 1.3cqw;
+  max-width: 9.5cqw;
+}
+
+.v2-radioactive-mark {
+  display: inline-block;
+  width: .9cqw;
+  height: .9cqw;
+  border-radius: 50%;
+  border: 1px solid #6b6b6b;
+  background: radial-gradient(circle, #d32f2f 32%, white 36%);
+}
+
+.v2-ptable-guide:first-child { text-align: right; }
+
+.v2-ptable-swatches {
+  margin-left: .6cqw;
+  border-left: 1px solid var(--v2-border-strong);
+  padding-left: 1.5cqw;
+  display: grid;
+  gap: .32cqw;
+}
+
+.v2-ptable-swatches span { display: flex; align-items: center; gap: .6cqw; }
+.v2-ptable-swatches i { width: 1.9cqw; height: 1cqw; border: 1px solid #1a1a1a; }
 
 .v2-pcell {
   position: relative;
-  aspect-ratio: 1 / 1.06;
-  border-radius: 7px;
-  padding: 4px;
-  background: var(--v2-surface-2);
-  border: 1px solid var(--v2-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.15s ease;
+  outline: 1px solid #1a1a1a;
   user-select: none;
+  transition: opacity .15s, box-shadow .12s;
 }
 
-.v2-pcell.inert {
-  opacity: 0.42;
-  cursor: default;
+.v2-pcell-art {
+  display: block;
+  width: 100%;
+  fill: #1a1a1a;
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+  font-weight: 600;
 }
 
-.v2-pcell.dimmed {
-  opacity: 0.22;
-}
-
-.v2-pcell.has-chain {
-  cursor: pointer;
-  background: color-mix(in srgb, var(--el-accent, var(--v2-accent)) 10%, var(--v2-surface));
-  border-color: color-mix(in srgb, var(--el-accent, var(--v2-accent)) 30%, var(--v2-border));
-}
-
-.v2-pcell.has-chain:hover,
-.v2-pcell.focused {
+.v2-pcell.inert { cursor: default; }
+.v2-pcell.dimmed { opacity: .22; }
+.v2-pcell.has-chain { cursor: pointer; }
+.v2-pcell.has-chain:hover, .v2-pcell.focused, .v2-pcell:focus-visible {
   z-index: 4;
-  border-color: var(--el-accent, var(--v2-accent));
-  background: color-mix(in srgb, var(--el-accent, var(--v2-accent)) 18%, var(--v2-surface));
-  box-shadow: inset 0 0 0 1px var(--el-accent, var(--v2-accent));
-}
-
-.v2-pcell-z {
-  position: absolute;
-  top: 3px;
-  left: 5px;
-  font-family: var(--v2-font-mono);
-  font-size: 9px;
-  color: var(--v2-ink-muted);
-  line-height: 1;
-}
-
-.v2-pcell-sym {
-  font-family: var(--v2-font-display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--v2-ink);
-  line-height: 1.1;
-  margin-top: 4px;
-}
-
-.v2-pcell.has-chain .v2-pcell-sym {
-  color: var(--el-accent, var(--v2-accent));
-}
-
-.v2-pcell-x {
-  font-family: var(--v2-font-mono);
-  font-size: 8.5px;
-  color: var(--v2-ink-muted);
-  line-height: 1;
-  margin-top: 2px;
+  outline: 2px solid #131921;
+  box-shadow: inset 0 0 0 2px #fff;
 }
 
 .v2-pcell-dot {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
+  top: 7%;
+  left: 41%;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 1px #fff;
   border-radius: 50%;
 }
 
