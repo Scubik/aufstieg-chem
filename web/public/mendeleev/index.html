@@ -17,10 +17,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261221e" />
+  <link rel="stylesheet" href="styles.css?v=20261221f" />
   <script src="data/elements.js?v=20261212f" defer></script>
   <script src="data/metadata.js?v=20261212f" defer></script>
-  <script src="app.js?v=20261221e" defer></script>
+  <script src="app.js?v=20261221f" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -64,6 +64,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0ZM12 10v7"/><circle cx="12" cy="17" r="1"/></svg>
             Температура
           </button>
+          <button type="button" id="bookToggle" aria-controls="elementBook" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>
+            Энциклопедия
+          </button>
         </div>
         <!-- Панель легенды / активного фильтра -->
         <div class="legend-bar" id="legendBar" hidden></div>
@@ -86,6 +90,24 @@
         <h1>Периодическая система химических элементов Д. И. Менделеева</h1>
         <span>Aufstieg | Химия</span>
       </div>
+
+      <section id="elementBook" class="element-book" aria-label="Энциклопедия элементов" hidden>
+        <div class="book-tools">
+          <label>Поиск<input type="search" id="bookSearch" placeholder="Название, символ или №" autocomplete="off"></label>
+          <label>Классификация<select id="bookClass"><option value="">Все категории</option></select></label>
+          <label>Степень окисления<select id="bookOx"><option value="">Любая</option></select></label>
+          <label>Сортировка<select id="bookSort"></select></label>
+          <button type="button" id="bookReverse" title="По убыванию" aria-label="По убыванию">↑</button>
+        </div>
+        <div class="book-info">
+          <span id="bookCount" role="status"></span>
+          <button type="button" id="bookReset">Сбросить</button>
+        </div>
+        <div class="book-line book-heading" aria-hidden="true">
+          <span>Элемент</span><span class="book-family">Семейство</span><span class="book-ox">Степени окисления</span><span id="bookMetric"></span>
+        </div>
+        <div id="bookRows"></div>
+      </section>
 
       <!-- Сетка периодической таблицы и справочные таблицы -->
       <section class="table-viewport" aria-label="Длиннопериодная таблица Менделеева">

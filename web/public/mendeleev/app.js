@@ -359,6 +359,7 @@
       chains.clear();
       catalog.chains.forEach(chain => chains.set(chain.id, chain));
       updateCellsVisualState();
+      renderBook();
       if (state.modalZ !== null) renderElementModal();
       if (state.detailZ !== null) renderElementDetail();
       if (catalog.request && catalog.random && previousRequest !== catalog.request) {
@@ -572,6 +573,7 @@
   }
 
   function renderGrid() {
+    renderBook();
     const nameLines = 1 + (state.showEn ? 1 : 0) + (state.showLat ? 1 : 0);
     dom.periodicGrid.className = "periodic-grid names-" + nameLines;
     const parts = [];
@@ -973,8 +975,129 @@
     updateCalloutOnly();
   }
 
+  // Энциклопедия использует те же данные и карточки, что и таблица.
+  const book = document.getElementById("elementBook");
+  const bookToggle = document.getElementById("bookToggle");
+  const bookSearch = document.getElementById("bookSearch");
+  const bookClass = document.getElementById("bookClass");
+  const bookOx = document.getElementById("bookOx");
+  const bookSort = document.getElementById("bookSort");
+  const bookReverse = document.getElementById("bookReverse");
+  const bookRows = document.getElementById("bookRows");
+  const bookFields = {
+    z: ["Атомный номер"],
+    ruName: ["Название"],
+    mass: ["Атомная масса", "а. е. м."],
+    discoveryYear: ["Год открытия"],
+    en: ["Электроотрицательность"],
+    radius: ["Атомный радиус", "Å"],
+    density: ["Плотность", "г/см³"],
+    mp: ["Температура плавления", "°C"],
+    bp: ["Температура кипения", "°C"],
+    period: ["Период"],
+    group: ["Группа"]
+  };
+  let descending = false;
+  let bookOrder = [];
+
+  function adjacentElement(z, delta) {
+    const index = book.hidden ? -1 : bookOrder.indexOf(z);
+    if (index >= 0) return bookOrder[(index + delta + bookOrder.length) % bookOrder.length];
+    return ((z - 1 + delta + ELEMENTS.length) % ELEMENTS.length) + 1;
+  }
+
+  function setBookOpen(open) {
+    if (open && state.sidebarOpen) closeSidebar();
+    book.hidden = !open;
+    dom.appShell.classList.toggle("reading", open);
+    bookToggle.setAttribute("aria-pressed", String(open));
+    if (open) renderBook();
+  }
+
+  function metricValue(el, key) {
+    if (el[key] == null || (key === "bp" && el.sublimes)) return null;
+    if (key === "ruName") return el.ruName;
+    // Массы из таблицы могут быть записаны как «1,008» или «[209]».
+    const value = Number(String(el[key]).replace(",", ".").replace(/[\[\]]/g, ""));
+    return Number.isFinite(value) ? value : null;
+  }
+
+  function renderBook() {
+    if (book.hidden) return;
+    const q = bookSearch.value.trim().toLowerCase().replaceAll("ё", "е");
+    const id = bookClass.value;
+    const extra = getExtraItemById(id);
+    const key = bookSort.value;
+    const [label, unit] = bookFields[key];
+    const rows = ELEMENTS.filter(el => {
+      if (!catalogMatch(el)) return false;
+      if (id && !(extra ? extra.elements.includes(el.z) : getFamilyId(el) === id)) return false;
+      if (bookOx.value && !el.oxidationStates.includes(Number(bookOx.value))) return false;
+      return !q || String(el.z) === q || [el.ruName, el.symbol, el.enName, el.latName]
+        .some(name => name.toLowerCase().replaceAll("ё", "е").includes(q));
+    }).map(el => ({ el, value: metricValue(el, key) }));
+    rows.sort((a, b) => {
+      if (a.value == null || b.value == null) return Number(a.value == null) - Number(b.value == null) || a.el.z - b.el.z;
+      const diff = key === "ruName" ? a.value.localeCompare(b.value, "ru") : a.value - b.value;
+      return (descending ? -diff : diff) || a.el.z - b.el.z;
+    });
+    bookOrder = rows.map(row => row.el.z);
+    const arrow = descending ? "↓" : "↑";
+    bookReverse.textContent = arrow;
+    bookReverse.title = descending ? "По возрастанию" : "По убыванию";
+    bookReverse.setAttribute("aria-label", bookReverse.title);
+    document.getElementById("bookCount").textContent = `Элементов: ${rows.length} из ${ELEMENTS.length}`;
+    document.getElementById("bookMetric").textContent = (key === "ruName" ? "Атомный номер" : label + (unit ? ", " + unit : "")) + (key === "ruName" ? "" : " " + arrow);
+    bookRows.innerHTML = rows.map(({el, value}) => {
+      const names = [state.showEn && el.enName, state.showLat && el.latName].filter(Boolean);
+      let displayed = value == null ? "—" : String(el[key]).replace(".", ",");
+      if (key === "discoveryYear") displayed = el.discoveryYear < 0 ? "Древность" : el.discoveryYearText;
+      if (key === "ruName") displayed = String(el.z);
+      return `<button type="button" class="book-line book-row" data-book-z="${el.z}">
+        <span class="book-id">
+          <span class="book-symbol fam-${getFamilyId(el)}">${escapeHtml(el.symbol)}</span>
+          <span>${escapeHtml(el.ruName)}<small>${escapeHtml(names.join(" · "))}</small></span>
+        </span>
+        <span class="book-family">${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
+        <span class="book-ox">${el.oxidationStates.map(n => `<span class="${el.stableOxidation.includes(n) ? "stable" : ""}">${formatOxNum(n)}</span>`).join("")}</span>
+        <span class="book-value">${escapeHtml(displayed)} <span aria-hidden="true">›</span></span>
+      </button>`;
+    }).join("") || '<p class="book-empty">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>';
+  }
+
+  function initBook() {
+    const groups = [{ groupTitle: "Семейства", items: META.familyLegend }, ...META.extraClassifications];
+    for (const group of groups) {
+      const options = document.createElement("optgroup");
+      options.label = group.groupTitle;
+      group.items.forEach(item => options.append(new Option(item.label, item.id)));
+      bookClass.append(options);
+    }
+    const oxidation = new Set(ELEMENTS.flatMap(el => el.oxidationStates));
+    [...oxidation].sort((a,b) => a-b).forEach(n => bookOx.add(new Option(formatOxNum(n), String(n))));
+    Object.entries(bookFields).forEach(([key, [label]]) => bookSort.add(new Option(label, key)));
+    bookToggle.addEventListener("click", () => setBookOpen(book.hidden));
+    bookSearch.addEventListener("input", renderBook);
+    [bookClass, bookOx, bookSort].forEach(select => select.addEventListener("change", renderBook));
+    bookReverse.addEventListener("click", () => {
+      descending = !descending;
+      renderBook();
+    });
+    document.getElementById("bookReset").addEventListener("click", () => {
+      bookSearch.value = bookClass.value = bookOx.value = "";
+      bookSort.value = "z";
+      descending = false;
+      renderBook();
+    });
+    bookRows.addEventListener("click", e => {
+      const row = e.target.closest("[data-book-z]");
+      if (row) openElementModal(Number(row.dataset.bookZ));
+    });
+  }
+
   // ==================== БОКОВАЯ ПАНЕЛЬ (МЕНЮ) ====================
   function openSidebarSection(section) {
+    if (!book.hidden) setBookOpen(false);
     if (section !== state.activeSection) stopSliderAnimation({ clearText: true });
     state.sidebarOpen = true;
     state.activeSection = section;
@@ -2129,6 +2252,7 @@
 
   // ==================== ПРИВЯЗКА СОБЫТИЙ ====================
   function bindEvents() {
+    initBook();
     // Открытие/закрытие сайдбара
     dom.simulationButtons.forEach(btn => {
       btn.addEventListener("click", () => {
@@ -2697,12 +2821,12 @@
         return;
       }
       if (e.target.closest("#modalPrevBtn")) {
-        const prev = state.modalZ > 1 ? state.modalZ - 1 : 118;
+        const prev = adjacentElement(state.modalZ, -1);
         openElementModal(prev);
         return;
       }
       if (e.target.closest("#modalNextBtn")) {
-        const next = state.modalZ < 118 ? state.modalZ + 1 : 1;
+        const next = adjacentElement(state.modalZ, 1);
         openElementModal(next);
         return;
       }
@@ -2801,6 +2925,8 @@
           closeElementDetail();
         } else if (state.sidebarOpen) {
           closeSidebar();
+        } else if (!book.hidden) {
+          setBookOpen(false);
         } else if (parent !== window) {
           parent.postMessage({ type: "aufstieg:collapse" }, location.origin);
         }
@@ -2810,10 +2936,10 @@
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         const delta = e.key === "ArrowRight" ? 1 : -1;
         if (state.modalZ !== null) {
-          const next = ((state.modalZ - 1 + delta + 118) % 118) + 1;
+          const next = adjacentElement(state.modalZ, delta);
           openElementModal(next);
         } else if (state.detailZ !== null) {
-          const next = ((state.detailZ - 1 + delta + 118) % 118) + 1;
+          const next = adjacentElement(state.detailZ, delta);
           openElementDetail(next, state.detailTab);
         }
       }
