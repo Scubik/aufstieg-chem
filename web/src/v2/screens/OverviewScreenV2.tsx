@@ -1,3 +1,4 @@
+import { AgreementFooter } from '../../screens/Traffic';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -624,6 +625,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
             </div>
           </div>
         </section>
+        <AgreementFooter />
       </div>
     </div>
   );

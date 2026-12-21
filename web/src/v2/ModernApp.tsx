@@ -1,5 +1,5 @@
 import { track } from '../data/traffic';
-import { TrafficConsent, useTraffic } from '../screens/Traffic';
+import { useTraffic } from '../screens/Traffic';
 import { HeaderMembership } from '../Membership';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -179,7 +179,7 @@ export const ModernApp: React.FC = () => {
 
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const reporting = useTraffic(authUser, authReady);
+  useTraffic(authUser, authReady);
   const [authBusy, setAuthBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     isFirebaseConfigured ? 'idle' : 'offline',
@@ -1025,7 +1025,6 @@ export const ModernApp: React.FC = () => {
 
   return (
     <div className="v2-root">
-      {reporting && <TrafficConsent />}
       {/* Desktop Left Navigation Sidebar */}
       <aside className={`v2-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="v2-brand-row">

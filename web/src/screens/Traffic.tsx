@@ -1,43 +1,31 @@
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { incrementUserStat } from '../data/cloudSync';
 import { auth } from '../firebase';
-import { choice, choose, fetchReport, startReporting, watchChoice, type Audience, type TrafficRow } from '../data/traffic';
+import { choice, fetchReport, startReporting, type Audience, type TrafficRow } from '../data/traffic';
 import type { AdminUserStatsRow } from '../types/models';
 import '../styles/traffic.css';
 
 export function useTraffic(user: User | null, ready: boolean) {
-  const consent = useSyncExternalStore(watchChoice, choice);
+  const enabled = choice() === 'yes';
   useEffect(() => {
     if (ready) return startReporting(user);
-  }, [user, ready, consent]);
+  }, [user, ready, enabled]);
   useEffect(() => {
-    if (!user || consent !== 'yes') return;
+    if (!user || !enabled) return;
     const key = 'aufstieg_session_' + user.uid;
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
     } catch { return; }
     void incrementUserStat(user.uid, 'sessionsCount');
-  }, [user, consent]);
-  return ready;
+  }, [user, enabled]);
 }
 
-export function TrafficConsent({ settings = false }: { settings?: boolean }) {
-  const consent = useSyncExternalStore(watchChoice, choice);
-  const [edit, setEdit] = useState(false);
-  if (settings && !consent) return null;
-  if (!settings && consent) return null;
-  if (consent && !edit) return settings ? <button className="traffic-preference" onClick={() => setEdit(true)}>
-    Аналитика · {consent === 'yes' ? 'включена' : 'выключена'} · Изменить
-  </button> : null;
-  return <section className="traffic-consent" aria-label="Необязательная аналитика">
-    <strong>Поможете улучшить сайт?</strong>
-    <p>С вашего разрешения мы учитываем визиты, время активности, открытия цепочек и элементов, отметки о решении и экспорт PDF. В отчётах за 30 дней гости различаются по случайному коду браузера, вошедшие — по аккаунту. Также учитываем переход от гостя к регистрации.</p>
-    <p>Выбор можно изменить в настройках. Отказ не влияет на доступ и синхронизацию прогресса.</p>
-    <div><button onClick={() => { choose('no'); setEdit(false); }}>Отказаться</button>
-    <button onClick={() => { choose('yes'); setEdit(false); }}>Разрешить</button></div>
-  </section>;
+export function AgreementFooter() {
+  return <footer className="agreement-footer">
+    <a href="./agreement.html" target="_blank" rel="noopener">Пользовательское соглашение</a>
+  </footer>;
 }
 
 const time = (s: number) => s >= 3600 ? Math.floor(s/3600) + ' ч ' + Math.floor(s%3600/60) + ' мин'

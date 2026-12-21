@@ -1,28 +1,24 @@
-.traffic-consent, .traffic-panel, .traffic-metrics > div, .traffic-preference {
+.traffic-panel, .traffic-metrics > div {
   border-radius: 16px;
   background: var(--v2-surface);
   color: var(--v2-ink);
   border: 1px solid var(--v2-border);
   padding: 16px;
 }
-.traffic-consent {
-  position: fixed;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  right: 20px;
-  z-index: 10000;
-  max-height: 75dvh;
-  overflow: auto;
-  width: min(415px, calc(100vw - 40px));
-  box-sizing: border-box;
-  font-size: 15px;
-  line-height: 1.5;
-  box-shadow: 0 8px 36px #10192a26;
+.agreement-footer {
+  margin-top: 28px;
+  padding: 18px 0 24px;
+  border-top: 1px solid var(--v2-border);
+  text-align: center;
+  font-size: 13px;
 }
-.traffic-consent div, .traffic-toggle {
+.agreement-footer a { color: var(--v2-ink-muted); text-underline-offset: 3px; }
+.agreement-footer a:hover, .agreement-footer a:focus-visible { color: var(--v2-accent); }
+.traffic-toggle {
   display: flex;
   gap: 5px;
 }
-.traffic-consent button, .traffic-toggle button, .traffic-preference, .traffic input {
+.traffic-toggle button, .traffic input {
   background: var(--v2-surface-2);
   color: var(--v2-ink-2);
   border: 1px solid var(--v2-border);
@@ -33,16 +29,13 @@
   padding: 10px 13px;
   cursor: pointer;
 }
-.traffic-preference { margin-bottom: 16px; }
-.traffic-consent button { flex: 1; }
-.traffic-consent button:hover, .traffic-toggle button:hover, .traffic-preference:hover { background: var(--v2-accent-soft); }
 .traffic-toggle button[aria-pressed=true] { background: var(--v2-btn-primary-bg); color: white; }
 .traffic-audience { margin: 12px 0 20px; }
 .traffic { display: grid; gap: 14px; color: var(--v2-ink); min-width: 0; grid-template-columns: minmax(0,1fr); }
 .traffic h2, .traffic-all { font-size: 19px; margin: 0; }
 .traffic h3 { margin: 0; font-size: 15px; }
 .traffic-all { margin: 28px 0 14px; }
-.traffic p, .traffic-consent p { font-size: 13px; line-height: 1.55; margin: 8px 0; color: var(--v2-ink-muted); }
+.traffic p { font-size: 13px; line-height: 1.55; margin: 8px 0; color: var(--v2-ink-muted); }
 .traffic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .traffic-metrics, .traffic-top { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0,1fr)); }
 .traffic-metrics span { display: block; font-size: 12px; color: var(--v2-ink-muted); }
@@ -63,5 +56,5 @@
   .traffic-top { grid-template-columns: minmax(0,1fr); }
   .traffic-toggle button { padding: 9px; font-size: 12px; }
   .traffic-metrics > div { padding: 12px; }
-  .traffic-consent { bottom: max(80px, calc(65px + env(safe-area-inset-bottom))); }
 }
+.traffic-toggle button:hover:not([aria-pressed=true]) { background: var(--v2-accent-soft); }

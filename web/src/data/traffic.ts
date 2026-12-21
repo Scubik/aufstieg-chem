@@ -46,24 +46,12 @@ const visitKey = 'aufstieg_visit_v1';
 const guestKey = 'aufstieg_guest_visit';
 const hour = 3600000;
 const idleLimit = 30 * 60000;
-const change = 'aufstieg-consent';
-let fallback = '';
 export function choice() {
-  try { return localStorage.getItem(preference) || fallback; } catch { return fallback; }
-}
-export function choose(value: 'yes' | 'no') {
-  fallback = value;
-  try { localStorage.setItem(preference, value); } catch { /* use memory */ }
-  window.dispatchEvent(new Event(change));
-}
-export function watchChoice(fn: () => void) {
-  const receive = (e: StorageEvent) => { if (!e.key || e.key === preference) fn(); };
-  window.addEventListener(change, fn);
-  window.addEventListener('storage', receive);
-  return () => {
-    window.removeEventListener(change, fn);
-    window.removeEventListener('storage', receive);
-  };
+  const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
+  if (browser.globalPrivacyControl || browser.doNotTrack === '1') return 'no';
+  // Keep refusals recorded before the agreement page replaced the banner.
+  try { return localStorage.getItem(preference) === 'no' ? 'no' : 'yes'; }
+  catch { return 'no'; }
 }
 
 export type Audience = 'guest' | 'member';
