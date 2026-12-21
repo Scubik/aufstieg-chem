@@ -512,7 +512,7 @@
     const el = BY_Z.get(state.hoveredZ || state.animSpotlightZ || 85);
     const active = matchesFilters(el);
     const colorCls = getCellColorClass(el);
-    const primaryOx = el.stableOxidation.length ? formatOxNum(el.stableOxidation[0]) : "";
+    const primaryOx = primaryOxidation(el);
 
     const legendItemsHtml = (META.familyLegend || []).map((fam) => {
       const isAct = state.familyFilter === fam.id;
@@ -550,14 +550,14 @@
             </div>
             <div class="ct-extra">
               <div class="ct-z">${el.z}</div>
-              <div class="ct-ox"><span>${primaryOx}</span></div>
+              <div class="ct-ox">${primaryOx}</div>
               <div class="ct-dot ${el.radioactive ? "radioactive" : ""}"></div>
             </div>
           </div>
 
           <div class="callout-labels-right">
             <div class="callout-label-row"><span class="callout-line" style="width: 28px"></span><span>Номер</span></div>
-            <div class="callout-label-row"><span class="callout-line" style="width: 20px"></span><span>Устойчивая<br>степень<br>окисления</span></div>
+            <div class="callout-label-row"><span class="callout-line" style="width: 20px"></span><span>Степень<br>окисления</span></div>
             <div class="callout-label-row"><span class="callout-line" style="width: 22px"></span><span>Атомный<br>радиус</span></div>
             <div class="callout-label-row" style="visibility:${el.radioactive ? "visible" : "hidden"}"><span class="callout-line" style="width: 22px"></span><span>Радиоактивен</span></div>
           </div>
@@ -623,7 +623,7 @@
         active ? "" : "filter-disabled"
       ].filter(Boolean).join(" ");
 
-      const primaryOx = el.stableOxidation.length ? formatOxNum(el.stableOxidation[0]) : "";
+      const primaryOx = primaryOxidation(el);
       const dotSize = dotSizeForRadius(el.radius);
 
       parts.push(`
@@ -641,7 +641,7 @@
           </div>
           <div class="cell-extra">
             <div class="cell-z">${el.z}</div>
-            <div class="cell-ox"><span>${primaryOx}</span></div>
+            <div class="cell-ox">${primaryOx}</div>
             <div class="cell-radius-dot ${el.radioactive ? "radioactive" : ""}" style="--dot-size:${dotSize}px"></div>
           </div>
         </button>
@@ -1059,13 +1059,14 @@
           <span>${escapeHtml(el.ruName)}<small>${escapeHtml(names.join(" · "))}</small></span>
         </span>
         <span class="book-family">${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
-        <span class="book-ox">${el.oxidationStates.map(n => `<span class="${el.stableOxidation.includes(n) ? "stable" : ""}">${formatOxNum(n)}</span>`).join("")}</span>
+        <span class="book-ox">${el.oxidationStates.map(n => oxidationBadge(el, n, "ox-list")).join("")}</span>
         <span class="book-value">${escapeHtml(displayed)} <span aria-hidden="true">›</span></span>
       </button>`;
     }).join("") || '<p class="book-empty">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>';
   }
 
   function initBook() {
+    document.getElementById("bookOxLegend").innerHTML = oxidationLegend();
     const groups = [{ groupTitle: "Семейства", items: META.familyLegend }, ...META.extraClassifications];
     for (const group of groups) {
       const options = document.createElement("optgroup");
@@ -1386,21 +1387,49 @@
   }
 
   // ==================== БЫСТРЫЙ ПРОСМОТР (МОДАЛЬНОЕ ОКНО) ====================
-  function buildOxidationPillsHtml(el, pad = true) {
-    const pills = [];
-    const sorted = [...el.oxidationStates].sort((a, b) => a - b);
-    const stableSet = new Set(el.stableOxidation);
-    for (const val of sorted) {
-      let cls = "common";
-      if (stableSet.has(val)) {
-        cls = val > 0 ? "stable-pos" : val < 0 ? "stable-neg" : "common";
-      }
-      pills.push(`<span class="ox-pill ${cls}">${formatOxNum(val)}</span>`);
-    }
-    while (pad && pills.length < 11) {
-      pills.push(`<span class="ox-pill empty">−</span>`);
-    }
-    return pills.join("");
+  const oxLabels = {
+    stable: "Устойчивые",
+    observed: "Наблюдаемые",
+    conditional: "Менее устойчивые",
+    rare: "Экзотические",
+    unrated: "Мало данных",
+    elemental: "Простое вещество"
+  };
+
+  function oxidationKind(el, n) {
+    if (el.stableOxidation.includes(n)) return el.z >= 104 ? "observed" : "stable";
+    if (el.lessStableOxidation.includes(n)) return "conditional";
+    if (el.rareOxidation.includes(n)) return "rare";
+    if (n === 0) return "elemental";
+    return "unrated";
+  }
+
+  function oxidationBadge(el, n, cls = "ox-pill") {
+    const kind = oxidationKind(el, n);
+    const value = formatOxNum(n);
+    const note = n === 0 && kind !== "elemental" ? " (в соединениях)" : kind === "unrated" && el.z >= 109 ? " (прогноз)" : "";
+    const hint = value + " · " + oxLabels[kind] + note;
+    return `<span class="${cls} ox-mark ox-${kind}" title="${hint}" aria-label="${hint}">${value}</span>`;
+  }
+
+  function primaryOxidation(el) {
+    const n = el.stableOxidation[0] ?? (el.z >= 109 ? null : 0);
+    return n === null ? "" : oxidationBadge(el, n, "ox-mini");
+  }
+
+  function oxidationLegend(el) {
+    const kinds = el ? el.oxidationStates.map(n => oxidationKind(el, n)) : Object.keys(oxLabels);
+    const items = Object.entries(oxLabels).filter(([key]) => kinds.includes(key))
+      .map(([key,label]) => `<span><i class="ox-mark ox-${key}"></i>${label}</span>`).join("");
+    const limited = el && el.z >= 109 ? "Для соединений приведены прогнозы. Устойчивость не установлена."
+      : el && el.z >= 104 ? "Данных мало для сравнения устойчивости. Указаны наблюдавшиеся состояния."
+      : "Устойчивость зависит от соединения и среды.";
+    const zero = kinds.includes("elemental") && el ? "" : " Цвет нуля относится к соединениям. В простом веществе степень окисления всегда 0.";
+    return `<div class="ox-key">${items}</div><div class="ox-context">${limited}${zero}</div>`;
+  }
+
+  function buildOxidationPillsHtml(el) {
+    return el.oxidationStates.map(n => oxidationBadge(el, n)).join("");
   }
 
   function openElementModal(z) {
@@ -1467,7 +1496,8 @@
           <span class="block-pill fam-${getFamilyId(el)}">${el.block}-элемент · ${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
           <section class="ox-section">
             <div class="prop-section-title">Степени окисления ${renderHintBtn("oxidation")}</div>
-            <div class="ox-pills-row">${buildOxidationPillsHtml(el, false) || "Нет данных"}</div>
+            <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
+            ${oxidationLegend(el)}
           </section>
           <section>
             <div class="prop-section-title">Описание</div>
@@ -1684,6 +1714,7 @@
         <div class="detail-section">
           <h4>Степени окисления ${renderHintBtn("oxidation")}</h4>
           <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
+          ${oxidationLegend(el)}
         </div>
 
         <div class="detail-section">
@@ -1767,8 +1798,9 @@
         <div class="detail-section">
           <h4>Степени окисления ${renderHintBtn("oxidation")}</h4>
           <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
+          ${oxidationLegend(el)}
           <p class="detail-note">
-            Устойчивые степени окисления: <strong>${el.stableOxidation.map(formatOxNum).join(", ")}</strong>.
+            ${el.stableOxidation.length ? `Характерные степени окисления в соединениях: <strong>${el.stableOxidation.map(formatOxNum).join(", ")}</strong>.` : ""}
             Электроотрицательность по Полингу: <strong>${el.en !== null ? String(el.en).replace(".", ",") : "не определена"}</strong>.
           </p>
         </div>

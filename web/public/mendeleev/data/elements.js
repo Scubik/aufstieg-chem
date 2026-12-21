@@ -26,14 +26,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 13.6,
     "crust": "0,14%",
-    "oxidationStates": [
-      -1,
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [-1],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -102,12 +99,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 24.59,
     "crust": "8·10⁻⁷%",
-    "oxidationStates": [
-      0
-    ],
-    "stableOxidation": [
-      0
-    ],
+    "oxidationStates": [0],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -169,13 +165,11 @@ window.ELEMENTS_DATA = [
     "en": 0.98,
     "ie": 5.39,
     "crust": "0,002%",
-    "oxidationStates": [
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -242,13 +236,11 @@ window.ELEMENTS_DATA = [
     "en": 1.57,
     "ie": 9.32,
     "crust": "0,00028%",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -315,16 +307,11 @@ window.ELEMENTS_DATA = [
     "en": 2.04,
     "ie": 8.3,
     "crust": "0,001%",
-    "oxidationStates": [
-      -3,
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [-3, 0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [-3, 1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -395,21 +382,11 @@ window.ELEMENTS_DATA = [
     "en": 2.55,
     "ie": 11.26,
     "crust": "0,02%",
-    "oxidationStates": [
-      -4,
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4,
-      -4
-    ],
+    "oxidationStates": [-4, -3, -2, -1, 0, 1, 2, 3, 4],
+    "stableOxidation": [4, -4],
+    "lessStableOxidation": [2, -2, -1, 1, 3, -3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -487,21 +464,11 @@ window.ELEMENTS_DATA = [
     "en": 3.04,
     "ie": 14.53,
     "crust": "0,0019%",
-    "oxidationStates": [
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      -3,
-      5
-    ],
+    "oxidationStates": [-3, -2, -1, 0, 1, 2, 3, 4, 5],
+    "stableOxidation": [-3, 5, 3],
+    "lessStableOxidation": [-2, -1, 1, 2, 4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -572,16 +539,11 @@ window.ELEMENTS_DATA = [
     "en": 3.44,
     "ie": 13.62,
     "crust": "46,1%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      -2
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2],
+    "stableOxidation": [-2],
+    "lessStableOxidation": [-1],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -659,13 +621,11 @@ window.ELEMENTS_DATA = [
     "en": 3.98,
     "ie": 17.42,
     "crust": "0,0585%",
-    "oxidationStates": [
-      -1,
-      0
-    ],
-    "stableOxidation": [
-      -1
-    ],
+    "oxidationStates": [-1, 0],
+    "stableOxidation": [-1],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -729,12 +689,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 21.56,
     "crust": "5·10⁻⁷%",
-    "oxidationStates": [
-      0
-    ],
-    "stableOxidation": [
-      0
-    ],
+    "oxidationStates": [0],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -812,14 +771,11 @@ window.ELEMENTS_DATA = [
     "en": 0.93,
     "ie": 5.14,
     "crust": "2,36%",
-    "oxidationStates": [
-      -1,
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -888,14 +844,11 @@ window.ELEMENTS_DATA = [
     "en": 1.31,
     "ie": 7.65,
     "crust": "2,33%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -978,14 +931,11 @@ window.ELEMENTS_DATA = [
     "en": 1.61,
     "ie": 5.99,
     "crust": "8,23%",
-    "oxidationStates": [
-      0,
-      1,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1058,20 +1008,11 @@ window.ELEMENTS_DATA = [
     "en": 1.9,
     "ie": 8.15,
     "crust": "28,2%",
-    "oxidationStates": [
-      -4,
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [-4, -3, -2, -1, 0, 1, 2, 3, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [-4, 2],
+    "rareOxidation": [-3, -2, -1, 1, 3],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1158,21 +1099,11 @@ window.ELEMENTS_DATA = [
     "en": 2.19,
     "ie": 10.49,
     "crust": "0,105%",
-    "oxidationStates": [
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      -3,
-      5
-    ],
+    "oxidationStates": [-3, -2, -1, 0, 1, 2, 3, 4, 5],
+    "stableOxidation": [5, 3, -3],
+    "lessStableOxidation": [1, 4, -2],
+    "rareOxidation": [-1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1245,22 +1176,11 @@ window.ELEMENTS_DATA = [
     "en": 2.58,
     "ie": 10.36,
     "crust": "0,035%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      -2,
-      6,
-      4
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [-2, 6, 4],
+    "lessStableOxidation": [-1, 1, 2, 3, 5],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1347,21 +1267,11 @@ window.ELEMENTS_DATA = [
     "en": 3.16,
     "ie": 12.97,
     "crust": "0,0145%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      3,
-      4,
-      5,
-      7
-    ],
-    "stableOxidation": [
-      -1,
-      1,
-      5,
-      7
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [-1, 5, 7],
+    "lessStableOxidation": [1, 3, 4],
+    "rareOxidation": [2, 6],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1441,12 +1351,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 15.76,
     "crust": "0,00035%",
-    "oxidationStates": [
-      0
-    ],
-    "stableOxidation": [
-      0
-    ],
+    "oxidationStates": [0],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1533,13 +1442,11 @@ window.ELEMENTS_DATA = [
     "en": 0.82,
     "ie": 4.34,
     "crust": "2,09%",
-    "oxidationStates": [
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1631,14 +1538,11 @@ window.ELEMENTS_DATA = [
     "en": 1.0,
     "ie": 6.11,
     "crust": "4,15%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1730,15 +1634,11 @@ window.ELEMENTS_DATA = [
     "en": 1.36,
     "ie": 6.56,
     "crust": "0,0022%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1820,16 +1720,11 @@ window.ELEMENTS_DATA = [
     "en": 1.54,
     "ie": 6.83,
     "crust": "0,565%",
-    "oxidationStates": [
-      -1,
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [-1, 0, 2, 3, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [0, 2, 3],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -1925,21 +1820,11 @@ window.ELEMENTS_DATA = [
     "en": 1.63,
     "ie": 6.75,
     "crust": "0,012%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      5,
-      4,
-      3,
-      2
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 4, 5],
+    "stableOxidation": [5, 4, 3],
+    "lessStableOxidation": [0, 1, 2],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2028,21 +1913,11 @@ window.ELEMENTS_DATA = [
     "en": 1.66,
     "ie": 6.77,
     "crust": "0,0102%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      6,
-      3
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [3, 6, 2],
+    "lessStableOxidation": [0, 1, 4, 5],
+    "rareOxidation": [-2, -1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2138,24 +2013,11 @@ window.ELEMENTS_DATA = [
     "en": 1.55,
     "ie": 7.43,
     "crust": "0,095%",
-    "oxidationStates": [
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "stableOxidation": [
-      2,
-      4,
-      7
-    ],
+    "oxidationStates": [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [2, 7],
+    "lessStableOxidation": [0, 1, 3, 4, 5, 6],
+    "rareOxidation": [-3, -2, -1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2237,21 +2099,11 @@ window.ELEMENTS_DATA = [
     "en": 1.83,
     "ie": 7.9,
     "crust": "5,63%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      2,
-      3
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [2, 3],
+    "lessStableOxidation": [0, 1, 4, 6],
+    "rareOxidation": [-2, -1, 5],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2347,19 +2199,11 @@ window.ELEMENTS_DATA = [
     "en": 1.88,
     "ie": 7.88,
     "crust": "0,0025%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      2,
-      3
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 4, 5],
+    "stableOxidation": [2, 3],
+    "lessStableOxidation": [0, 1, 4],
+    "rareOxidation": [-1, 5],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2448,17 +2292,11 @@ window.ELEMENTS_DATA = [
     "en": 1.91,
     "ie": 7.64,
     "crust": "0,0084%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 4],
+    "stableOxidation": [2],
+    "lessStableOxidation": [0, 1, 3, 4],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2554,15 +2392,11 @@ window.ELEMENTS_DATA = [
     "en": 1.9,
     "ie": 7.73,
     "crust": "0,006%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2, 3, 4],
+    "stableOxidation": [2, 1],
+    "lessStableOxidation": [3],
+    "rareOxidation": [0, 4],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2651,14 +2485,11 @@ window.ELEMENTS_DATA = [
     "en": 1.65,
     "ie": 9.39,
     "crust": "0,007%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2754,15 +2585,11 @@ window.ELEMENTS_DATA = [
     "en": 1.81,
     "ie": 6.0,
     "crust": "0,0019%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [1],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2855,15 +2682,11 @@ window.ELEMENTS_DATA = [
     "en": 2.01,
     "ie": 7.9,
     "crust": "0,00015%",
-    "oxidationStates": [
-      -4,
-      0,
-      2,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [-4, 0, 2, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [2, -4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -2963,17 +2786,11 @@ window.ELEMENTS_DATA = [
     "en": 2.18,
     "ie": 9.79,
     "crust": "0,00018%",
-    "oxidationStates": [
-      -3,
-      0,
-      3,
-      5
-    ],
-    "stableOxidation": [
-      -3,
-      3,
-      5
-    ],
+    "oxidationStates": [-3, 0, 3, 5],
+    "stableOxidation": [3, 5, -3],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3059,18 +2876,11 @@ window.ELEMENTS_DATA = [
     "en": 2.55,
     "ie": 9.75,
     "crust": "5·10⁻⁶%",
-    "oxidationStates": [
-      -2,
-      0,
-      2,
-      4,
-      6
-    ],
-    "stableOxidation": [
-      -2,
-      4,
-      6
-    ],
+    "oxidationStates": [-2, 0, 2, 4, 6],
+    "stableOxidation": [-2, 4, 6],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3170,18 +2980,11 @@ window.ELEMENTS_DATA = [
     "en": 2.96,
     "ie": 11.81,
     "crust": "0,00024%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      3,
-      5,
-      7
-    ],
-    "stableOxidation": [
-      -1,
-      5
-    ],
+    "oxidationStates": [-1, 0, 1, 3, 5, 7],
+    "stableOxidation": [-1, 5],
+    "lessStableOxidation": [1, 3],
+    "rareOxidation": [7],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3274,13 +3077,11 @@ window.ELEMENTS_DATA = [
     "en": 3.0,
     "ie": 14.0,
     "crust": "1·10⁻⁸%",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      0
-    ],
+    "oxidationStates": [0, 2],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3380,14 +3181,11 @@ window.ELEMENTS_DATA = [
     "en": 0.82,
     "ie": 4.18,
     "crust": "0,009%",
-    "oxidationStates": [
-      -1,
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3485,14 +3283,11 @@ window.ELEMENTS_DATA = [
     "en": 0.95,
     "ie": 5.69,
     "crust": "0,037%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3597,15 +3392,11 @@ window.ELEMENTS_DATA = [
     "en": 1.22,
     "ie": 6.22,
     "crust": "0,0033%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3700,16 +3491,11 @@ window.ELEMENTS_DATA = [
     "en": 1.33,
     "ie": 6.63,
     "crust": "0,0165%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [0, 1, 2, 3, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [2, 3],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3818,17 +3604,11 @@ window.ELEMENTS_DATA = [
     "en": 1.6,
     "ie": 6.76,
     "crust": "0,002%",
-    "oxidationStates": [
-      -1,
-      0,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      5
-    ],
+    "oxidationStates": [-1, 0, 2, 3, 4, 5],
+    "stableOxidation": [5],
+    "lessStableOxidation": [2, 3, 4],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -3923,21 +3703,11 @@ window.ELEMENTS_DATA = [
     "en": 2.16,
     "ie": 7.09,
     "crust": "0,00012%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      6,
-      4
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [6],
+    "lessStableOxidation": [0, 2, 3, 4, 5],
+    "rareOxidation": [-2, -1, 1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4046,22 +3816,11 @@ window.ELEMENTS_DATA = [
     "en": 1.9,
     "ie": 7.28,
     "crust": "Следы",
-    "oxidationStates": [
-      -3,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "stableOxidation": [
-      7,
-      4
-    ],
+    "oxidationStates": [-3, -1, 0, 1, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [7, 4, 5],
+    "lessStableOxidation": [0, 1, 3, 6],
+    "rareOxidation": [-3, -1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4170,22 +3929,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 7.36,
     "crust": "1·10⁻⁷%",
-    "oxidationStates": [
-      -2,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8
-    ],
-    "stableOxidation": [
-      3,
-      4
-    ],
+    "oxidationStates": [-2, 0, 1, 2, 3, 4, 5, 6, 7, 8],
+    "stableOxidation": [3],
+    "lessStableOxidation": [0, 2, 4, 5, 6, 7, 8],
+    "rareOxidation": [-2, 1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4294,19 +4042,11 @@ window.ELEMENTS_DATA = [
     "en": 2.28,
     "ie": 7.46,
     "crust": "1·10⁻⁷%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [3],
+    "lessStableOxidation": [0, 1, 2, 4, 5, 6],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4401,17 +4141,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 8.34,
     "crust": "1,5·10⁻⁶%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      2,
-      4
-    ],
+    "oxidationStates": [0, 1, 2, 3, 4],
+    "stableOxidation": [2],
+    "lessStableOxidation": [0, 4],
+    "rareOxidation": [1, 3],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4515,15 +4249,11 @@ window.ELEMENTS_DATA = [
     "en": 1.93,
     "ie": 7.58,
     "crust": "7,5·10⁻⁶%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [1],
+    "lessStableOxidation": [2, 3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4625,14 +4355,11 @@ window.ELEMENTS_DATA = [
     "en": 1.69,
     "ie": 8.99,
     "crust": "1,5·10⁻⁵%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4741,15 +4468,11 @@ window.ELEMENTS_DATA = [
     "en": 1.78,
     "ie": 5.79,
     "crust": "2,5·10⁻⁵%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [1],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4855,16 +4578,11 @@ window.ELEMENTS_DATA = [
     "en": 1.96,
     "ie": 7.34,
     "crust": "0,00023%",
-    "oxidationStates": [
-      -4,
-      0,
-      2,
-      4
-    ],
-    "stableOxidation": [
-      2,
-      4
-    ],
+    "oxidationStates": [-4, 0, 2, 4],
+    "stableOxidation": [2, 4],
+    "lessStableOxidation": [-4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -4977,17 +4695,11 @@ window.ELEMENTS_DATA = [
     "en": 2.05,
     "ie": 8.61,
     "crust": "2·10⁻⁵%",
-    "oxidationStates": [
-      -3,
-      0,
-      3,
-      5
-    ],
-    "stableOxidation": [
-      -3,
-      3,
-      5
-    ],
+    "oxidationStates": [-3, 0, 3, 5],
+    "stableOxidation": [3, 5, -3],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5093,19 +4805,11 @@ window.ELEMENTS_DATA = [
     "en": 2.1,
     "ie": 9.01,
     "crust": "1·10⁻⁷%",
-    "oxidationStates": [
-      -2,
-      0,
-      2,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      -2,
-      4,
-      6
-    ],
+    "oxidationStates": [-2, 0, 2, 4, 5, 6],
+    "stableOxidation": [4, -2, 6],
+    "lessStableOxidation": [2],
+    "rareOxidation": [5],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5218,20 +4922,11 @@ window.ELEMENTS_DATA = [
     "en": 2.66,
     "ie": 10.45,
     "crust": "4,5·10⁻⁵%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      3,
-      5,
-      7
-    ],
-    "stableOxidation": [
-      -1,
-      1,
-      5,
-      7
-    ],
+    "oxidationStates": [-1, 0, 1, 3, 5, 7],
+    "stableOxidation": [-1, 5, 7],
+    "lessStableOxidation": [1, 3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5337,18 +5032,11 @@ window.ELEMENTS_DATA = [
     "en": 2.6,
     "ie": 12.13,
     "crust": "3·10⁻⁹%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      4,
-      6,
-      8
-    ],
-    "stableOxidation": [
-      0,
-      6
-    ],
+    "oxidationStates": [0, 1, 2, 4, 6, 8],
+    "stableOxidation": [2, 4, 6],
+    "lessStableOxidation": [8],
+    "rareOxidation": [],
+    "unratedOxidation": [1],
     "subshells": [
       [
         "1s",
@@ -5461,14 +5149,11 @@ window.ELEMENTS_DATA = [
     "en": 0.79,
     "ie": 3.89,
     "crust": "0,0003%",
-    "oxidationStates": [
-      -1,
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5579,14 +5264,11 @@ window.ELEMENTS_DATA = [
     "en": 0.89,
     "ie": 5.21,
     "crust": "0,0425%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5705,15 +5387,11 @@ window.ELEMENTS_DATA = [
     "en": 1.1,
     "ie": 5.58,
     "crust": "0,0039%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5828,16 +5506,11 @@ window.ELEMENTS_DATA = [
     "en": 1.12,
     "ie": 5.54,
     "crust": "0,00665%",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3,
-      4
-    ],
+    "oxidationStates": [0, 2, 3, 4],
+    "stableOxidation": [3, 4],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -5956,15 +5629,11 @@ window.ELEMENTS_DATA = [
     "en": 1.13,
     "ie": 5.47,
     "crust": "0,00092%",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3, 4, 5],
+    "stableOxidation": [3],
+    "lessStableOxidation": [4],
+    "rareOxidation": [2, 5],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6072,14 +5741,11 @@ window.ELEMENTS_DATA = [
     "en": 1.14,
     "ie": 5.53,
     "crust": "0,00415%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6201,13 +5867,11 @@ window.ELEMENTS_DATA = [
     "en": 1.13,
     "ie": 5.58,
     "crust": "Следы",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6322,14 +5986,11 @@ window.ELEMENTS_DATA = [
     "en": 1.17,
     "ie": 5.64,
     "crust": "0,000705%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6451,15 +6112,11 @@ window.ELEMENTS_DATA = [
     "en": 1.2,
     "ie": 5.67,
     "crust": "0,0002%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3,
-      2
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6574,15 +6231,11 @@ window.ELEMENTS_DATA = [
     "en": 1.2,
     "ie": 6.15,
     "crust": "0,00062%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [1],
     "subshells": [
       [
         "1s",
@@ -6708,16 +6361,11 @@ window.ELEMENTS_DATA = [
     "en": 1.2,
     "ie": 5.86,
     "crust": "0,00012%",
-    "oxidationStates": [
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 2, 3, 4],
+    "stableOxidation": [3],
+    "lessStableOxidation": [4],
+    "rareOxidation": [2],
+    "unratedOxidation": [1],
     "subshells": [
       [
         "1s",
@@ -6825,14 +6473,11 @@ window.ELEMENTS_DATA = [
     "en": 1.22,
     "ie": 5.94,
     "crust": "0,00052%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -6954,13 +6599,11 @@ window.ELEMENTS_DATA = [
     "en": 1.23,
     "ie": 6.02,
     "crust": "0,00013%",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7068,13 +6711,11 @@ window.ELEMENTS_DATA = [
     "en": 1.24,
     "ie": 6.11,
     "crust": "0,00035%",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7196,14 +6837,11 @@ window.ELEMENTS_DATA = [
     "en": 1.25,
     "ie": 6.18,
     "crust": "0,000052%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7311,15 +6949,11 @@ window.ELEMENTS_DATA = [
     "en": 1.1,
     "ie": 6.25,
     "crust": "0,00032%",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3,
-      2
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7441,13 +7075,11 @@ window.ELEMENTS_DATA = [
     "en": 1.27,
     "ie": 5.43,
     "crust": "0,00008%",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7566,15 +7198,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.83,
     "crust": "0,0003%",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [0, 2, 3, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [2, 3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7700,17 +7328,11 @@ window.ELEMENTS_DATA = [
     "en": 1.5,
     "ie": 7.55,
     "crust": "0,0002%",
-    "oxidationStates": [
-      -1,
-      0,
-      2,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      5
-    ],
+    "oxidationStates": [-1, 0, 2, 3, 4, 5],
+    "stableOxidation": [5],
+    "lessStableOxidation": [2, 3, 4],
+    "rareOxidation": [-1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7829,20 +7451,11 @@ window.ELEMENTS_DATA = [
     "en": 2.36,
     "ie": 7.86,
     "crust": "0,000125%",
-    "oxidationStates": [
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      6
-    ],
+    "oxidationStates": [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [6, 4, 5],
+    "lessStableOxidation": [0, 2, 3],
+    "rareOxidation": [-2, -1, 1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -7968,22 +7581,11 @@ window.ELEMENTS_DATA = [
     "en": 1.9,
     "ie": 7.83,
     "crust": "7·10⁻⁸%",
-    "oxidationStates": [
-      -3,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "stableOxidation": [
-      7,
-      4
-    ],
+    "oxidationStates": [-3, -1, 0, 1, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [7, 4, 3, 5, 6],
+    "lessStableOxidation": [0, 1, 2],
+    "rareOxidation": [-3, -1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8102,22 +7704,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 8.44,
     "crust": "1,5·10⁻⁷%",
-    "oxidationStates": [
-      -2,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8
-    ],
-    "stableOxidation": [
-      4,
-      8
-    ],
+    "oxidationStates": [-2, 0, 1, 2, 3, 4, 5, 6, 7, 8],
+    "stableOxidation": [4],
+    "lessStableOxidation": [0, 2, 3, 5, 6, 7, 8],
+    "rareOxidation": [-2, 1],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8243,24 +7834,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 8.97,
     "crust": "1·10⁻⁷%",
-    "oxidationStates": [
-      -3,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9
-    ],
-    "stableOxidation": [
-      4,
-      3
-    ],
+    "oxidationStates": [-3, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "stableOxidation": [3, 4],
+    "lessStableOxidation": [0, 1, 2, 5, 6],
+    "rareOxidation": [-3, -1, 7, 8, 9],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8379,18 +7957,11 @@ window.ELEMENTS_DATA = [
     "en": 2.28,
     "ie": 8.96,
     "crust": "5·10⁻⁷%",
-    "oxidationStates": [
-      -2,
-      0,
-      2,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      4,
-      2
-    ],
+    "oxidationStates": [-2, 0, 2, 4, 5, 6],
+    "stableOxidation": [2, 4],
+    "lessStableOxidation": [0, 5, 6],
+    "rareOxidation": [-2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8516,18 +8087,11 @@ window.ELEMENTS_DATA = [
     "en": 2.54,
     "ie": 9.23,
     "crust": "4·10⁻⁷%",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      2,
-      3,
-      5
-    ],
-    "stableOxidation": [
-      3,
-      1
-    ],
+    "oxidationStates": [-1, 0, 1, 2, 3, 5],
+    "stableOxidation": [3],
+    "lessStableOxidation": [1, 5],
+    "rareOxidation": [-1, 0, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8639,15 +8203,11 @@ window.ELEMENTS_DATA = [
     "en": 2.0,
     "ie": 10.44,
     "crust": "8,5·10⁻⁶%",
-    "oxidationStates": [
-      0,
-      1,
-      2
-    ],
-    "stableOxidation": [
-      2,
-      1
-    ],
+    "oxidationStates": [0, 1, 2],
+    "stableOxidation": [2, 1],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8773,15 +8333,11 @@ window.ELEMENTS_DATA = [
     "en": 1.62,
     "ie": 6.11,
     "crust": "8,5·10⁻⁵%",
-    "oxidationStates": [
-      0,
-      1,
-      3
-    ],
-    "stableOxidation": [
-      1,
-      3
-    ],
+    "oxidationStates": [0, 1, 3],
+    "stableOxidation": [1],
+    "lessStableOxidation": [3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -8904,15 +8460,11 @@ window.ELEMENTS_DATA = [
     "en": 1.87,
     "ie": 7.42,
     "crust": "0,0014%",
-    "oxidationStates": [
-      -4,
-      0,
-      2,
-      4
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [-4, 0, 2, 4],
+    "stableOxidation": [2],
+    "lessStableOxidation": [4],
+    "rareOxidation": [-4],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9042,15 +8594,11 @@ window.ELEMENTS_DATA = [
     "en": 2.02,
     "ie": 7.29,
     "crust": "8,5·10⁻⁷%",
-    "oxidationStates": [
-      -3,
-      0,
-      3,
-      5
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [-3, 0, 3, 5],
+    "stableOxidation": [3],
+    "lessStableOxidation": [5, -3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9166,16 +8714,11 @@ window.ELEMENTS_DATA = [
     "en": 2.0,
     "ie": 8.41,
     "crust": "2·10⁻¹⁴%",
-    "oxidationStates": [
-      -2,
-      0,
-      2,
-      4,
-      6
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [-2, 0, 2, 4, 6],
+    "stableOxidation": [4],
+    "lessStableOxidation": [2, -2],
+    "rareOxidation": [6],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9299,18 +8842,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 9.32,
     "crust": "Следы",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      3,
-      5,
-      7
-    ],
-    "stableOxidation": [
-      -1,
-      1
-    ],
+    "oxidationStates": [-1, 0, 1, 3, 5, 7],
+    "stableOxidation": [-1, 1, 3],
+    "lessStableOxidation": [],
+    "rareOxidation": [5],
+    "unratedOxidation": [7],
     "subshells": [
       [
         "1s",
@@ -9433,14 +8969,11 @@ window.ELEMENTS_DATA = [
     "en": 2.2,
     "ie": 10.75,
     "crust": "Следы",
-    "oxidationStates": [
-      0,
-      2,
-      6
-    ],
-    "stableOxidation": [
-      0
-    ],
+    "oxidationStates": [0, 2, 6],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [2],
+    "unratedOxidation": [6],
     "subshells": [
       [
         "1s",
@@ -9563,13 +9096,11 @@ window.ELEMENTS_DATA = [
     "en": 0.7,
     "ie": 4.07,
     "crust": "Следы",
-    "oxidationStates": [
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [0, 1],
+    "stableOxidation": [1],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9690,13 +9221,11 @@ window.ELEMENTS_DATA = [
     "en": 0.9,
     "ie": 5.28,
     "crust": "9·10⁻¹¹%",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2],
+    "stableOxidation": [2],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9825,13 +9354,11 @@ window.ELEMENTS_DATA = [
     "en": 1.1,
     "ie": 5.17,
     "crust": "5,5·10⁻¹⁴%",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -9963,15 +9490,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.31,
     "crust": "0,00096%",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [0, 2, 3, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [],
+    "rareOxidation": [2, 3],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10103,15 +9626,11 @@ window.ELEMENTS_DATA = [
     "en": 1.5,
     "ie": 5.89,
     "crust": "1,4·10⁻¹⁰%",
-    "oxidationStates": [
-      0,
-      3,
-      4,
-      5
-    ],
-    "stableOxidation": [
-      5
-    ],
+    "oxidationStates": [0, 3, 4, 5],
+    "stableOxidation": [5],
+    "lessStableOxidation": [4],
+    "rareOxidation": [],
+    "unratedOxidation": [3],
     "subshells": [
       [
         "1s",
@@ -10240,18 +9759,11 @@ window.ELEMENTS_DATA = [
     "en": 1.38,
     "ie": 6.19,
     "crust": "0,00027%",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      6,
-      4
-    ],
+    "oxidationStates": [0, 1, 2, 3, 4, 5, 6],
+    "stableOxidation": [6, 4],
+    "lessStableOxidation": [3, 5],
+    "rareOxidation": [1, 2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10394,17 +9906,11 @@ window.ELEMENTS_DATA = [
     "en": 1.36,
     "ie": 6.27,
     "crust": "Следы",
-    "oxidationStates": [
-      0,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "stableOxidation": [
-      5
-    ],
+    "oxidationStates": [0, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [5],
+    "lessStableOxidation": [3, 4, 6, 7],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10540,17 +10046,11 @@ window.ELEMENTS_DATA = [
     "en": 1.28,
     "ie": 6.03,
     "crust": "Следы",
-    "oxidationStates": [
-      0,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [0, 2, 3, 4, 5, 6, 7],
+    "stableOxidation": [4],
+    "lessStableOxidation": [3, 5, 6, 7],
+    "rareOxidation": [2],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10689,17 +10189,11 @@ window.ELEMENTS_DATA = [
     "en": 1.13,
     "ie": 5.97,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3, 4, 5, 6],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2, 4, 5, 6],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10831,14 +10325,11 @@ window.ELEMENTS_DATA = [
     "en": 1.28,
     "ie": 5.99,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 3, 4],
+    "stableOxidation": [3],
+    "lessStableOxidation": [4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -10974,14 +10465,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.2,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 3, 4],
+    "stableOxidation": [3],
+    "lessStableOxidation": [4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11113,15 +10601,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.28,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3,
-      4
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3, 4],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2, 4],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11253,14 +10737,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.42,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11392,14 +10873,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.5,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11524,14 +11002,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.58,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [2],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11656,14 +11131,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 6.65,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      3
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2, 3],
+    "stableOxidation": [2],
+    "lessStableOxidation": [3],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11788,13 +11260,11 @@ window.ELEMENTS_DATA = [
     "en": 1.3,
     "ie": 4.9,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 3],
+    "stableOxidation": [3],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -11930,13 +11400,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 6.01,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      4
-    ],
-    "stableOxidation": [
-      4
-    ],
+    "oxidationStates": [0, 4],
+    "stableOxidation": [4],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -12065,13 +11533,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 6.89,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      5
-    ],
-    "stableOxidation": [
-      5
-    ],
+    "oxidationStates": [0, 5],
+    "stableOxidation": [5],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -12200,13 +11666,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 7.85,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      6
-    ],
-    "stableOxidation": [
-      6
-    ],
+    "oxidationStates": [0, 6],
+    "stableOxidation": [6],
+    "lessStableOxidation": [],
+    "rareOxidation": [0],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -12335,13 +11799,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 7.7,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      7
-    ],
-    "stableOxidation": [
-      7
-    ],
+    "oxidationStates": [0, 7],
+    "stableOxidation": [7],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -12470,13 +11932,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 7.6,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      8
-    ],
-    "stableOxidation": [
-      8
-    ],
+    "oxidationStates": [0, 8],
+    "stableOxidation": [8],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [],
     "subshells": [
       [
         "1s",
@@ -12605,13 +12065,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 8.3,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 3, 6],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [1, 3, 6],
     "subshells": [
       [
         "1s",
@@ -12740,14 +12198,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 9.6,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      4
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2, 4],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [2, 4],
     "subshells": [
       [
         "1s",
@@ -12876,14 +12331,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 10.6,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      1,
-      3
-    ],
-    "stableOxidation": [
-      3
-    ],
+    "oxidationStates": [0, 1, 3, 5],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [1, 3, 5],
     "subshells": [
       [
         "1s",
@@ -13012,13 +12464,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 11.97,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [2],
     "subshells": [
       [
         "1s",
@@ -13147,13 +12597,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 7.31,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      1
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [0, 1],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [1],
     "subshells": [
       [
         "1s",
@@ -13286,13 +12734,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 8.54,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [2],
     "subshells": [
       [
         "1s",
@@ -13425,14 +12871,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 5.58,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      1,
-      3
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [0, 1, 3],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [1, 3],
     "subshells": [
       [
         "1s",
@@ -13565,13 +13008,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": null,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2
-    ],
-    "stableOxidation": [
-      2
-    ],
+    "oxidationStates": [0, 2],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [2],
     "subshells": [
       [
         "1s",
@@ -13704,15 +13145,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": null,
     "crust": "—",
-    "oxidationStates": [
-      -1,
-      0,
-      1,
-      3
-    ],
-    "stableOxidation": [
-      1
-    ],
+    "oxidationStates": [-1, 0, 1, 3],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [-1, 1, 3],
     "subshells": [
       [
         "1s",
@@ -13845,15 +13282,11 @@ window.ELEMENTS_DATA = [
     "en": null,
     "ie": 8.91,
     "crust": "—",
-    "oxidationStates": [
-      0,
-      2,
-      4
-    ],
-    "stableOxidation": [
-      0,
-      2
-    ],
+    "oxidationStates": [0, 2, 4],
+    "stableOxidation": [],
+    "lessStableOxidation": [],
+    "rareOxidation": [],
+    "unratedOxidation": [2, 4],
     "subshells": [
       [
         "1s",
