@@ -10,6 +10,25 @@ interface SnakeCanvasViewProps {
   isDark: boolean;
   adaptiveDark: boolean;
   onRevealedNodesChange: (next: Set<number>) => void;
+  highlightedSteps?: Record<number, string[]>;
+  activeHighlightReaction?: string | null;
+}
+
+function shortRxnLabel(name: string): string {
+  return name
+    .replace(/\s+Reaction$/i, '')
+    .replace(/\s+Oxidation$/i, ' ox.')
+    .replace(/\s+Reduction$/i, ' red.')
+    .replace(/\s+Condensation$/i, ' cond.')
+    .replace(/\s+Synthesis$/i, '')
+    .replace(/\s+Esterification$/i, ' ester.')
+    .replace(/\s+Hydrogenation$/i, ' H₂')
+    .replace(/\s+Coupling$/i, '')
+    .replace(/\s+Hydroboration$/i, ' hydrobor.')
+    .replace(/\s+Alkylation$/i, ' alkyl.')
+    .replace(/Horner-Wadsworth-Emmons/i, 'HWE')
+    .replace(/Williamson Ether/i, 'Williamson')
+    .replace(/Friedel-Crafts/i, 'Friedel–Crafts');
 }
 
 function tintCanvas(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
@@ -31,6 +50,8 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
   isDark,
   adaptiveDark,
   onRevealedNodesChange,
+  highlightedSteps,
+  activeHighlightReaction = null,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -101,9 +122,37 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     ctx.lineCap = 'round';
 
     for (const a of board.arrows) {
+      const rxns = highlightedSteps?.[a.stepIndex];
+      const hasRxn = Boolean(rxns && rxns.length > 0);
+      const isFocused = Boolean(
+        hasRxn && activeHighlightReaction && rxns!.includes(activeHighlightReaction),
+      );
+      const strokeCol = isFocused
+        ? useDarkBoard ? '#FBBF24' : '#B45309'
+        : hasRxn
+          ? useDarkBoard ? '#F59E0B' : '#D97706'
+          : inkColor;
+
       const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
       const ex = a.x2 - Math.cos(angle) * (headLen * 0.7);
       const ey = a.y2 - Math.sin(angle) * (headLen * 0.7);
+
+      if (hasRxn) {
+        ctx.save();
+        ctx.strokeStyle = isFocused
+          ? useDarkBoard ? 'rgba(251, 191, 36, 0.34)' : 'rgba(245, 158, 11, 0.30)'
+          : useDarkBoard ? 'rgba(245, 158, 11, 0.20)' : 'rgba(245, 158, 11, 0.18)';
+        ctx.lineWidth = arrowStroke * (isFocused ? 4.2 : 3.0);
+        ctx.beginPath();
+        ctx.moveTo(a.x1, a.y1);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = strokeCol;
+      ctx.fillStyle = strokeCol;
+      ctx.lineWidth = hasRxn ? arrowStroke * 1.35 : arrowStroke;
       ctx.beginPath();
       ctx.moveTo(a.x1, a.y1);
       ctx.lineTo(ex, ey);
@@ -121,7 +170,43 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
       );
       ctx.closePath();
       ctx.fill();
+
+      if (hasRxn && rxns) {
+        const label = rxns.slice(0, 2).map(shortRxnLabel).join(' · ');
+        const fontSize = Math.max(30, Math.min(44, 13 / scale));
+        ctx.save();
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        const tw = ctx.measureText(label).width;
+        const padX = fontSize * 0.48;
+        const pillH = fontSize * 1.48;
+        const pillW = tw + padX * 2;
+        const mx = (a.x1 + a.x2) / 2;
+        const my = (a.y1 + a.y2) / 2 + Math.max(46, fontSize * 1.35);
+
+        ctx.fillStyle = isFocused
+          ? useDarkBoard ? 'rgba(245, 158, 11, 0.95)' : '#D97706'
+          : useDarkBoard ? 'rgba(120, 53, 15, 0.92)' : '#FEF3C7';
+        ctx.strokeStyle = isFocused
+          ? useDarkBoard ? '#FDE68A' : '#92400E'
+          : useDarkBoard ? '#F59E0B' : '#D97706';
+        ctx.lineWidth = Math.max(2.5, 1.2 / scale);
+        ctx.beginPath();
+        ctx.roundRect(mx - pillW / 2, my - pillH / 2, pillW, pillH, pillH / 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isFocused
+          ? useDarkBoard ? '#111827' : '#FFFFFF'
+          : useDarkBoard ? '#FDE68A' : '#92400E';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, mx, my + 1);
+        ctx.restore();
+      }
     }
+    ctx.strokeStyle = inkColor;
+    ctx.fillStyle = inkColor;
+    ctx.lineWidth = arrowStroke;
 
     // Labels
     for (const l of board.labels) {
@@ -171,7 +256,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     }
 
     ctx.restore();
-  }, [board, drawableMap, inkColor, revealedNodes, size, useDarkBoard]);
+  }, [board, drawableMap, inkColor, revealedNodes, size, useDarkBoard, highlightedSteps, activeHighlightReaction]);
 
   const resetFit = useCallback(() => {
     const fitScale = Math.min(size.w / Math.max(1, board.width), size.h / Math.max(1, board.height)) * 0.94;

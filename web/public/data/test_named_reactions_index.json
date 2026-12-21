@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "molscribe+idea-ocsr (pilot seed; full DB running on Kaggle)",
+  "status": "pilot_seed",
+  "uniqueMolecules": 170,
+  "chains": {
+    "images/205B%20%28Micalizio%202012%29": {
+      "rxns": [
+        "Dess-Martin Oxidation"
+      ],
+      "steps": {
+        "4": [
+          "Dess-Martin Oxidation"
+        ]
+      }
+    },
+    "images/Adrenosterone%20%28Shea%201996%29": {
+      "rxns": [
+        "Diels-Alder Reaction"
+      ],
+      "steps": {
+        "6": [
+          "Diels-Alder Reaction"
+        ]
+      }
+    },
+    "images/7%2C20-Diisocyanoadociane%20%28Shenvi%202016%29": {
+      "rxns": [
+        "Dess-Martin Oxidation",
+        "Diels-Alder Reaction"
+      ],
+      "steps": {
+        "2": [
+          "Diels-Alder Reaction"
+        ],
+        "7": [
+          "Dess-Martin Oxidation"
+        ]
+      }
+    },
+    "images/Amphimedine%20%28Stille%201988%29": {
+      "rxns": [
+        "Diels-Alder Reaction"
+      ],
+      "steps": {
+        "7": [
+          "Diels-Alder Reaction"
+        ]
+      }
+    }
+  }
+}

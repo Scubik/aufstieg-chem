@@ -43,6 +43,8 @@ interface SynthesisScreenV2Props {
   onExportPdf: (revealed: Set<number>) => void;
   onPushSubsequence: (sub: SequenceModel) => void;
   onStepChanged: (stepIndex: number) => void;
+  highlightedSteps?: Record<number, string[]>;
+  activeHighlightReaction?: string | null;
 }
 
 export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
@@ -63,6 +65,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   onExportPdf,
   onPushSubsequence,
   onStepChanged,
+  highlightedSteps,
+  activeHighlightReaction = null,
 }) => {
   const [viewMode, setViewMode] = useState<ViewMode>(defaultViewMode);
   const [revealedSchemeNodes, setRevealedSchemeNodes] = useState<Set<number>>(new Set());
@@ -226,6 +230,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               onOpenNamedReaction={setNamedReaction}
               onOpenSubsequence={onPushSubsequence}
               onStepChanged={onStepChanged}
+              highlightedSteps={highlightedSteps}
+              activeHighlightReaction={activeHighlightReaction}
             />
           ) : (
             <SnakeCanvasView
@@ -234,6 +240,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               isDark={isDark}
               adaptiveDark={adaptiveDark}
               onRevealedNodesChange={setRevealedSchemeNodes}
+              highlightedSteps={highlightedSteps}
+              activeHighlightReaction={activeHighlightReaction}
             />
           )
         ) : null}
@@ -429,6 +437,8 @@ interface ReactionTimelineFeedProps {
   onOpenNamedReaction: (chem: ChemBitmap) => void;
   onOpenSubsequence: (sub: SequenceModel) => void;
   onStepChanged: (stepIndex: number) => void;
+  highlightedSteps?: Record<number, string[]>;
+  activeHighlightReaction?: string | null;
 }
 
 const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
@@ -439,6 +449,8 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
   onOpenNamedReaction,
   onOpenSubsequence,
   onStepChanged,
+  highlightedSteps,
+  activeHighlightReaction = null,
 }) => {
   const steps = sequence.steps;
   const [revealedReagents, setRevealedReagents] = useState<Set<number>>(new Set());
@@ -560,6 +572,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
             const isLast = idx === steps.length - 1;
             const reagentRevealed = revealedReagents.has(idx);
             const productRevealed = isLast || revealedProducts.has(idx);
+            const stepRxns = highlightedSteps?.[idx];
+            const hasStepRxn = Boolean(stepRxns && stepRxns.length > 0);
+            const isFocusedRxn = Boolean(
+              hasStepRxn && activeHighlightReaction && stepRxns!.includes(activeHighlightReaction),
+            );
 
             return (
               <React.Fragment key={idx}>
@@ -594,6 +611,16 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                     }
                   }}
                   className={`v2-mol-stage-card clickable ${reagentRevealed ? '' : 'hidden-card'}`}
+                  style={
+                    hasStepRxn
+                      ? {
+                          borderColor: isFocusedRxn ? '#d97706' : 'rgba(217, 119, 6, 0.55)',
+                          boxShadow: isFocusedRxn
+                            ? '0 0 0 2px rgba(245, 158, 11, 0.28)'
+                            : '0 0 0 1px rgba(245, 158, 11, 0.16)',
+                        }
+                      : undefined
+                  }
                 >
                   <div className="v2-stage-card-head">
                     <span className="v2-stage-badge">
@@ -603,7 +630,21 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                     </span>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      {step.namedReaction && (
+                      {stepRxns?.map((rxnName) => (
+                        <span
+                          key={rxnName}
+                          className="v2-stage-badge amber"
+                          style={
+                            activeHighlightReaction === rxnName
+                              ? { background: '#d97706', color: '#fff', borderColor: '#b45309' }
+                              : undefined
+                          }
+                        >
+                          <BookOpen size={12} />
+                          <span>{rxnName}</span>
+                        </span>
+                      ))}
+                      {step.namedReaction && !hasStepRxn && (
                         <button
                           type="button"
                           className="v2-stage-badge amber"

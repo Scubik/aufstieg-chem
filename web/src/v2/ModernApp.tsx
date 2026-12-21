@@ -1728,7 +1728,18 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'test' && <TestScreenV2 isDark={isDark} adaptiveDark={adaptiveDark} />}
+          {section === 'test' && (
+            <TestScreenV2
+              allItems={allItems}
+              favorites={favorites}
+              completed={completed}
+              defaultViewMode={defaultViewMode}
+              isDark={isDark}
+              adaptiveDark={adaptiveDark}
+              onToggleFavorite={toggleFavorite}
+              onToggleCompleted={toggleCompleted}
+            />
+          )}
 
           {section === 'collection' && (
             <CollectionScreenV2
