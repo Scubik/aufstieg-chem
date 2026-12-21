@@ -1936,7 +1936,7 @@ input {
 }
 
 .element-modal {
-  max-width: 720px;
+  max-width: 886px;
   padding: 24px 26px 22px;
 }
 
@@ -2098,11 +2098,37 @@ input {
   gap: 6px;
 }
 
-.props-grid-2col {
+.em-content {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 28px;
-  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1.18fr) minmax(328px, 1fr);
+  gap: 24px;
+  margin-top: 18px;
+}
+
+.em-summary .prop-section-title { font-size: 17px; }
+.em-summary .ox-pill { width: 36px; height: 36px; font-size: 14px; }
+.em-origin { margin: 0; font-size: 14px; line-height: 1.55; }
+.em-discovery { margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
+.em-properties {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.em-properties .em-subheader { margin: 0 0 8px; flex-wrap: wrap; }
+.em-properties .prop-section-title { margin: 0; font-size: 14px; }
+.em-property-list .prop-row { padding-block: 5px; font-size: 12.5px; }
+.em-property-list .prop-value, .em-properties .config-expand-btn { flex-shrink: 0; }
+.em-properties .config-expanded-box { margin: 6px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 780px) {
+  .em-content { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+  .em-summary .ox-pill { width: 32px; height: 32px; }
+  .em-properties { padding: 12px; }
+  .em-property-list .prop-row { flex-wrap: wrap; gap: 4px; }
+  .em-property-list :is(.prop-value, .config-expand-btn) { margin-left: auto; }
+  .em-titles { min-width: 0; overflow-wrap: anywhere; }
+  .em-titles h3 { font-size: 20px; }
 }
 
 .prop-row {
@@ -2161,7 +2187,8 @@ input {
 }
 
 .ox-section {
-  padding: 14px 0;
+  margin-top: 16px;
+  padding: 16px 0;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
   margin-bottom: 14px;
@@ -3699,7 +3726,6 @@ input {
 }
 
 @media (max-width: 780px) {
-  .props-grid-2col,
   .detail-prop-table {
     grid-template-columns: 1fr;
   }
@@ -3776,7 +3802,7 @@ input {
 
 /* ==================== PROMINENT OPEN-CHAIN BUTTON ==================== */
 .em-chain-cta {
-  margin: 14px 0 4px;
+  margin: 0 0 16px;
 }
 
 .catalog-chain {

@@ -330,7 +330,7 @@
     if (!chain) return "";
     const marks = [chain.favorite && "★", chain.done && "✓"].filter(Boolean).join(" ");
     const markSpan = marks ? `<span class="catalog-chain-marks">${marks}</span>` : "";
-    const label = variant === "hero" ? "Открыть схему превращений" : "Открыть схему";
+    const label = variant === "hero" ? "Перейти к цепочке" : "Открыть схему";
     const cls = variant === "hero" ? "details-btn catalog-chain catalog-chain-hero" : "details-btn catalog-chain";
     return `<button type="button" class="${cls}" data-chain-z="${z}"><span>${label} · ${Number(chain.count)}X</span>${markSpan}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button>`;
   }
@@ -1279,7 +1279,7 @@
   }
 
   // ==================== БЫСТРЫЙ ПРОСМОТР (МОДАЛЬНОЕ ОКНО) ====================
-  function buildOxidationPillsHtml(el) {
+  function buildOxidationPillsHtml(el, pad = true) {
     const pills = [];
     const sorted = [...el.oxidationStates].sort((a, b) => a - b);
     const stableSet = new Set(el.stableOxidation);
@@ -1290,7 +1290,7 @@
       }
       pills.push(`<span class="ox-pill ${cls}">${formatOxNum(val)}</span>`);
     }
-    while (pills.length < 11) {
+    while (pad && pills.length < 11) {
       pills.push(`<span class="ox-pill empty">−</span>`);
     }
     return pills.join("");
@@ -1301,6 +1301,7 @@
     state.modalConfigExpanded = false;
     renderElementModal();
     dom.elementModalOverlay.hidden = false;
+    dom.elementModal.scrollTop = 0;
   }
 
   function closeElementModal() {
@@ -1325,7 +1326,7 @@
           </div>
           <div class="em-titles">
             <h3 id="modalElementName">
-              <span>${escapeHtml(el.ruName)} <small class="em-lang-tag">(рус.)</small></span>
+              <span>${escapeHtml(el.ruName)}</span>
               ${renderHintBtn("ruName")}
             </h3>
             <div class="em-subtitle-line">
@@ -1353,50 +1354,52 @@
         </div>
       </div>
 
-      ${chainFor(el.z) ? `<div class="em-chain-cta">${chainButton(el.z, "hero")}</div>` : ""}
-
-      <div class="em-subheader">
-        <span class="block-pill fam-${getFamilyId(el)}">${el.block}-элемент · ${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
-        <div class="unit-switcher" role="group" aria-label="Единицы температуры">
-          <button type="button" class="unit-btn ${state.tempUnit === "C" ? "active" : ""}" data-temp-unit="C">°C</button>
-          <button type="button" class="unit-btn ${state.tempUnit === "F" ? "active" : ""}" data-temp-unit="F">°F</button>
-          <button type="button" class="unit-btn ${state.tempUnit === "K" ? "active" : ""}" data-temp-unit="K">K</button>
+      <div class="em-content">
+        <div class="em-summary">
+          ${chainFor(el.z) ? `<div class="em-chain-cta">${chainButton(el.z, "hero")}</div>` : ""}
+          <span class="block-pill fam-${getFamilyId(el)}">${el.block}-элемент · ${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
+          <section class="ox-section">
+            <div class="prop-section-title">Степени окисления ${renderHintBtn("oxidation")}</div>
+            <div class="ox-pills-row">${buildOxidationPillsHtml(el, false) || "Нет данных"}</div>
+          </section>
+          <section>
+            <div class="prop-section-title">Описание</div>
+            <p class="em-origin"><strong>Происхождение названия.</strong> ${escapeHtml(el.etymology)}</p>
+            <p class="em-discovery">Открытие · ${escapeHtml(el.discoveryYearText)} · ${escapeHtml(el.discoverer)}</p>
+          </section>
         </div>
-      </div>
+        <aside class="em-properties">
+          <div class="em-subheader">
+            <div class="prop-section-title">Основные свойства</div>
+            <div class="unit-switcher" role="group" aria-label="Единицы температуры">
+              <button type="button" class="unit-btn ${state.tempUnit === "C" ? "active" : ""}" data-temp-unit="C">°C</button>
+              <button type="button" class="unit-btn ${state.tempUnit === "F" ? "active" : ""}" data-temp-unit="F">°F</button>
+              <button type="button" class="unit-btn ${state.tempUnit === "K" ? "active" : ""}" data-temp-unit="K">K</button>
+            </div>
+          </div>
+          <div class="em-property-list">
+            <div class="prop-row"><span class="prop-label">Атомный номер ${renderHintBtn("number")}</span><span class="prop-value">${el.z}</span></div>
+            <div class="prop-row"><span class="prop-label">Атомная масса ${renderHintBtn("mass")}</span><span class="prop-value">${escapeHtml(el.mass)}</span></div>
+            <div class="prop-row"><span class="prop-label">Период ${renderHintBtn("period")}</span><span class="prop-value">${el.period}</span></div>
+            <div class="prop-row"><span class="prop-label">Группа ${renderHintBtn("group")}</span><span class="prop-value">${escapeHtml(groupDisplay)}</span></div>
+            <div class="prop-row"><span class="prop-label">Атомный радиус ${renderHintBtn("radius")}</span><span class="prop-value">${escapeHtml(radiusDisplay)}</span></div>
+            <div class="prop-row"><span class="prop-label">Плотность ${renderHintBtn("density")}</span><span class="prop-value">${el.density ? escapeHtml(el.density) + " г/см³" : "нет данных"}</span></div>
+            <div class="prop-row"><span class="prop-label">Электроотрицательность ${renderHintBtn("en")}</span><span class="prop-value">${el.en !== null ? String(el.en).replace(".", ",") : "—"}</span></div>
+            <div class="prop-row"><span class="prop-label">Температура плавления ${renderHintBtn("mp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.mp, state.tempUnit))}</span></div>
+            <div class="prop-row"><span class="prop-label">${el.sublimes ? "Температура возгонки" : "Температура кипения"} ${renderHintBtn("bp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.bp, state.tempUnit))}</span></div>
+            <div class="prop-row">
+              <span class="prop-label">Электронная конфигурация ${renderHintBtn("config")}</span>
+              <button type="button" class="config-expand-btn" id="modalConfigToggleBtn" title="Нажмите для полной записи">${escapeHtml(el.shortConfig)}</button>
+            </div>
+          </div>
 
-      <div class="prop-section-title">Основные свойства</div>
-      <div class="props-grid-2col">
-        <div class="prop-row"><span class="prop-label">Атомный номер ${renderHintBtn("number")}</span><span class="prop-value">${el.z}</span></div>
-        <div class="prop-row"><span class="prop-label">Температура плавления ${renderHintBtn("mp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.mp, state.tempUnit))}</span></div>
-        <div class="prop-row"><span class="prop-label">Атомная масса ${renderHintBtn("mass")}</span><span class="prop-value">${escapeHtml(el.mass)}</span></div>
-        <div class="prop-row"><span class="prop-label">${el.sublimes ? "Температура возгонки" : "Температура кипения"} ${renderHintBtn("bp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.bp, state.tempUnit))}</span></div>
-        <div class="prop-row"><span class="prop-label">Период ${renderHintBtn("period")}</span><span class="prop-value">${el.period}</span></div>
-        <div class="prop-row">
-          <span class="prop-label">Электронная конфигурация ${renderHintBtn("config")}</span>
-          <button type="button" class="config-expand-btn" id="modalConfigToggleBtn" title="Нажмите для полной записи">${escapeHtml(el.shortConfig)}</button>
-        </div>
-        <div class="prop-row"><span class="prop-label">Группа ${renderHintBtn("group")}</span><span class="prop-value">${escapeHtml(groupDisplay)}</span></div>
-        <div class="prop-row"><span class="prop-label">Плотность ${renderHintBtn("density")}</span><span class="prop-value">${el.density ? escapeHtml(el.density) + " г/см³" : "нет данных"}</span></div>
-        <div class="prop-row"><span class="prop-label">Атомный радиус ${renderHintBtn("radius")}</span><span class="prop-value">${escapeHtml(radiusDisplay)}</span></div>
-        <div class="prop-row"><span class="prop-label">Электроотрицательность ${renderHintBtn("en")}</span><span class="prop-value">${el.en !== null ? String(el.en).replace(".", ",") : "—"}</span></div>
-      </div>
-
-      ${state.modalConfigExpanded ? `
-        <div class="config-expanded-box">
-          <span>Полная конфигурация: <strong>${escapeHtml(el.fullConfig)}</strong></span>
-          <span style="color:var(--text-muted)">Оболочки: ${el.shells.join(" · ")}</span>
-        </div>
-      ` : ""}
-
-      <div class="ox-section">
-        <div class="prop-section-title">Степени окисления ${renderHintBtn("oxidation")}</div>
-        <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
-      </div>
-
-      <div>
-        <div class="prop-section-title">Описание</div>
-        <div class="prop-row"><span class="prop-label">Год открытия ${renderHintBtn("discoveryYear")}</span><span class="prop-value">${escapeHtml(el.discoveryYearText)}</span></div>
-        <div class="prop-row"><span class="prop-label">Учёный, открывший элемент ${renderHintBtn("discoverer")}</span><span class="prop-value">${escapeHtml(el.discoverer)}</span></div>
+          ${state.modalConfigExpanded ? `
+            <div class="config-expanded-box">
+              <span>Полная конфигурация: <strong>${escapeHtml(el.fullConfig)}</strong></span>
+              <span style="color:var(--text-muted)">Оболочки: ${el.shells.join(" · ")}</span>
+            </div>
+          ` : ""}
+        </aside>
       </div>
     `;
   }
