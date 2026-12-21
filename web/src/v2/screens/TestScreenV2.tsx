@@ -24,6 +24,9 @@ interface TestMolecule {
   isFallback: boolean;
   svg: string | null;
   fallbackUrl: string | null;
+  consensus?: 'verified_3' | 'verified_2' | 'review_stereo' | 'review' | 'fallback';
+  votes?: number;
+  source?: string;
 }
 
 interface ReactionMatch {
@@ -208,20 +211,40 @@ const MoleculeBox: React.FC<{
               fontWeight: 700,
               padding: '2px 6px',
               borderRadius: 6,
-              background: mol.isFallback
-                ? 'rgba(220, 38, 38, 0.14)'
-                : mol.hasStar
-                  ? 'rgba(217, 119, 6, 0.14)'
-                  : 'rgba(16, 185, 129, 0.14)',
-              color: mol.isFallback ? '#dc2626' : mol.hasStar ? '#d97706' : '#059669',
+              background:
+                mol.consensus === 'verified_3' || mol.consensus === 'verified_2'
+                  ? 'rgba(16, 185, 129, 0.16)'
+                  : mol.consensus === 'review_stereo'
+                    ? 'rgba(37, 99, 235, 0.14)'
+                    : mol.isFallback || mol.consensus === 'fallback'
+                      ? 'rgba(220, 38, 38, 0.14)'
+                      : 'rgba(217, 119, 6, 0.14)',
+              color:
+                mol.consensus === 'verified_3' || mol.consensus === 'verified_2'
+                  ? '#059669'
+                  : mol.consensus === 'review_stereo'
+                    ? '#1d4ed8'
+                    : mol.isFallback || mol.consensus === 'fallback'
+                      ? '#dc2626'
+                      : '#d97706',
             }}
             title={
               mol.isFallback
-                ? 'Сложная 3D-структура — показан оригинал'
-                : `MolScribe conf=${mol.confidence.toFixed(2)}`
+                ? 'Спорная / сложная 3D-структура — показан оригинал'
+                : `Консенсус: ${mol.consensus || '-'} | источник: ${mol.source || 'ms'} | conf=${mol.confidence.toFixed(2)}`
             }
           >
-            {mol.isFallback ? 'FALLBACK' : `SVG ${mol.confidence.toFixed(2)}`}
+            {mol.consensus === 'verified_3'
+              ? '✓ 3/3'
+              : mol.consensus === 'verified_2'
+                ? `✓ 2/3 ${mol.source === 'idea' ? 'IDEA' : 'MS'}`
+                : mol.consensus === 'review_stereo'
+                  ? '≈2/3 STEREO'
+                  : mol.isFallback || mol.consensus === 'fallback'
+                    ? 'FALLBACK'
+                    : mol.hasStar
+                      ? 'WARN *'
+                      : `REVIEW ${mol.source === 'idea' ? 'IDEA' : 'MS'}`}
           </span>
         )}
       </div>
