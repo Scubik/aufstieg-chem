@@ -2,11 +2,21 @@ import React, { useEffect, useRef } from 'react';
 import { ELEMENT_GALAXIES, type ElementGalaxyConfig, type GalaxyElementStar } from '../data/galaxies';
 import type { GalaxyId } from '../types/models';
 import { getElementPixelSprite } from './pixelElementSprites';
+import { CLIMBERS, getClimberSprite, type ClimberDef } from './pixelClimbers';
 
 interface ElementGalaxyObservatoryProps {
   isDark: boolean;
   onSelectGalaxy: (galaxyId: GalaxyId) => void;
   onOpenChain: (chainId: string) => void;
+  onInfoToast?: (msg: string) => void;
+}
+
+interface ProjectedClimberHit {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  climber: ClimberDef;
 }
 
 interface ProjectedStoneHit {
@@ -290,6 +300,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
   isDark,
   onSelectGalaxy,
   onOpenChain,
+  onInfoToast,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const tooltipElRef = useRef<HTMLDivElement | null>(null);
@@ -297,8 +308,8 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
   const isDarkRef = useRef(isDark);
   isDarkRef.current = isDark;
 
-  const callbacksRef = useRef({ onSelectGalaxy, onOpenChain });
-  callbacksRef.current = { onSelectGalaxy, onOpenChain };
+  const callbacksRef = useRef({ onSelectGalaxy, onOpenChain, onInfoToast });
+  callbacksRef.current = { onSelectGalaxy, onOpenChain, onInfoToast };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -436,8 +447,10 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
 
     let stoneHits: ProjectedStoneHit[] = [];
     let islandHits: ProjectedIslandHit[] = [];
+    let climberHits: ProjectedClimberHit[] = [];
     let hoveredStone: ProjectedStoneHit | null = null;
     let hoveredIsland: ElementGalaxyConfig | null = null;
+    let hoveredClimber: ProjectedClimberHit | null = null;
     let lastHasHover = false;
 
     const TRANS_DURATION = 1.25;
@@ -683,6 +696,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       // 5. Floating islands + realistic orbiting element sprites
       const nextStoneHits: ProjectedStoneHit[] = [];
       const nextIslandHits: ProjectedIslandHit[] = [];
+      const nextClimberHits: ProjectedClimberHit[] = [];
       const islandScale = isMobile ? 3.6 : 4.3;
 
       ELEMENT_GALAXIES.forEach((galaxy, gi) => {
@@ -974,11 +988,52 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             ctx.fillStyle = dx >= 4 ? '#5f9ef0' : '#3e7ad0';
             ctx.fillRect(bestPeakX + dx * px, peakY + dy * px, px, px);
           }
+
+          // Two mini pixel-art climbers ascending the summit slopes toward the flag
+          const climberFrame = Math.floor(t * 1.6) % 2;
+          const climberScale = isMobile ? 1.85 : 2.25;
+          const climberPlacements: Array<{ climber: ClimberDef; dxPx: number; dyPx: number }> = [
+            { climber: CLIMBERS[0], dxPx: -6.2, dyPx: 10.2 }, // @yasher2028 climbing left ridge rightwards
+            { climber: CLIMBERS[1], dxPx: 6.8, dyPx: 12.0 }, // second climber climbing right ridge leftwards
+          ];
+
+          for (const pl of climberPlacements) {
+            const sprite = getClimberSprite(pl.climber, climberFrame, dark);
+            const cw = Math.round(sprite.width * climberScale);
+            const ch = Math.round(sprite.height * climberScale);
+            const bob = Math.sin(t * 2.1 + (pl.climber.id === 'yasher2028' ? 0 : Math.PI)) * 1.1;
+            const drawX = Math.round(bestPeakX + pl.dxPx * px - cw / 2);
+            const drawY = Math.round(peakY + pl.dyPx * px - ch + bob);
+            const isHovClimber = hoveredClimber?.climber.id === pl.climber.id;
+
+            if (isHovClimber) {
+              ctx.save();
+              ctx.strokeStyle = dark ? 'rgba(224,242,254,0.92)' : 'rgba(15,23,42,0.85)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(drawX - 3, drawY - 3, cw + 6, ch + 6);
+              ctx.restore();
+            }
+
+            // Soft foot shadow grounding the climber on the ridge
+            ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.22)';
+            ctx.fillRect(drawX + Math.round(cw * 0.2), drawY + ch - 2, Math.round(cw * 0.6), 3);
+
+            ctx.drawImage(sprite, drawX, drawY, cw, ch);
+
+            nextClimberHits.push({
+              x: drawX + cw / 2,
+              y: drawY + ch / 2,
+              w: Math.max(28, cw + 12),
+              h: Math.max(36, ch + 12),
+              climber: pl.climber,
+            });
+          }
         }
       }
 
       stoneHits = nextStoneHits;
       islandHits = nextIslandHits;
+      climberHits = nextClimberHits;
 
       rafId = requestAnimationFrame(draw);
     };
@@ -990,6 +1045,14 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
     };
 
     const pickAt = (mx: number, my: number) => {
+      // Climbers sit in the foreground on the summit peak, so check them first.
+      for (let i = 0; i < climberHits.length; i++) {
+        const cl = climberHits[i];
+        if (Math.abs(mx - cl.x) <= cl.w / 2 && Math.abs(my - cl.y) <= cl.h / 2) {
+          return { climber: cl, stone: null, galaxy: null };
+        }
+      }
+
       let bestStone: ProjectedStoneHit | null = null;
       let bestSDist = Infinity;
       for (let i = 0; i < stoneHits.length; i++) {
@@ -1001,7 +1064,7 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
         }
       }
       if (bestStone) {
-        return { stone: bestStone, galaxy: bestStone.galaxy };
+        return { climber: null, stone: bestStone, galaxy: bestStone.galaxy };
       }
 
       let bestIsland: ElementGalaxyConfig | null = null;
@@ -1014,17 +1077,23 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
           bestIsland = isl.galaxy;
         }
       }
-      return { stone: null, galaxy: bestIsland };
+      return { climber: null, stone: null, galaxy: bestIsland };
     };
 
-    const updateTooltipDom = (stone: ProjectedStoneHit | null, clientX: number, clientY: number) => {
+    const updateTooltipDom = (
+      stone: ProjectedStoneHit | null,
+      climber: ProjectedClimberHit | null,
+      clientX: number,
+      clientY: number,
+    ) => {
       const el = tooltipElRef.current;
       if (!el) return;
-      if (stone) {
-        const tx = Math.min(window.innerWidth - 64, clientX + 12);
+      const text = climber ? climber.climber.label : stone ? stone.element.symbol : null;
+      if (text) {
+        const tx = Math.min(window.innerWidth - 110, clientX + 12);
         const ty = Math.max(10, clientY - 30);
-        if (el.textContent !== stone.element.symbol) {
-          el.textContent = stone.element.symbol;
+        if (el.textContent !== text) {
+          el.textContent = text;
         }
         el.style.display = 'block';
         el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
@@ -1040,35 +1109,43 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
       targetMouseX = (mx / Math.max(1, width) - 0.5) * 2;
       targetMouseY = (my / Math.max(1, height) - 0.5) * 2;
 
-      const { stone, galaxy } = pickAt(mx, my);
+      const { climber, stone, galaxy } = pickAt(mx, my);
+      hoveredClimber = climber;
       hoveredStone = stone;
       hoveredIsland = galaxy;
-      const hasHover = Boolean(stone || galaxy);
+      const hasHover = Boolean(climber || stone || galaxy);
       if (hasHover !== lastHasHover) {
         lastHasHover = hasHover;
         canvas.style.cursor = hasHover ? 'pointer' : 'default';
       }
-      updateTooltipDom(stone, e.clientX, e.clientY);
+      updateTooltipDom(stone, climber, e.clientX, e.clientY);
     };
 
     const handleMouseLeave = () => {
       targetMouseX = 0;
       targetMouseY = 0;
+      hoveredClimber = null;
       hoveredStone = null;
       hoveredIsland = null;
       if (lastHasHover) {
         lastHasHover = false;
         canvas.style.cursor = 'default';
       }
-      updateTooltipDom(null, 0, 0);
+      updateTooltipDom(null, null, 0, 0);
     };
 
     const handleClick = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
-      const { stone, galaxy } = pickAt(mx, my);
-      if (stone?.element.chainId) {
+      const { climber, stone, galaxy } = pickAt(mx, my);
+      if (climber) {
+        if (climber.climber.telegramUrl) {
+          window.open(climber.climber.telegramUrl, '_blank', 'noopener,noreferrer');
+        } else if (climber.climber.toastText) {
+          callbacksRef.current.onInfoToast?.(climber.climber.toastText);
+        }
+      } else if (stone?.element.chainId) {
         callbacksRef.current.onOpenChain(stone.element.chainId);
       } else if (galaxy) {
         callbacksRef.current.onSelectGalaxy(galaxy.id);

@@ -1606,6 +1606,7 @@ export const ModernApp: React.FC = () => {
               onRandomInorganic={handleSelectRandomInorganic}
               onOpenOrganicItem={openSynthesis}
               onOpenPeriodicTable={() => setSection('ptable')}
+              onInfoToast={showToast}
             />
           )}
 
