@@ -3813,3 +3813,9 @@ input {
   .element-modal #modalCloseBtn { margin-left: auto; }
   .header-right .random-el-btn { padding: 5px 10px; }
 }
+
+/* Leave the bottom of the third period free for the stepped group numbers. */
+.callout-slot { grid-row: 1 / 5; margin-bottom: 24px; }
+.poster-family-legend { gap: 1px; }
+.poster-family-item { padding-block: 0; line-height: 14px; }
+.group-toggle-btn { font-size: 9px; white-space: nowrap; padding-inline: 0; }
