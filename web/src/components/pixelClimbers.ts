@@ -1,4 +1,4 @@
-// Hand-crafted pixel-art mountain climbers based on user reference photos.
+// Hand-crafted mini pixel-art mountaineers based on user reference photos.
 // Rendered crisply on the Aufstieg peak with imageSmoothingEnabled = false.
 
 export interface ClimberDef {
@@ -12,145 +12,152 @@ export interface ClimberDef {
 }
 
 // Photo 3 ("чел с волосами", t.me/yasher2028):
-// Long wavy light-brown hair, dark headband, oversized black t-shirt, dark pants, climbing ice axe.
+// Slightly wavy shoulder-length light-brown hair (NO headband!), black shirt,
+// expedition backpack w/ sleeping pad, climbing harness, rope & ice axe.
 const YASHER_PALETTE: Record<string, string> = {
-  H: '#9d724c', // hair highlight
-  h: '#7c5636', // hair mid
+  H: '#9f754e', // hair highlight
+  h: '#7d5736', // hair mid
   d: '#593b24', // hair shadow
-  b: '#1f2937', // dark headband
   s: '#f2c8a8', // skin
   S: '#d9a480', // skin shadow
   e: '#1f2937', // eye
-  k: '#18181b', // oversized black tee
-  K: '#2e2e36', // black tee highlight
-  p: '#334155', // dark trousers
-  P: '#1e293b', // trouser shadow
-  t: '#5c4033', // climbing boot
-  m: '#94a3b8', // ice axe metal
-  a: '#785032', // axe handle
-  r: '#475569', // backpack strap
+  k: '#18181b', // black tee
+  K: '#2f2f38', // black tee fold
+  p: '#334155', // climbing pants
+  P: '#1e293b', // pants shadow
+  t: '#5c3c24', // sturdy mountaineering boot
+  B: '#c2410c', // orange expedition backpack
+  b: '#9a3412', // backpack shadow
+  c: '#fde68a', // rolled yellow sleeping pad / harness strap
+  m: '#cbd5e1', // steel ice axe head
+  a: '#6b4423', // ice axe shaft
+  r: '#e2e8f0', // climbing rope
 };
 
-// 16 x 22 pixels, facing RIGHT up the slope
+// 16 x 22 pixels, facing RIGHT & leaning slightly uphill
 const YASHER_FRAME_0 = [
   '.....HHHHHH.....',
-  '....HhhhhhhH....',
-  '...hbbbbbbbbh...',
-  '...hdbbbbbbdd...',
-  '...hdhssssshd...',
+  '....HhHhhhhH....',
+  '...hHhhhhhhhd...',
+  '...hHdhsssshd...',
   '..hHdhsssesS....',
-  '..hHdhssssss....',
-  '..dHdhssSSs.....',
-  '..dhd..SS.......',
-  '..rrKKKKKKK.....',
-  '.rrKKKKKKKKk....',
-  '.rrkKkkkkkkkm...',
-  '.rrkKkkkkkkkam..',
-  '..rkKkkkkkkka...',
-  '...kkkkkkkkka...',
-  '...ppPPpppp.a...',
+  '..dhHhssssss....',
+  '...hHdhssSS.....',
+  '..dHdd..SS......',
+  '.ccB..KKKKKK....',
+  'BBBBKKKKKKKkr...',
+  'BbBBKKKKKKrkam..',
+  'BbBBkKkkkkkram..',
+  'bBBBkkkkkkk.a...',
+  '.bbBcckkkkc.a...',
+  '...cpPPpppc.a...',
   '...pp..PPpp.a...',
-  '..pp...pp.......',
-  '..pp....pp......',
-  '..tt....tt......',
+  '..pp....pp..a...',
+  '..pp.....pp.....',
+  '..tt.....tt.....',
   '.ttt....ttt.....',
+  '................',
   '................',
 ];
 
 const YASHER_FRAME_1 = [
   '.....HHHHHH.....',
-  '....HhhhhhhH....',
-  '...hbbbbbbbbh...',
-  '...hdbbbbbbdd...',
-  '...hdhssssshd...',
+  '....HhHhhhhH....',
+  '...hHhhhhhhhd...',
+  '...hHdhsssshd...',
   '..hHdhsssesS....',
-  '..hHdhssssss....',
-  '..dHdhssSSs.....',
-  '..dhd..SS.......',
-  '..rrKKKKKKK.....',
-  '.rrKKKKKKKKkm...',
-  '.rrkKkkkkkkkam..',
-  '.rrkKkkkkkkka...',
-  '..rkKkkkkkkka...',
-  '...kkkkkkkkka...',
-  '...pppPPppp.a...',
-  '....pp..ppp.....',
+  '..dhHhssssss....',
+  '...hHdhssSS.....',
+  '..dHdd..SS......',
+  '.ccB..KKKKKK....',
+  'BBBBKKKKKKkram..',
+  'BbBBKKKKKKkrkam.',
+  'BbBBkKkkkkk.a...',
+  'bBBBkkkkkkk.a...',
+  '.bbBcckkkkc.a...',
+  '...cppPPppc.a...',
+  '....pp..ppp.a...',
   '...pp...pp......',
   '...pp...pp......',
   '...tt...tt......',
-  '..ttt...ttt.....',
+  '..ttt..ttt......',
+  '................',
   '................',
 ];
 
 // Photo 2 ("чел на фоне гор", Telegram URL TBD):
-// Short fluffy dark-brown parted hair, rimless dark sunglasses w/ gold bridge/temple, white linen open-collar shirt.
+// Short fluffy dark-brown parted hair, dark rimless sunglasses, white shirt,
+// expedition backpack w/ sleeping pad, climbing harness, rope & ice axe.
 const MOUNTAIN_PALETTE: Record<string, string> = {
-  W: '#5c3f2e', // hair highlight
+  W: '#5e4130', // hair highlight
   w: '#3d281c', // dark brown hair
   d: '#271810', // hair shadow
   s: '#f1c7a8', // skin
   S: '#d49d79', // skin shadow
   g: '#334155', // tinted sunglass lens
   G: '#64748b', // lens highlight
-  o: '#d6b87c', // thin gold sunglass temple/bridge
-  u: '#f8fafc', // white linen shirt
-  U: '#cbd5e1', // white shirt fold/shadow
-  p: '#1e293b', // dark trousers
-  P: '#0f172a', // trouser shadow
-  t: '#4a3222', // boot
-  m: '#94a3b8', // ice axe metal
-  a: '#785032', // axe handle
-  r: '#64748b', // backpack
+  o: '#d6b87c', // thin gold temple/bridge
+  u: '#f8fafc', // crisp white shirt
+  U: '#cbd5e1', // shirt fold/shadow
+  p: '#1e293b', // climbing pants
+  P: '#0f172a', // pants shadow
+  t: '#4a3222', // mountaineering boot
+  B: '#0369a1', // blue-teal expedition backpack
+  b: '#0c4a6e', // backpack shadow
+  c: '#fb923c', // sleeping pad / harness accent
+  m: '#cbd5e1', // steel ice axe head
+  a: '#6b4423', // ice axe shaft
+  r: '#f1f5f9', // climbing rope
 };
 
-// 16 x 22 pixels, facing RIGHT internally (auto-mirrored when facing LEFT up the right ridge)
+// 16 x 22 pixels, facing RIGHT internally (auto-mirrored to face LEFT up the right ridge)
 const MOUNTAIN_FRAME_0 = [
-  '....WWWWWW......',
-  '...WwwwwwwwW....',
-  '...dwwwwwwwwd...',
-  '...dwdwwswwd....',
-  '....wdssssss....',
-  '....wdsoGGgG....',
-  '....wdssgggs....',
-  '....wdssssSs....',
-  '.....s.SSs......',
-  '..rruUUUUUU.....',
-  '.rrUUuuuuuUU....',
-  '.rruuuuuuuUum...',
-  '.rruuuuuuuUuam..',
-  '..ruuuuuuuUUa...',
-  '...UUUUuuuu.a...',
-  '...ppPPpppp.a...',
+  '.....WWWWWW.....',
+  '....WwwwwwwwW...',
+  '....dwdwwswwd...',
+  '.....wdssssss...',
+  '.....wdsoGGgG...',
+  '.....wdssgggs...',
+  '.....wdssssSs...',
+  '......s.SSs.....',
+  '.ccB..UUUUUU....',
+  'BBBBuuuuuuUur...',
+  'BbBBuuuuuuUram..',
+  'BbBBuuUUUUuram..',
+  'bBBBUUUUUuu.a...',
+  '.bbBccuuuuc.a...',
+  '...cpPPpppc.a...',
   '...pp..PPpp.a...',
-  '..pp...pp.......',
-  '..pp....pp......',
-  '..tt....tt......',
+  '..pp....pp..a...',
+  '..pp.....pp.....',
+  '..tt.....tt.....',
   '.ttt....ttt.....',
+  '................',
   '................',
 ];
 
 const MOUNTAIN_FRAME_1 = [
-  '....WWWWWW......',
-  '...WwwwwwwwW....',
-  '...dwwwwwwwwd...',
-  '...dwdwwswwd....',
-  '....wdssssss....',
-  '....wdsoGGgG....',
-  '....wdssgggs....',
-  '....wdssssSs....',
-  '.....s.SSs......',
-  '..rruUUUUUU.....',
-  '.rrUUuuuuuUUm...',
-  '.rruuuuuuuUuam..',
-  '.rruuuuuuuUUa...',
-  '..ruuuuuuuUUa...',
-  '...UUUUuuuu.a...',
-  '...pppPPppp.a...',
-  '....pp..ppp.....',
+  '.....WWWWWW.....',
+  '....WwwwwwwwW...',
+  '....dwdwwswwd...',
+  '.....wdssssss...',
+  '.....wdsoGGgG...',
+  '.....wdssgggs...',
+  '.....wdssssSs...',
+  '......s.SSs.....',
+  '.ccB..UUUUUU....',
+  'BBBBuuuuuuUram..',
+  'BbBBuuuuuuUram..',
+  'BbBBuuUUUUu.a...',
+  'bBBBUUUUUuu.a...',
+  '.bbBccuuuuc.a...',
+  '...cppPPppc.a...',
+  '....pp..ppp.a...',
   '...pp...pp......',
   '...pp...pp......',
   '...tt...tt......',
-  '..ttt...ttt.....',
+  '..ttt..ttt......',
+  '................',
   '................',
 ];
 
@@ -203,11 +210,10 @@ export function getClimberSprite(
       const drawX = climber.facing === 'left' ? w - 1 - x : x;
       let color = climber.palette[ch];
       if (isNight) {
-        // Subtle cool moonlight tint so climbers blend naturally with night summit while staying legible
         const num = parseInt(color.slice(1), 16);
-        const r = Math.min(255, Math.round(((num >> 16) & 255) * 0.86));
-        const g = Math.min(255, Math.round(((num >> 8) & 255) * 0.88));
-        const b = Math.min(255, Math.round((num & 255) * 0.94));
+        const r = Math.min(255, Math.round(((num >> 16) & 255) * 0.88));
+        const g = Math.min(255, Math.round(((num >> 8) & 255) * 0.9));
+        const b = Math.min(255, Math.round((num & 255) * 0.95));
         color = `rgb(${r},${g},${b})`;
       }
       ctx.fillStyle = color;

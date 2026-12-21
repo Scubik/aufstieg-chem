@@ -989,22 +989,42 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             ctx.fillRect(bestPeakX + dx * px, peakY + dy * px, px, px);
           }
 
-          // Two mini pixel-art climbers ascending the summit slopes toward the flag
+          // Two small pixel-art mountaineers ascending the summit slopes toward the flag
           const climberFrame = Math.floor(t * 1.6) % 2;
-          const climberScale = isMobile ? 1.85 : 2.25;
+          const climberScale = isMobile ? 1.25 : 1.45;
           const climberPlacements: Array<{ climber: ClimberDef; dxPx: number; dyPx: number }> = [
-            { climber: CLIMBERS[0], dxPx: -6.2, dyPx: 10.2 }, // @yasher2028 climbing left ridge rightwards
-            { climber: CLIMBERS[1], dxPx: 6.8, dyPx: 12.0 }, // second climber climbing right ridge leftwards
+            { climber: CLIMBERS[0], dxPx: -5.2, dyPx: 9.2 }, // @yasher2028 climbing left ridge rightwards
+            { climber: CLIMBERS[1], dxPx: 5.8, dyPx: 10.6 }, // second climber climbing right ridge leftwards
           ];
+
+          // Subtle pixel-stepped climbing ropes leading from the flag base down to each climber
+          ctx.fillStyle = dark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(51, 65, 85, 0.4)';
+          const drawPixelRope = (x0: number, y0: number, x1: number, y1: number) => {
+            const steps = 10;
+            for (let s = 1; s < steps; s++) {
+              const u = s / steps;
+              const sag = Math.sin(u * Math.PI) * (px * 0.65);
+              const rx = Math.round(x0 + (x1 - x0) * u);
+              const ry = Math.round(y0 + (y1 - y0) * u + sag);
+              ctx.fillRect(rx, ry, 2, 2);
+            }
+          };
 
           for (const pl of climberPlacements) {
             const sprite = getClimberSprite(pl.climber, climberFrame, dark);
             const cw = Math.round(sprite.width * climberScale);
             const ch = Math.round(sprite.height * climberScale);
-            const bob = Math.sin(t * 2.1 + (pl.climber.id === 'yasher2028' ? 0 : Math.PI)) * 1.1;
+            const bob = Math.sin(t * 2.1 + (pl.climber.id === 'yasher2028' ? 0 : Math.PI)) * 0.85;
             const drawX = Math.round(bestPeakX + pl.dxPx * px - cw / 2);
             const drawY = Math.round(peakY + pl.dyPx * px - ch + bob);
             const isHovClimber = hoveredClimber?.climber.id === pl.climber.id;
+
+            // Anchor rope from base of flagpole to the climber's harness waist
+            const anchorX = bestPeakX + (pl.climber.facing === 'right' ? 0 : px * 0.5);
+            const anchorY = peakY + px * 0.2;
+            const waistX = drawX + Math.round(cw * (pl.climber.facing === 'right' ? 0.66 : 0.34));
+            const waistY = drawY + Math.round(ch * 0.62);
+            drawPixelRope(anchorX, anchorY, waistX, waistY);
 
             if (isHovClimber) {
               ctx.save();
@@ -1015,16 +1035,16 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             }
 
             // Soft foot shadow grounding the climber on the ridge
-            ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.22)';
-            ctx.fillRect(drawX + Math.round(cw * 0.2), drawY + ch - 2, Math.round(cw * 0.6), 3);
+            ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.22)';
+            ctx.fillRect(drawX + Math.round(cw * 0.2), drawY + ch - 2, Math.round(cw * 0.6), 2);
 
             ctx.drawImage(sprite, drawX, drawY, cw, ch);
 
             nextClimberHits.push({
               x: drawX + cw / 2,
               y: drawY + ch / 2,
-              w: Math.max(28, cw + 12),
-              h: Math.max(36, ch + 12),
+              w: Math.max(26, cw + 12),
+              h: Math.max(30, ch + 12),
               climber: pl.climber,
             });
           }
