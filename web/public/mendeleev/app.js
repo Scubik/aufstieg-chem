@@ -981,6 +981,7 @@
   const bookSearch = document.getElementById("bookSearch");
   const bookClass = document.getElementById("bookClass");
   const bookOx = document.getElementById("bookOx");
+  const bookStability = document.getElementById("bookStability");
   const bookSort = document.getElementById("bookSort");
   const bookReverse = document.getElementById("bookReverse");
   const bookRows = document.getElementById("bookRows");
@@ -1027,12 +1028,17 @@
     const q = bookSearch.value.trim().toLowerCase().replaceAll("ё", "е");
     const id = bookClass.value;
     const extra = getExtraItemById(id);
+    const selectedOx = bookOx.value === "" ? null : Number(bookOx.value);
+    const stability = bookStability.value;
+    const filterOx = selectedOx !== null || !!stability;
+    const matchesOx = (el, n) => (selectedOx === null || selectedOx === n) &&
+      (!stability || oxidationKind(el, n) === stability);
     const key = bookSort.value;
     const [label, unit] = bookFields[key];
     const rows = ELEMENTS.filter(el => {
       if (!catalogMatch(el)) return false;
       if (id && !(extra ? extra.elements.includes(el.z) : getFamilyId(el) === id)) return false;
-      if (bookOx.value && !el.oxidationStates.includes(Number(bookOx.value))) return false;
+      if (filterOx && !el.oxidationStates.some(n => matchesOx(el, n))) return false;
       return !q || String(el.z) === q || [el.ruName, el.symbol, el.enName, el.latName]
         .some(name => name.toLowerCase().replaceAll("ё", "е").includes(q));
     }).map(el => ({ el, value: metricValue(el, key) }));
@@ -1059,7 +1065,7 @@
           <span>${escapeHtml(el.ruName)}<small>${escapeHtml(names.join(" · "))}</small></span>
         </span>
         <span class="book-family">${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
-        <span class="book-ox">${el.oxidationStates.map(n => oxidationBadge(el, n, "ox-list")).join("")}</span>
+        <span class="book-ox">${el.oxidationStates.map(n => oxidationBadge(el, n, filterOx && matchesOx(el, n) ? "ox-list ox-match" : "ox-list")).join("")}</span>
         <span class="book-value">${escapeHtml(displayed)} <span aria-hidden="true">›</span></span>
       </button>`;
     }).join("") || '<p class="book-empty">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>';
@@ -1076,16 +1082,21 @@
     }
     const oxidation = new Set(ELEMENTS.flatMap(el => el.oxidationStates));
     [...oxidation].sort((a,b) => a-b).forEach(n => bookOx.add(new Option(formatOxNum(n), String(n))));
+    const markers = { stable: "🟢", conditional: "🟡", rare: "🔴" };
+    for (const kind of ["stable", "conditional", "rare", "observed", "unrated", "elemental"]) {
+      const prefix = markers[kind] ? markers[kind] + " " : "";
+      bookStability.add(new Option(prefix + oxLabels[kind], kind));
+    }
     Object.entries(bookFields).forEach(([key, [label]]) => bookSort.add(new Option(label, key)));
     bookToggle.addEventListener("click", () => setBookOpen(book.hidden));
     bookSearch.addEventListener("input", renderBook);
-    [bookClass, bookOx, bookSort].forEach(select => select.addEventListener("change", renderBook));
+    [bookClass, bookOx, bookStability, bookSort].forEach(select => select.addEventListener("change", renderBook));
     bookReverse.addEventListener("click", () => {
       descending = !descending;
       renderBook();
     });
     document.getElementById("bookReset").addEventListener("click", () => {
-      bookSearch.value = bookClass.value = bookOx.value = "";
+      bookSearch.value = bookClass.value = bookOx.value = bookStability.value = "";
       bookSort.value = "z";
       descending = false;
       renderBook();
