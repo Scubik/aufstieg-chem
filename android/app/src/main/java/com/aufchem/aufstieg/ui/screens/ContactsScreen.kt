@@ -5,7 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,20 +23,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -42,24 +54,43 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aufchem.aufstieg.BuildConfig
 import com.aufchem.aufstieg.data.AppThemeMode
+import com.aufchem.aufstieg.data.AuthUiState
+import com.aufchem.aufstieg.data.SyncStatus
 import com.aufchem.aufstieg.data.ViewMode
 import com.aufchem.aufstieg.ui.components.AufstiegChairLogo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 
 @Composable
 fun ContactsScreen(
     themeMode: AppThemeMode,
     adaptiveDarkDiagrams: Boolean,
     defaultViewMode: ViewMode,
+    authState: AuthUiState,
+    onSignInGoogle: () -> Unit,
+    onSignOut: () -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
     onAdaptiveDarkChange: (Boolean) -> Unit,
     onDefaultViewModeChange: (ViewMode) -> Unit,
@@ -138,10 +169,187 @@ fun ContactsScreen(
             }
         }
 
+        // Section: Account & Cloud Sync
+        SectionCard(title = "Аккаунт и облачная синхронизация") {
+            val user = authState.user
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (user == null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.AccountCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Text(
+                            text = "Войдите через Google-аккаунт, чтобы синхронизировать избранное, изученное, историю и настройки с сайтом.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Button(
+                        onClick = onSignInGoogle,
+                        enabled = !authState.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        if (authState.isBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text("Вход…")
+                        } else {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.Login,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Войти через Google")
+                        }
+                    }
+                    if (!authState.syncError.isNullOrBlank()) {
+                        Text(
+                            text = authState.syncError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                } else {
+                    var avatarBitmap by remember(user.photoUrl) { mutableStateOf<ImageBitmap?>(null) }
+                    LaunchedEffect(user.photoUrl) {
+                        val urlStr = user.photoUrl
+                        avatarBitmap = if (!urlStr.isNullOrBlank()) {
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    URL(urlStr).openStream().use { stream ->
+                                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                                    }
+                                }.getOrNull()
+                            }
+                        } else {
+                            null
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        val img = avatarBitmap
+                        if (img != null) {
+                            Image(
+                                bitmap = img,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = (user.displayName.ifBlank { user.email }).take(1).uppercase().ifBlank { "G" },
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = user.displayName.ifBlank { "Аккаунт Google" },
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (user.email.isNotBlank()) {
+                                Text(
+                                    text = user.email,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    val (syncIcon, syncLabel, syncTint) = when (authState.syncStatus) {
+                        SyncStatus.SYNCED -> Triple(Icons.Rounded.CloudDone, "Синхронизировано", Color(0xFF15803D))
+                        SyncStatus.SYNCING -> Triple(Icons.Rounded.CloudSync, "Синхронизация…", MaterialTheme.colorScheme.primary)
+                        SyncStatus.ERROR -> Triple(Icons.Rounded.CloudOff, "Ошибка синхронизации", MaterialTheme.colorScheme.error)
+                        SyncStatus.OFFLINE -> Triple(Icons.Rounded.CloudOff, "Офлайн", MaterialTheme.colorScheme.onSurfaceVariant)
+                        SyncStatus.IDLE -> Triple(Icons.Rounded.CloudSync, "Подключено", MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                syncIcon,
+                                contentDescription = null,
+                                tint = syncTint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = syncLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = syncTint,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            enabled = !authState.isBusy,
+                            shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.Logout,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Выйти")
+                        }
+                    }
+                    if (!authState.syncError.isNullOrBlank()) {
+                        Text(
+                            text = authState.syncError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+
         // Section: Our Resources
         SectionCard(title = "Наши ресурсы") {
             ContactRow(
-                icon = Icons.Rounded.Send,
+                icon = Icons.AutoMirrored.Rounded.Send,
                 title = "Telegram-канал",
                 subtitle = "t.me/Aufchem",
                 onClick = { openUrl("https://t.me/Aufchem") },
@@ -306,7 +514,15 @@ fun ContactsScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "Aufstieg | Химия · v${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 12.dp),
+        )
     }
 }
 

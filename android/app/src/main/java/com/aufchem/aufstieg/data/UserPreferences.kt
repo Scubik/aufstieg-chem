@@ -31,6 +31,12 @@ class UserPreferences(context: Context) {
     private val _history = MutableStateFlow(loadHistory())
     val history: StateFlow<List<HistoryEntry>> = _history.asStateFlow()
 
+    private val _inorganicFavorites = MutableStateFlow(loadInorganicFavorites())
+    val inorganicFavorites: StateFlow<Set<String>> = _inorganicFavorites.asStateFlow()
+
+    private val _inorganicCompleted = MutableStateFlow(loadInorganicCompleted())
+    val inorganicCompleted: StateFlow<Set<String>> = _inorganicCompleted.asStateFlow()
+
     fun setThemeMode(mode: AppThemeMode) {
         _themeMode.value = mode
         prefs.edit().putString("theme_mode", mode.name).apply()
@@ -77,6 +83,52 @@ class UserPreferences(context: Context) {
         prefs.edit().remove("history_json").apply()
     }
 
+    fun toggleInorganicFavorite(id: String) {
+        val next = _inorganicFavorites.value.toMutableSet()
+        if (!next.add(id)) next.remove(id)
+        _inorganicFavorites.value = next
+        prefs.edit().putStringSet("inorganic_favorites", next).apply()
+    }
+
+    fun toggleInorganicCompleted(id: String) {
+        val next = _inorganicCompleted.value.toMutableSet()
+        if (!next.add(id)) next.remove(id)
+        _inorganicCompleted.value = next
+        prefs.edit().putStringSet("inorganic_completed", next).apply()
+    }
+
+    fun snapshotSyncData(): UserSyncData = UserSyncData(
+        favorites = _favorites.value,
+        completed = _completed.value,
+        inorganicFavorites = _inorganicFavorites.value,
+        inorganicCompleted = _inorganicCompleted.value,
+        history = _history.value,
+        themeMode = _themeMode.value,
+        adaptiveDark = _adaptiveDarkDiagrams.value,
+        defaultViewMode = _defaultViewMode.value,
+    )
+
+    fun applyCloudSync(data: UserSyncData) {
+        _favorites.value = data.favorites
+        _completed.value = data.completed
+        _inorganicFavorites.value = data.inorganicFavorites
+        _inorganicCompleted.value = data.inorganicCompleted
+        _history.value = data.history
+        _themeMode.value = data.themeMode
+        _adaptiveDarkDiagrams.value = data.adaptiveDark
+        _defaultViewMode.value = data.defaultViewMode
+        prefs.edit()
+            .putStringSet("favorites", data.favorites)
+            .putStringSet("completed", data.completed)
+            .putStringSet("inorganic_favorites", data.inorganicFavorites)
+            .putStringSet("inorganic_completed", data.inorganicCompleted)
+            .putString("theme_mode", data.themeMode.name)
+            .putBoolean("adaptive_dark_diagrams", data.adaptiveDark)
+            .putString("default_view_mode", data.defaultViewMode.name)
+            .apply()
+        saveHistory(data.history)
+    }
+
     private fun loadThemeMode(): AppThemeMode {
         val name = prefs.getString("theme_mode", AppThemeMode.SYSTEM.name)
         return AppThemeMode.entries.firstOrNull { it.name == name } ?: AppThemeMode.SYSTEM
@@ -93,6 +145,14 @@ class UserPreferences(context: Context) {
 
     private fun loadCompleted(): Set<String> {
         return prefs.getStringSet("completed", emptySet())?.toSet() ?: emptySet()
+    }
+
+    private fun loadInorganicFavorites(): Set<String> {
+        return prefs.getStringSet("inorganic_favorites", emptySet())?.toSet() ?: emptySet()
+    }
+
+    private fun loadInorganicCompleted(): Set<String> {
+        return prefs.getStringSet("inorganic_completed", emptySet())?.toSet() ?: emptySet()
     }
 
     private fun loadHistory(): List<HistoryEntry> {

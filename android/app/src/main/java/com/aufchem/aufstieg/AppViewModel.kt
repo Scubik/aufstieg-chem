@@ -1,15 +1,22 @@
 package com.aufchem.aufstieg
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aufchem.aufstieg.data.AppThemeMode
+import com.aufchem.aufstieg.data.AuthUiState
 import com.aufchem.aufstieg.data.CatalogFilter
 import com.aufchem.aufstieg.data.CatalogItem
 import com.aufchem.aufstieg.data.CbydDatabase
 import com.aufchem.aufstieg.data.ChemBitmap
+import com.aufchem.aufstieg.data.CloudSyncManager
 import com.aufchem.aufstieg.data.DbInitState
+import com.aufchem.aufstieg.data.ElementGalaxy
+import com.aufchem.aufstieg.data.InorganicChainDetail
+import com.aufchem.aufstieg.data.InorganicChainMeta
+import com.aufchem.aufstieg.data.InorganicDatabase
 import com.aufchem.aufstieg.data.SequenceModel
 import com.aufchem.aufstieg.data.SortOption
 import com.aufchem.aufstieg.data.UserPreferences
@@ -42,9 +49,23 @@ data class SynthesisUiState(
     val isInSubsequence: Boolean get() = stack.size > 1
 }
 
+data class InorganicChainUiState(
+    val meta: InorganicChainMeta? = null,
+    val detail: InorganicChainDetail? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null,
+)
+
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     val db = CbydDatabase(application.applicationContext)
+    val inorganicDb = InorganicDatabase(application.applicationContext)
     val prefs = UserPreferences(application.applicationContext)
+    private val cloudSync = CloudSyncManager(
+        context = application.applicationContext,
+        getLocalData = { prefs.snapshotSyncData() },
+        onMergedOrRemote = { merged -> prefs.applyCloudSync(merged) },
+    )
+    val authState: StateFlow<AuthUiState> = cloudSync.state
 
     private val _dbState = MutableStateFlow<DbInitState>(DbInitState.Checking)
     val dbState: StateFlow<DbInitState> = _dbState.asStateFlow()
@@ -110,12 +131,53 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _randomScrollRequest = MutableStateFlow(0)
     val randomScrollRequest: StateFlow<Int> = _randomScrollRequest.asStateFlow()
 
+    private val _allInorganicChains = MutableStateFlow<List<InorganicChainMeta>>(emptyList())
+    val allInorganicChains: StateFlow<List<InorganicChainMeta>> = _allInorganicChains.asStateFlow()
+
+    private val _inorganicById = MutableStateFlow<Map<String, InorganicChainMeta>>(emptyMap())
+    val inorganicById: StateFlow<Map<String, InorganicChainMeta>> = _inorganicById.asStateFlow()
+
+    private val _inorganicQuery = MutableStateFlow("")
+    val inorganicQuery: StateFlow<String> = _inorganicQuery.asStateFlow()
+
+    private val _inorganicGalaxy = MutableStateFlow<ElementGalaxy?>(null)
+    val inorganicGalaxy: StateFlow<ElementGalaxy?> = _inorganicGalaxy.asStateFlow()
+
+    @OptIn(FlowPreview::class)
+    val filteredInorganicChains: StateFlow<List<InorganicChainMeta>> = combine(
+        _allInorganicChains,
+        _inorganicQuery.debounce(110),
+        _inorganicGalaxy,
+    ) { items, query, galaxy ->
+        val trimmed = query.trim().lowercase()
+        val tokens = if (trimmed.isEmpty()) emptyList() else trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+        items.filter { item ->
+            if (galaxy != null && item.galaxy != galaxy) return@filter false
+            if (tokens.isEmpty()) return@filter true
+            tokens.all { tok -> item.searchBlob.contains(tok) }
+        }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _selectedRandomInorganicId = MutableStateFlow<String?>(null)
+    val selectedRandomInorganicId: StateFlow<String?> = _selectedRandomInorganicId.asStateFlow()
+
+    private val _randomInorganicScrollRequest = MutableStateFlow(0)
+    val randomInorganicScrollRequest: StateFlow<Int> = _randomInorganicScrollRequest.asStateFlow()
+
+    private val _inorganicChainState = MutableStateFlow(InorganicChainUiState())
+    val inorganicChainState: StateFlow<InorganicChainUiState> = _inorganicChainState.asStateFlow()
+
     val themeMode = prefs.themeMode
     val adaptiveDarkDiagrams = prefs.adaptiveDarkDiagrams
     val defaultViewMode = prefs.defaultViewMode
     val favorites = prefs.favorites
     val completed = prefs.completed
     val history = prefs.history
+    val inorganicFavorites = prefs.inorganicFavorites
+    val inorganicCompleted = prefs.inorganicCompleted
 
     init {
         initializeDatabase()
@@ -134,6 +196,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val drugs = catalog.count { it.isDrug }
                 _drugCount.value = drugs
                 _naturalCount.value = catalog.size - drugs
+
+                inorganicDb.ensureDatabaseReady()
+                val chains = inorganicDb.loadChains()
+                _allInorganicChains.value = chains
+                _inorganicById.value = chains.associateBy { it.id }
+
                 _dbState.value = DbInitState.Ready
             } catch (e: Exception) {
                 _dbState.value = DbInitState.Error(e.message ?: "Ошибка инициализации базы данных")
@@ -153,12 +221,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _sort.value = s
     }
 
-    fun setThemeMode(m: AppThemeMode) = prefs.setThemeMode(m)
-    fun setAdaptiveDarkDiagrams(enabled: Boolean) = prefs.setAdaptiveDarkDiagrams(enabled)
-    fun setDefaultViewMode(m: ViewMode) = prefs.setDefaultViewMode(m)
-    fun toggleFavorite(path: String) = prefs.toggleFavorite(path)
-    fun toggleCompleted(path: String) = prefs.toggleCompleted(path)
-    fun clearHistory() = prefs.clearHistory()
+    fun setThemeMode(m: AppThemeMode) {
+        prefs.setThemeMode(m)
+        cloudSync.pushLocalData()
+    }
+
+    fun setAdaptiveDarkDiagrams(enabled: Boolean) {
+        prefs.setAdaptiveDarkDiagrams(enabled)
+        cloudSync.pushLocalData()
+    }
+
+    fun setDefaultViewMode(m: ViewMode) {
+        prefs.setDefaultViewMode(m)
+        cloudSync.pushLocalData()
+    }
+
+    fun toggleFavorite(path: String) {
+        prefs.toggleFavorite(path)
+        cloudSync.pushLocalData()
+    }
+
+    fun toggleCompleted(path: String) {
+        prefs.toggleCompleted(path)
+        cloudSync.pushLocalData()
+    }
+
+    fun clearHistory() {
+        prefs.clearHistory()
+        cloudSync.pushLocalData()
+    }
+
+    suspend fun signInWithGoogle(activity: Activity): Result<Unit> {
+        return cloudSync.signInWithGoogle(activity).map { }
+    }
+
+    suspend fun signOut() {
+        cloudSync.signOut()
+    }
 
     fun getCachedPreview(path: String): ChemBitmap? = db.getCachedPreview(path)
     suspend fun loadTargetPreview(path: String): ChemBitmap? = db.loadTargetPreview(path)
@@ -176,6 +275,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 } else {
                     prefs.recordHistory(item.path, 0, seq.steps.size)
+                    cloudSync.pushLocalData()
+                    cloudSync.incrementStat("organicOpenedCount")
                     _synthesisState.value = SynthesisUiState(
                         item = item,
                         rootSequence = seq,
@@ -234,6 +335,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val root = st.rootSequence ?: return
         if (st.stack.size == 1) {
             prefs.recordHistory(item.path, stepIndex, root.steps.size)
+            cloudSync.pushLocalData()
         }
     }
 
@@ -256,6 +358,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     sequence = seq,
                     revealedNodeIndices = revealedNodeIndices,
                 )
+                cloudSync.incrementStat("pdfExportsCount")
                 _synthesisState.value = _synthesisState.value.copy(
                     isExportingPdf = false,
                     exportedPdfUri = uri,
@@ -276,8 +379,78 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun setInorganicQuery(q: String) {
+        _inorganicQuery.value = q
+    }
+
+    fun setInorganicGalaxy(g: ElementGalaxy?) {
+        _inorganicGalaxy.value = g
+    }
+
+    fun toggleInorganicFavorite(id: String) {
+        prefs.toggleInorganicFavorite(id)
+        cloudSync.pushLocalData()
+    }
+
+    fun toggleInorganicCompleted(id: String) {
+        prefs.toggleInorganicCompleted(id)
+        cloudSync.pushLocalData()
+    }
+
+    fun selectRandomInorganicChain() {
+        val pool = filteredInorganicChains.value
+        if (pool.isEmpty()) return
+        val currentId = _selectedRandomInorganicId.value
+        val pick = if (pool.size > 1) {
+            var candidate = pool[Random.nextInt(pool.size)]
+            if (candidate.id == currentId) {
+                candidate = pool[(pool.indexOf(candidate) + 1) % pool.size]
+            }
+            candidate
+        } else {
+            pool.first()
+        }
+        _selectedRandomInorganicId.value = pick.id
+        _randomInorganicScrollRequest.value += 1
+    }
+
+    fun openInorganicChain(meta: InorganicChainMeta) {
+        viewModelScope.launch {
+            _inorganicChainState.value = InorganicChainUiState(meta = meta, isLoading = true)
+            try {
+                val detail = inorganicDb.loadChain(meta.id)
+                if (detail == null) {
+                    _inorganicChainState.value = InorganicChainUiState(
+                        meta = meta,
+                        isLoading = false,
+                        error = "Цепочка не найдена в базе данных.",
+                    )
+                } else {
+                    cloudSync.incrementStat("inorganicOpenedCount")
+                    _inorganicChainState.value = InorganicChainUiState(
+                        meta = meta,
+                        detail = detail,
+                        isLoading = false,
+                    )
+                }
+            } catch (e: Exception) {
+                _inorganicChainState.value = InorganicChainUiState(
+                    meta = meta,
+                    isLoading = false,
+                    error = "Не удалось загрузить цепочку: ${e.message}",
+                )
+            }
+        }
+    }
+
+    fun closeInorganicChain() {
+        _inorganicChainState.value = InorganicChainUiState()
+    }
+
     override fun onCleared() {
         super.onCleared()
+        cloudSync.dispose()
         db.close()
+        inorganicDb.close()
     }
 }

@@ -324,11 +324,14 @@
     return chains.get(catalog?.elements[z]);
   }
 
-  function chainButton(z) {
+  function chainButton(z, variant = "default") {
     const chain = chainFor(z);
     if (!chain) return "";
     const marks = [chain.favorite && "★", chain.done && "✓"].filter(Boolean).join(" ");
-    return `<button type="button" class="details-btn catalog-chain" data-chain-z="${z}">Открыть схему · ${Number(chain.count)}X ${marks}</button>`;
+    const markSpan = marks ? `<span class="catalog-chain-marks">${marks}</span>` : "";
+    const label = variant === "hero" ? "Открыть схему превращений" : "Открыть схему";
+    const cls = variant === "hero" ? "details-btn catalog-chain catalog-chain-hero" : "details-btn catalog-chain";
+    return `<button type="button" class="${cls}" data-chain-z="${z}"><span>${label} · ${Number(chain.count)}X</span>${markSpan}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button>`;
   }
 
   function catalogMatch(el) {
@@ -421,9 +424,8 @@
     return n > 0 ? `+${n}` : `${n}`;
   }
 
-  function renderHintBtn(tooltipKey) {
-    if (!state.showHints || !META.tooltips || !META.tooltips[tooltipKey]) return "";
-    return `<button type="button" class="hint-btn" data-tooltip-key="${escapeHtml(tooltipKey)}" aria-label="Подсказка">?</button>`;
+  function renderHintBtn() {
+    return "";
   }
 
   // ==================== ОТРИСОВКА ЛЕГЕНДЫ ====================
@@ -1330,7 +1332,6 @@
         </div>
 
         <div class="em-actions">
-          ${chainButton(el.z)}
           <button type="button" class="details-btn" id="modalDetailsBtn">Подробнее</button>
           <button type="button" class="icon-circle-btn" id="modalPrevBtn" title="Предыдущий элемент" aria-label="Предыдущий элемент">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1343,6 +1344,8 @@
           </button>
         </div>
       </div>
+
+      ${chainFor(el.z) ? `<div class="em-chain-cta">${chainButton(el.z, "hero")}</div>` : ""}
 
       <div class="em-subheader">
         <span class="block-pill fam-${getFamilyId(el)}">${el.block}-элемент · ${escapeHtml(getFamilyLabel(getFamilyId(el)))}</span>
@@ -2555,12 +2558,35 @@
       e.stopPropagation();
       toggleSettings();
     });
-    dom.settingHintsToggle.addEventListener("change", () => {
-      state.showHints = dom.settingHintsToggle.checked;
-      if (!state.showHints) hideTooltip();
-      if (state.modalZ) renderElementModal();
-      if (state.detailZ) renderElementDetail();
+    if (dom.settingHintsToggle) {
+      dom.settingHintsToggle.addEventListener("change", () => {
+        state.showHints = dom.settingHintsToggle.checked;
+        if (!state.showHints) hideTooltip();
+        if (state.modalZ) renderElementModal();
+        if (state.detailZ) renderElementDetail();
+      });
+    }
+
+    const printTableBtn = document.getElementById("printTableBtn");
+    let themeBeforePrint = null;
+    window.addEventListener("beforeprint", () => {
+      themeBeforePrint = document.documentElement.dataset.theme;
+      document.documentElement.dataset.theme = "light";
     });
+    window.addEventListener("afterprint", () => {
+      if (themeBeforePrint) {
+        document.documentElement.dataset.theme = themeBeforePrint;
+        themeBeforePrint = null;
+      }
+    });
+    if (printTableBtn) {
+      printTableBtn.addEventListener("click", () => {
+        closeElementModal();
+        closeElementDetail();
+        hideTooltip();
+        window.print();
+      });
+    }
 
     document.addEventListener("click", (e) => {
       if (!dom.settingsPopover.hidden && !e.target.closest(".floating-settings-wrap") && !e.target.closest("#sidebarGearBtn")) {

@@ -39,19 +39,26 @@ import androidx.compose.ui.unit.dp
 import com.aufchem.aufstieg.data.CatalogItem
 import com.aufchem.aufstieg.data.ChemBitmap
 import com.aufchem.aufstieg.data.HistoryEntry
+import com.aufchem.aufstieg.data.InorganicChainMeta
 
 @Composable
 fun FavoritesHistoryScreen(
     itemsByPath: Map<String, CatalogItem>,
+    inorganicById: Map<String, InorganicChainMeta>,
     favorites: Set<String>,
     completed: Set<String>,
+    inorganicFavorites: Set<String>,
+    inorganicCompleted: Set<String>,
     history: List<HistoryEntry>,
     onToggleFavorite: (String) -> Unit,
     onToggleCompleted: (String) -> Unit,
+    onToggleInorganicFavorite: (String) -> Unit,
+    onToggleInorganicCompleted: (String) -> Unit,
     getCachedPreview: (String) -> ChemBitmap?,
     loadPreview: suspend (String) -> ChemBitmap?,
     onClearHistory: () -> Unit,
     onOpenItem: (CatalogItem) -> Unit,
+    onOpenInorganicChain: (InorganicChainMeta) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -62,6 +69,14 @@ fun FavoritesHistoryScreen(
     val completedItems = remember(completed, itemsByPath) {
         completed.mapNotNull { itemsByPath[it] }.sortedBy { it.displayTitle.lowercase() }
     }
+    val favoriteInorganic = remember(inorganicFavorites, inorganicById) {
+        inorganicFavorites.mapNotNull { inorganicById[it] }.sortedBy { it.title.lowercase() }
+    }
+    val completedInorganic = remember(inorganicCompleted, inorganicById) {
+        inorganicCompleted.mapNotNull { inorganicById[it] }.sortedBy { it.title.lowercase() }
+    }
+    val favTotal = favoriteItems.size + favoriteInorganic.size
+    val compTotal = completedItems.size + completedInorganic.size
 
     Column(
         modifier = modifier
@@ -100,7 +115,7 @@ fun FavoritesHistoryScreen(
                 shape = SegmentedButtonDefaults.itemShape(0, 3, RoundedCornerShape(12.dp)),
                 label = {
                     Text(
-                        "Избранное (${favoriteItems.size})",
+                        "Избранное ($favTotal)",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -112,7 +127,7 @@ fun FavoritesHistoryScreen(
                 shape = SegmentedButtonDefaults.itemShape(1, 3, RoundedCornerShape(12.dp)),
                 label = {
                     Text(
-                        "Сделано (${completedItems.size})",
+                        "Сделано ($compTotal)",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -136,11 +151,11 @@ fun FavoritesHistoryScreen(
 
         when (selectedTab) {
             0 -> {
-                if (favoriteItems.isEmpty()) {
+                if (favTotal == 0) {
                     EmptyCollectionState(
                         icon = Icons.Rounded.FavoriteBorder,
-                        title = "Пока нет избранных синтезов",
-                        subtitle = "Нажмите на сердечко рядом с любым синтезом, чтобы быстро возвращаться к нему",
+                        title = "Пока нет избранных",
+                        subtitle = "Нажмите на сердечко рядом с любым синтезом или цепочкой, чтобы быстро возвращаться к ним",
                     )
                 } else {
                     LazyColumn(
@@ -148,17 +163,41 @@ fun FavoritesHistoryScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(favoriteItems, key = { it.path }) { item ->
-                            SynthesisCatalogCard(
-                                item = item,
-                                isFavorite = true,
-                                isCompleted = completed.contains(item.path),
-                                onToggleFavorite = { onToggleFavorite(item.path) },
-                                onToggleCompleted = { onToggleCompleted(item.path) },
-                                getCachedPreview = getCachedPreview,
-                                loadPreview = loadPreview,
-                                onClick = { onOpenItem(item) },
-                            )
+                        if (favoriteInorganic.isNotEmpty()) {
+                            if (favoriteItems.isNotEmpty()) {
+                                item(key = "fav_inorg_hdr") {
+                                    CollectionSectionHeader("Цепочки Мещерякова")
+                                }
+                            }
+                            items(favoriteInorganic, key = { "inorg_${it.id}" }) { chain ->
+                                InorganicChainCard(
+                                    item = chain,
+                                    isFavorite = true,
+                                    isCompleted = inorganicCompleted.contains(chain.id),
+                                    onToggleFavorite = { onToggleInorganicFavorite(chain.id) },
+                                    onToggleCompleted = { onToggleInorganicCompleted(chain.id) },
+                                    onClick = { onOpenInorganicChain(chain) },
+                                )
+                            }
+                        }
+                        if (favoriteItems.isNotEmpty()) {
+                            if (favoriteInorganic.isNotEmpty()) {
+                                item(key = "fav_org_hdr") {
+                                    CollectionSectionHeader("Органические синтезы")
+                                }
+                            }
+                            items(favoriteItems, key = { it.path }) { item ->
+                                SynthesisCatalogCard(
+                                    item = item,
+                                    isFavorite = true,
+                                    isCompleted = completed.contains(item.path),
+                                    onToggleFavorite = { onToggleFavorite(item.path) },
+                                    onToggleCompleted = { onToggleCompleted(item.path) },
+                                    getCachedPreview = getCachedPreview,
+                                    loadPreview = loadPreview,
+                                    onClick = { onOpenItem(item) },
+                                )
+                            }
                         }
                         item { Spacer(Modifier.height(16.dp)) }
                     }
@@ -166,11 +205,11 @@ fun FavoritesHistoryScreen(
             }
 
             1 -> {
-                if (completedItems.isEmpty()) {
+                if (compTotal == 0) {
                     EmptyCollectionState(
                         icon = Icons.Rounded.CheckCircleOutline,
-                        title = "Пока нет сделанных синтезов",
-                        subtitle = "Нажмите на галочку рядом с лайком, чтобы отмечать пройденные синтезы",
+                        title = "Пока нет изученных",
+                        subtitle = "Нажмите на галочку рядом с лайком, чтобы отмечать пройденные синтезы и цепочки",
                     )
                 } else {
                     LazyColumn(
@@ -178,17 +217,41 @@ fun FavoritesHistoryScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(completedItems, key = { it.path }) { item ->
-                            SynthesisCatalogCard(
-                                item = item,
-                                isFavorite = favorites.contains(item.path),
-                                isCompleted = true,
-                                onToggleFavorite = { onToggleFavorite(item.path) },
-                                onToggleCompleted = { onToggleCompleted(item.path) },
-                                getCachedPreview = getCachedPreview,
-                                loadPreview = loadPreview,
-                                onClick = { onOpenItem(item) },
-                            )
+                        if (completedInorganic.isNotEmpty()) {
+                            if (completedItems.isNotEmpty()) {
+                                item(key = "comp_inorg_hdr") {
+                                    CollectionSectionHeader("Цепочки Мещерякова")
+                                }
+                            }
+                            items(completedInorganic, key = { "inorg_${it.id}" }) { chain ->
+                                InorganicChainCard(
+                                    item = chain,
+                                    isFavorite = inorganicFavorites.contains(chain.id),
+                                    isCompleted = true,
+                                    onToggleFavorite = { onToggleInorganicFavorite(chain.id) },
+                                    onToggleCompleted = { onToggleInorganicCompleted(chain.id) },
+                                    onClick = { onOpenInorganicChain(chain) },
+                                )
+                            }
+                        }
+                        if (completedItems.isNotEmpty()) {
+                            if (completedInorganic.isNotEmpty()) {
+                                item(key = "comp_org_hdr") {
+                                    CollectionSectionHeader("Органические синтезы")
+                                }
+                            }
+                            items(completedItems, key = { it.path }) { item ->
+                                SynthesisCatalogCard(
+                                    item = item,
+                                    isFavorite = favorites.contains(item.path),
+                                    isCompleted = true,
+                                    onToggleFavorite = { onToggleFavorite(item.path) },
+                                    onToggleCompleted = { onToggleCompleted(item.path) },
+                                    getCachedPreview = getCachedPreview,
+                                    loadPreview = loadPreview,
+                                    onClick = { onOpenItem(item) },
+                                )
+                            }
                         }
                         item { Spacer(Modifier.height(16.dp)) }
                     }
@@ -233,6 +296,16 @@ fun FavoritesHistoryScreen(
             }
         }
     }
+}
+
+@Composable
+private fun CollectionSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+    )
 }
 
 @Composable

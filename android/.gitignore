@@ -1,0 +1,5 @@
+
+# Release signing secrets (do not commit)
+keystore.properties
+*.jks
+*.keystore

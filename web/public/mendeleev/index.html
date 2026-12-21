@@ -17,10 +17,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261221a" />
+  <link rel="stylesheet" href="styles.css?v=20261221b" />
   <script src="data/elements.js?v=20261212f" defer></script>
   <script src="data/metadata.js?v=20261212f" defer></script>
-  <script src="app.js?v=20261221a" defer></script>
+  <script src="app.js?v=20261221b" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -58,14 +58,23 @@
         <!-- Панель легенды / активного фильтра -->
         <div class="legend-bar" id="legendBar" hidden></div>
 
-        <!-- Компактный переключатель языка в правом верхнем углу -->
+        <!-- Компактный переключатель языка и печать в правом верхнем углу -->
         <div class="corner-lang-bar">
+          <button type="button" class="print-table-btn" id="printTableBtn" title="Версия для печати (A4 альбомная)" aria-label="Версия для печати">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <span>Печать</span>
+          </button>
           <div class="name-segmented" id="headerNameSwitcher" role="group" aria-label="Отображаемые названия элементов">
             <button type="button" class="name-seg-btn" data-name-mode="ru-only" title="Показывать только русские названия">Только рус.</button>
             <button type="button" class="name-seg-btn" data-name-toggle="en" title="Добавить/скрыть английские названия">+ Англ.</button>
             <button type="button" class="name-seg-btn" data-name-toggle="lat" title="Добавить/скрыть латинские названия">+ Лат.</button>
           </div>
         </div>
+      </div>
+
+      <div class="print-only-header" aria-hidden="true">
+        <h1>Периодическая система химических элементов Д. И. Менделеева</h1>
+        <span>Aufstieg | Химия</span>
       </div>
 
       <!-- Сетка периодической таблицы и справочные таблицы -->
@@ -85,12 +94,7 @@
 
       <div class="settings-popover" id="settingsPopover" hidden role="dialog" aria-label="Настройки">
         <div class="settings-popover-title">Настройки</div>
-        <label class="switch-row">
-          <span>Подсказки <small>(кнопки «?»)</small></span>
-          <input type="checkbox" id="settingHintsToggle" checked />
-          <span class="switch-slider"></span>
-        </label>
-        <div class="settings-theme-block">
+        <div class="settings-theme-block" style="border-top:none;padding-top:0">
           <div class="settings-theme-label">Названия в ячейках</div>
           <label class="switch-row">
             <span>Английские названия</span>

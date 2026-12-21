@@ -1,5 +1,6 @@
 package com.aufchem.aufstieg
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +56,8 @@ import com.aufchem.aufstieg.ui.components.AufstiegChairLogo
 import com.aufchem.aufstieg.ui.screens.CatalogScreen
 import com.aufchem.aufstieg.ui.screens.ContactsScreen
 import com.aufchem.aufstieg.ui.screens.FavoritesHistoryScreen
+import com.aufchem.aufstieg.ui.screens.InorganicCatalogScreen
+import com.aufchem.aufstieg.ui.screens.InorganicChainScreen
 import com.aufchem.aufstieg.ui.screens.SynthesisScreen
 import com.aufchem.aufstieg.ui.theme.AufstiegTheme
 import kotlinx.coroutines.launch
@@ -99,11 +103,23 @@ private fun AufstiegApp(viewModel: AppViewModel) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val adaptiveDark by viewModel.adaptiveDarkDiagrams.collectAsStateWithLifecycle()
     val defaultViewMode by viewModel.defaultViewMode.collectAsStateWithLifecycle()
+    val authState by viewModel.authState.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val completed by viewModel.completed.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val selectedRandomPath by viewModel.selectedRandomPath.collectAsStateWithLifecycle()
     val randomScrollRequest by viewModel.randomScrollRequest.collectAsStateWithLifecycle()
+
+    val allInorganicChains by viewModel.allInorganicChains.collectAsStateWithLifecycle()
+    val filteredInorganicChains by viewModel.filteredInorganicChains.collectAsStateWithLifecycle()
+    val inorganicById by viewModel.inorganicById.collectAsStateWithLifecycle()
+    val inorganicQuery by viewModel.inorganicQuery.collectAsStateWithLifecycle()
+    val inorganicGalaxy by viewModel.inorganicGalaxy.collectAsStateWithLifecycle()
+    val inorganicFavorites by viewModel.inorganicFavorites.collectAsStateWithLifecycle()
+    val inorganicCompleted by viewModel.inorganicCompleted.collectAsStateWithLifecycle()
+    val selectedRandomInorganicId by viewModel.selectedRandomInorganicId.collectAsStateWithLifecycle()
+    val randomInorganicScrollRequest by viewModel.randomInorganicScrollRequest.collectAsStateWithLifecycle()
+    val inorganicChainState by viewModel.inorganicChainState.collectAsStateWithLifecycle()
 
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -138,11 +154,14 @@ private fun AufstiegApp(viewModel: AppViewModel) {
         viewModel.clearExportedPdf()
     }
 
-    // Handle system Back button inside synthesis viewer
+    // Handle system Back button inside synthesis or inorganic chain viewer
     BackHandler(enabled = synthesisState.item != null) {
         if (!viewModel.popSubsequence()) {
             viewModel.closeSynthesis()
         }
+    }
+    BackHandler(enabled = inorganicChainState.meta != null) {
+        viewModel.closeInorganicChain()
     }
 
     Surface(
@@ -210,6 +229,20 @@ private fun AufstiegApp(viewModel: AppViewModel) {
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
+                } else if (inorganicChainState.meta != null) {
+                    val activeId = inorganicChainState.meta?.id
+                    InorganicChainScreen(
+                        state = inorganicChainState,
+                        isFavorite = activeId != null && inorganicFavorites.contains(activeId),
+                        isCompleted = activeId != null && inorganicCompleted.contains(activeId),
+                        onBack = viewModel::closeInorganicChain,
+                        onToggleFavorite = {
+                            activeId?.let { viewModel.toggleInorganicFavorite(it) }
+                        },
+                        onToggleCompleted = {
+                            activeId?.let { viewModel.toggleInorganicCompleted(it) }
+                        },
+                    )
                 } else {
                     Scaffold(
                         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -224,12 +257,18 @@ private fun AufstiegApp(viewModel: AppViewModel) {
                                 NavigationBarItem(
                                     selected = currentTab == 1,
                                     onClick = { currentTab = 1 },
-                                    icon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null) },
-                                    label = { Text("Коллекция") },
+                                    icon = { Icon(Icons.Rounded.Hub, contentDescription = null) },
+                                    label = { Text("Цепочки") },
                                 )
                                 NavigationBarItem(
                                     selected = currentTab == 2,
                                     onClick = { currentTab = 2 },
+                                    icon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null) },
+                                    label = { Text("Коллекция") },
+                                )
+                                NavigationBarItem(
+                                    selected = currentTab == 3,
+                                    onClick = { currentTab = 3 },
                                     icon = { Icon(Icons.Rounded.AlternateEmail, contentDescription = null) },
                                     label = { Text("Контакты") },
                                 )
@@ -276,23 +315,80 @@ private fun AufstiegApp(viewModel: AppViewModel) {
                                     onSelectRandom = viewModel::selectRandomSynthesis,
                                 )
 
-                                1 -> FavoritesHistoryScreen(
+                                1 -> InorganicCatalogScreen(
+                                    items = filteredInorganicChains,
+                                    allItems = allInorganicChains,
+                                    query = inorganicQuery,
+                                    activeGalaxy = inorganicGalaxy,
+                                    favorites = inorganicFavorites,
+                                    completed = inorganicCompleted,
+                                    themeMode = themeMode,
+                                    selectedRandomId = selectedRandomInorganicId,
+                                    randomScrollRequest = randomInorganicScrollRequest,
+                                    onQueryChange = viewModel::setInorganicQuery,
+                                    onGalaxyChange = viewModel::setInorganicGalaxy,
+                                    onCycleTheme = {
+                                        val next = when (themeMode) {
+                                            AppThemeMode.SYSTEM -> AppThemeMode.LIGHT
+                                            AppThemeMode.LIGHT -> AppThemeMode.DARK
+                                            AppThemeMode.DARK -> AppThemeMode.SYSTEM
+                                        }
+                                        viewModel.setThemeMode(next)
+                                    },
+                                    onToggleFavorite = viewModel::toggleInorganicFavorite,
+                                    onToggleCompleted = viewModel::toggleInorganicCompleted,
+                                    onOpenChain = viewModel::openInorganicChain,
+                                    onSelectRandom = viewModel::selectRandomInorganicChain,
+                                )
+
+                                2 -> FavoritesHistoryScreen(
                                     itemsByPath = itemsByPath,
+                                    inorganicById = inorganicById,
                                     favorites = favorites,
                                     completed = completed,
+                                    inorganicFavorites = inorganicFavorites,
+                                    inorganicCompleted = inorganicCompleted,
                                     history = history,
                                     onToggleFavorite = viewModel::toggleFavorite,
                                     onToggleCompleted = viewModel::toggleCompleted,
+                                    onToggleInorganicFavorite = viewModel::toggleInorganicFavorite,
+                                    onToggleInorganicCompleted = viewModel::toggleInorganicCompleted,
                                     getCachedPreview = viewModel::getCachedPreview,
                                     loadPreview = viewModel::loadTargetPreview,
                                     onClearHistory = viewModel::clearHistory,
                                     onOpenItem = viewModel::openSynthesis,
+                                    onOpenInorganicChain = viewModel::openInorganicChain,
                                 )
 
-                                2 -> ContactsScreen(
+                                3 -> ContactsScreen(
                                     themeMode = themeMode,
                                     adaptiveDarkDiagrams = adaptiveDark,
                                     defaultViewMode = defaultViewMode,
+                                    authState = authState,
+                                    onSignInGoogle = {
+                                        val activity = context as? Activity
+                                        if (activity == null) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar("Не удалось запустить окно входа")
+                                            }
+                                            return@ContactsScreen
+                                        }
+                                        scope.launch {
+                                            viewModel.signInWithGoogle(activity)
+                                                .onSuccess {
+                                                    snackbarHostState.showSnackbar("Вход через Google выполнен")
+                                                }
+                                                .onFailure { e ->
+                                                    snackbarHostState.showSnackbar(e.message ?: "Ошибка входа")
+                                                }
+                                        }
+                                    },
+                                    onSignOut = {
+                                        scope.launch {
+                                            viewModel.signOut()
+                                            snackbarHostState.showSnackbar("Вы вышли из аккаунта")
+                                        }
+                                    },
                                     onThemeModeChange = viewModel::setThemeMode,
                                     onAdaptiveDarkChange = viewModel::setAdaptiveDarkDiagrams,
                                     onDefaultViewModeChange = viewModel::setDefaultViewMode,
