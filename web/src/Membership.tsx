@@ -47,6 +47,23 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
   return <StatusContext.Provider value={useRecord(uid)}>{children}</StatusContext.Provider>;
 }
 
+export function HeaderMembership({ onOpen }: { onOpen: () => void }) {
+  const status = useMembership();
+  const label = status?.loading ? '…' : status?.error ? 'Статус' : status?.label ?? 'Бесплатно';
+  const description = status?.loading ? 'Проверяем подписку'
+    : status?.error ? 'Не удалось получить статус подписки'
+    : status?.until ? label + ' до ' + status.until
+    : status?.label ? 'Поддержал проект' : 'Бесплатный доступ';
+  const title = description + ' · Открыть раздел поддержки';
+  return (
+    <button type="button" className="membership-badge membership-link"
+      data-tier={status?.label ?? 'free'} title={title} aria-label={title} onClick={onOpen}>
+      <Heart size={14} fill={status?.label ? 'currentColor' : 'none'} aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export function StatusBadge() {
   const status = useMembership();
   if (!status?.label) return null;

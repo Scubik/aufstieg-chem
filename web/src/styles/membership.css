@@ -67,3 +67,32 @@
     right: 0;
   }
 }
+
+.v2-topbar .membership-link {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v2-topbar .membership-link[data-tier="free"] {
+  color: var(--v2-ink-2);
+  background: var(--v2-surface-2);
+  border-color: var(--v2-border);
+}
+.v2-topbar .membership-link:hover,
+.v2-topbar .membership-link:focus-visible { border-color: var(--v2-accent); }
+@media (max-width: 800px) {
+  .v2-topbar .membership-link { padding-inline: 8px; font-size: 12px; }
+}
+@media (max-width: 480px) {
+  .v2-mobile-brand .v2-brand-name { display: none; }
+  .v2-topbar-right .v2-pill-btn.primary { padding-inline: 8px; }
+  .v2-topbar-right .v2-pill-btn.primary svg { display: none; }
+}
+@media (max-width: 360px) {
+  .v2-topbar { padding-inline: 6px; gap: 4px; }
+  .v2-topbar .membership-link { padding-inline: 5px; font-size: 11px; }
+}

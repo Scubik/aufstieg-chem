@@ -1,4 +1,4 @@
-import { StatusBadge } from '../Membership';
+import { HeaderMembership } from '../Membership';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1211,6 +1211,7 @@ export const ModernApp: React.FC = () => {
             <button
               type="button"
               className="v2-mobile-brand"
+              aria-label="Aufstieg — главная"
               onClick={() => setSection('overview')}
             >
               <span className="v2-brand-emblem" style={{ width: 32, height: 32, borderRadius: 8 }}>
@@ -1547,7 +1548,7 @@ export const ModernApp: React.FC = () => {
               )}
             </button>
 
-            <StatusBadge />
+            <HeaderMembership onOpen={() => setSection('support')} />
             {isFirebaseConfigured &&
               (authUser ? (
                 <button
