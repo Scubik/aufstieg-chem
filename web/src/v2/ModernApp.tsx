@@ -10,8 +10,9 @@ import {
   Dices,
   FlaskConical,
   Heart,
-  History,
+  LayoutGrid,
   LogIn,
+  Maximize2,
   MoreHorizontal,
   Moon,
   PanelLeftClose,
@@ -49,7 +50,7 @@ import {
   loadHistory,
   loadInorganicCompleted,
   loadInorganicFavorites,
-  loadLastInorganicId,
+  loadInorganicHistory,
   loadThemeMode,
   saveAdaptiveDark,
   saveCompleted,
@@ -58,6 +59,7 @@ import {
   saveHistory,
   saveInorganicCompleted,
   saveInorganicFavorites,
+  saveInorganicHistory,
   saveLastInorganicId,
   saveThemeMode,
 } from '../data/userPreferences';
@@ -88,10 +90,6 @@ import {
   type UserSyncData,
 } from '../data/cloudSync';
 
-interface ModernAppProps {
-  onSwitchToClassic: () => void;
-}
-
 const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
@@ -104,7 +102,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   support: 'Поддержать проект',
 };
 
-export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
+export const ModernApp: React.FC = () => {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<CatalogItem[]>([]);
@@ -123,6 +121,16 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
 
   const [inorganicQuery, setInorganicQuery] = useState('');
   const [inorganicGalaxy, setInorganicGalaxy] = useState<GalaxyId | 'all'>('all');
+  const [inorganicViewMode, setInorganicViewMode] = useState<'chains' | 'interactive'>(() => {
+    try {
+      const saved = localStorage.getItem('aufstieg_v2_inorg_view');
+      if (saved === 'cards' || saved === 'chains') return 'chains';
+    } catch {
+      // ignore storage errors
+    }
+    return 'interactive';
+  });
+  const [inorganicExpanded, setInorganicExpanded] = useState(false);
 
   const [resourcesQuery, setResourcesQuery] = useState('');
   const [resourcesSubject, setResourcesSubject] = useState<string>('all');
@@ -142,7 +150,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
   const [completedList, setCompletedList] = useState<string[]>(loadCompleted);
   const [inorgFavList, setInorgFavList] = useState<string[]>(loadInorganicFavorites);
   const [inorgCompList, setInorgCompList] = useState<string[]>(loadInorganicCompleted);
-  const [lastInorganicId, setLastInorganicId] = useState<string | null>(loadLastInorganicId);
+  const [inorganicHistoryIds, setInorganicHistoryIds] = useState<string[]>(loadInorganicHistory);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
 
   const [systemDark, setSystemDark] = useState<boolean>(() => {
@@ -318,6 +326,21 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
   }, [section]);
 
   useEffect(() => {
+    if (section !== 'inorganic' || inorganicViewMode === 'chains') {
+      setInorganicExpanded(false);
+    }
+  }, [section, inorganicViewMode]);
+
+  const handleInorganicViewModeChange = useCallback((mode: 'chains' | 'interactive') => {
+    setInorganicViewMode(mode);
+    try {
+      localStorage.setItem('aufstieg_v2_inorg_view', mode);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
     if (!filterPopoverOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (topSearchWrapRef.current && !topSearchWrapRef.current.contains(e.target as Node)) {
@@ -483,15 +506,25 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     return list;
   }, [allItems, query, filter, sort]);
 
-  const lastOrganicHistory = history.length > 0 ? history[0] : null;
-  const lastOrganicItem = useMemo(
-    () => (lastOrganicHistory ? itemsByPath.get(lastOrganicHistory.path) ?? null : null),
-    [lastOrganicHistory, itemsByPath],
-  );
-  const lastInorganicItem = useMemo(
-    () => (lastInorganicId ? inorganicById.get(lastInorganicId) ?? null : null),
-    [lastInorganicId, inorganicById],
-  );
+  const recentOrganic = useMemo(() => {
+    const out: Array<{ item: CatalogItem; history: HistoryEntry }> = [];
+    for (const entry of history) {
+      const it = itemsByPath.get(entry.path);
+      if (it) out.push({ item: it, history: entry });
+      if (out.length >= 2) break;
+    }
+    return out;
+  }, [history, itemsByPath]);
+
+  const recentInorganic = useMemo(() => {
+    const out: InorganicChainMeta[] = [];
+    for (const id of inorganicHistoryIds) {
+      const it = inorganicById.get(id);
+      if (it) out.push(it);
+      if (out.length >= 2) break;
+    }
+    return out;
+  }, [inorganicHistoryIds, inorganicById]);
 
   const quickSearchResults = useMemo(() => {
     const q = quickSearchQuery.trim().toLowerCase();
@@ -652,6 +685,15 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     [recordHistory, authUser],
   );
 
+  const recordInorganicHistory = useCallback((chainId: string) => {
+    setInorganicHistoryIds((prev) => {
+      const next = [chainId, ...prev.filter((id) => id !== chainId)].slice(0, 20);
+      saveInorganicHistory(next);
+      return next;
+    });
+    saveLastInorganicId(chainId);
+  }, []);
+
   const openInorganicChain = useCallback(
     async (chainId: string) => {
       setActiveItem(null);
@@ -663,8 +705,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
       if (cached) {
         setActiveChain(cached);
         setChainLoading(false);
-        setLastInorganicId(chainId);
-        saveLastInorganicId(chainId);
+        recordInorganicHistory(chainId);
         if (authUser) {
           incrementUserStat(authUser.uid, 'inorganicOpenedCount');
         }
@@ -676,8 +717,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
       try {
         const detail = await inorganicRepository.loadChain(chainId);
         setActiveChain(detail);
-        setLastInorganicId(chainId);
-        saveLastInorganicId(chainId);
+        recordInorganicHistory(chainId);
         if (authUser) {
           incrementUserStat(authUser.uid, 'inorganicOpenedCount');
         }
@@ -687,7 +727,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
         setChainLoading(false);
       }
     },
-    [authUser],
+    [authUser, recordInorganicHistory],
   );
 
   const handleBackFromSynthesis = useCallback(() => {
@@ -903,7 +943,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
     section === 'organic'
       ? 'Поиск синтеза, автора, года или препарата…'
       : section === 'inorganic'
-        ? 'Поиск элемента, символа или минерала…'
+        ? 'Поиск элемента или символа…'
         : section === 'resources'
           ? 'Поиск ресурса, темы или домена…'
           : section === 'collection'
@@ -1110,21 +1150,11 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
             </button>
           </div>
         </nav>
-
-        <button
-          type="button"
-          className="v2-classic-switch-btn"
-          onClick={onSwitchToClassic}
-          title="Переключиться на классическую версию дизайна (v1)"
-        >
-          <History size={14} />
-          <span className="v2-classic-switch-text">Классический вид (v1)</span>
-        </button>
       </aside>
 
       {/* Main Workspace */}
       <div className="v2-workspace">
-        <header className="v2-topbar">
+        <header className={`v2-topbar ${section === 'inorganic' ? 'is-inorganic' : ''}`}>
           <div className="v2-topbar-left">
             <button
               type="button"
@@ -1412,6 +1442,45 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
             )}
           </div>
 
+          {section === 'inorganic' && (
+            <div className="v2-topbar-inorganic-controls">
+              <div className="v2-segmented inorganic-views" role="tablist" aria-label="Вид неорганики">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inorganicViewMode === 'chains'}
+                  className={`v2-seg-item ${inorganicViewMode === 'chains' ? 'active' : ''}`}
+                  onClick={() => handleInorganicViewModeChange('chains')}
+                >
+                  <LayoutGrid size={14} />
+                  <span>Цепочки</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inorganicViewMode === 'interactive'}
+                  className={`v2-seg-item ${inorganicViewMode === 'interactive' ? 'active' : ''}`}
+                  onClick={() => handleInorganicViewModeChange('interactive')}
+                >
+                  <Atom size={14} />
+                  <span>Таблица Менделеева</span>
+                </button>
+              </div>
+
+              {inorganicViewMode === 'interactive' && (
+                <button
+                  type="button"
+                  className="v2-pill-btn v2-topbar-fullscreen-btn"
+                  onClick={() => setInorganicExpanded(true)}
+                  title="На весь экран"
+                >
+                  <Maximize2 size={14} />
+                  <span>На весь экран</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="v2-topbar-right">
             <button
               type="button"
@@ -1496,9 +1565,8 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
               inorganicItems={inorganicItems}
               completedOrganic={completed}
               completedInorganic={inorganicCompleted}
-              lastOrganicItem={lastOrganicItem}
-              lastOrganicHistory={lastOrganicHistory}
-              lastInorganicItem={lastInorganicItem}
+              recentOrganic={recentOrganic}
+              recentInorganic={recentInorganic}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
               onSelectGalaxy={(galaxyId) => {
@@ -1548,14 +1616,16 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
               favorites={inorganicFavorites}
               completed={inorganicCompleted}
               isDark={isDark}
+              viewMode={inorganicViewMode}
+              expanded={inorganicExpanded}
               selectedRandomId={selectedRandomInorganicId}
               randomScrollRequest={randomInorganicScrollReq}
+              onExpandedChange={setInorganicExpanded}
               onQueryChange={setInorganicQuery}
               onGalaxyChange={setInorganicGalaxy}
               onToggleFavorite={toggleInorganicFavorite}
               onToggleCompleted={toggleInorganicCompleted}
               onOpenChain={openInorganicChain}
-              onSelectRandom={handleSelectRandomInorganic}
             />
           )}
 
@@ -1619,7 +1689,6 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
               onThemeModeChange={handleThemeChange}
               onAdaptiveDarkChange={handleAdaptiveDarkChange}
               onDefaultViewModeChange={handleDefaultViewChange}
-              onSwitchToClassic={onSwitchToClassic}
               onShowMessage={showToast}
             />
           )}
@@ -1636,7 +1705,7 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
             onClick={() => setSection('overview')}
           >
             <Compass size={19} />
-            <span>Обзор</span>
+            <span>Главная</span>
           </button>
           <button
             type="button"
@@ -1756,20 +1825,6 @@ export const ModernApp: React.FC<ModernAppProps> = ({ onSwitchToClassic }) => {
                   <Heart size={17} />
                   <span>Поддержать проект</span>
                 </span>
-              </button>
-
-              <div className="divider" style={{ margin: '4px 0' }} />
-
-              <button
-                type="button"
-                className="v2-classic-switch-btn"
-                onClick={() => {
-                  setMobileMoreOpen(false);
-                  onSwitchToClassic();
-                }}
-              >
-                <History size={15} />
-                <span>Открыть старую версию сайта (v1)</span>
               </button>
             </div>
           </div>

@@ -24,9 +24,8 @@ interface OverviewScreenV2Props {
   inorganicItems: InorganicChainMeta[];
   completedOrganic: Set<string>;
   completedInorganic: Set<string>;
-  lastOrganicItem: CatalogItem | null;
-  lastOrganicHistory: HistoryEntry | null;
-  lastInorganicItem: InorganicChainMeta | null;
+  recentOrganic: Array<{ item: CatalogItem; history: HistoryEntry }>;
+  recentInorganic: InorganicChainMeta[];
   isDark: boolean;
   adaptiveDark: boolean;
   onSelectGalaxy: (galaxyId: GalaxyId) => void;
@@ -35,6 +34,19 @@ interface OverviewScreenV2Props {
   onRandomOrganic: () => void;
   onRandomInorganic: () => void;
   onOpenOrganicItem: (item: CatalogItem) => void;
+}
+
+interface OrganicSlot {
+  item: CatalogItem;
+  history: HistoryEntry | null;
+  isHistory: boolean;
+  kicker: string;
+}
+
+interface InorganicSlot {
+  item: InorganicChainMeta;
+  isHistory: boolean;
+  kicker: string;
 }
 
 const STAR_BY_CHAIN_ID = new Map<string, GalaxyElementStar>();
@@ -49,9 +61,8 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   inorganicItems,
   completedOrganic,
   completedInorganic,
-  lastOrganicItem,
-  lastOrganicHistory,
-  lastInorganicItem,
+  recentOrganic,
+  recentInorganic,
   isDark,
   adaptiveDark,
   onSelectGalaxy,
@@ -61,58 +72,133 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   onRandomInorganic,
   onOpenOrganicItem,
 }) => {
-  // Deterministic daily spotlight molecule & element based on current calendar day
+  // Deterministic daily spotlight molecules & elements based on current calendar day
   const daySeed = useMemo(() => {
     const now = new Date();
     return now.getFullYear() * 372 + (now.getMonth() + 1) * 31 + now.getDate();
   }, []);
 
-  const moleculeOfDay = useMemo(() => {
-    if (allItems.length === 0) return null;
-    const idx = (daySeed * 2654435761) >>> 0;
-    return allItems[idx % allItems.length];
-  }, [allItems, daySeed]);
+  const organicSlots = useMemo<OrganicSlot[]>(() => {
+    const slots: OrganicSlot[] = [];
+    const seen = new Set<string>();
 
-  const elementOfDay = useMemo(() => {
-    if (inorganicItems.length === 0) return null;
-    const idx = ((daySeed + 17) * 2246822519) >>> 0;
-    return inorganicItems[idx % inorganicItems.length];
-  }, [inorganicItems, daySeed]);
+    for (const entry of recentOrganic) {
+      if (slots.length >= 2) break;
+      if (seen.has(entry.item.path)) continue;
+      seen.add(entry.item.path);
+      slots.push({
+        item: entry.item,
+        history: entry.history,
+        isHistory: true,
+        kicker: 'Продолжить синтез',
+      });
+    }
 
-  const resumeOrganicTarget = lastOrganicItem ?? moleculeOfDay;
+    if (slots.length < 2 && allItems.length > 0) {
+      const hasAnyHistory = slots.length > 0;
+      const baseIdx = (daySeed * 2654435761) >>> 0;
+      const maxTries = Math.min(allItems.length, 32);
+      for (let offset = 0; offset < maxTries && slots.length < 2; offset++) {
+        const candidate = allItems[(baseIdx + offset * 7) % allItems.length];
+        if (seen.has(candidate.path)) continue;
+        seen.add(candidate.path);
+        slots.push({
+          item: candidate,
+          history: null,
+          isHistory: false,
+          kicker: !hasAnyHistory && slots.length === 0 ? 'Начать изучение' : 'Рекомендуемый синтез',
+        });
+      }
+    }
 
-  const [resumePreview, setResumePreview] = useState<ChemBitmap | undefined>(() =>
-    resumeOrganicTarget ? repository.getCachedPreview(resumeOrganicTarget.path) : undefined,
+    return slots;
+  }, [recentOrganic, allItems, daySeed]);
+
+  const inorganicSlots = useMemo<InorganicSlot[]>(() => {
+    const slots: InorganicSlot[] = [];
+    const seen = new Set<string>();
+
+    for (const item of recentInorganic) {
+      if (slots.length >= 2) break;
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      slots.push({
+        item,
+        isHistory: true,
+        kicker: 'Продолжить цепочку',
+      });
+    }
+
+    if (slots.length < 2 && inorganicItems.length > 0) {
+      const hasAnyHistory = slots.length > 0;
+      const baseIdx = ((daySeed + 17) * 2246822519) >>> 0;
+      const maxTries = Math.min(inorganicItems.length, 32);
+      for (let offset = 0; offset < maxTries && slots.length < 2; offset++) {
+        const candidate = inorganicItems[(baseIdx + offset * 5) % inorganicItems.length];
+        if (seen.has(candidate.id)) continue;
+        seen.add(candidate.id);
+        slots.push({
+          item: candidate,
+          isHistory: false,
+          kicker: !hasAnyHistory && slots.length === 0 ? 'Начать с элемента' : 'Элемент дня',
+        });
+      }
+    }
+
+    return slots;
+  }, [recentInorganic, inorganicItems, daySeed]);
+
+  const organicPathKey = useMemo(
+    () => organicSlots.map((s) => s.item.path).join('|'),
+    [organicSlots],
   );
 
+  const [previewMap, setPreviewMap] = useState<Record<string, ChemBitmap | undefined>>(() => {
+    const init: Record<string, ChemBitmap | undefined> = {};
+    for (const slot of organicSlots) {
+      init[slot.item.path] = repository.getCachedPreview(slot.item.path) ?? undefined;
+    }
+    return init;
+  });
+
   useEffect(() => {
-    if (!resumeOrganicTarget) {
-      setResumePreview(undefined);
-      return;
-    }
-    const cached = repository.getCachedPreview(resumeOrganicTarget.path);
-    if (cached) {
-      setResumePreview(cached);
-      return;
-    }
     let cancelled = false;
-    repository.loadTargetPreview(resumeOrganicTarget.path).then((bmp) => {
-      if (!cancelled) setResumePreview(bmp ?? undefined);
+    const paths = organicSlots.map((s) => s.item.path);
+    const immediate: Record<string, ChemBitmap | undefined> = {};
+    const toLoad: string[] = [];
+
+    for (const p of paths) {
+      const cached = repository.getCachedPreview(p);
+      if (cached) {
+        immediate[p] = cached;
+      } else {
+        toLoad.push(p);
+      }
+    }
+
+    if (Object.keys(immediate).length > 0) {
+      setPreviewMap((prev) => ({ ...prev, ...immediate }));
+    }
+
+    if (toLoad.length === 0) return;
+
+    Promise.all(
+      toLoad.map((p) =>
+        repository.loadTargetPreview(p).then((bmp) => [p, bmp ?? undefined] as const),
+      ),
+    ).then((entries) => {
+      if (cancelled) return;
+      setPreviewMap((prev) => {
+        const next = { ...prev };
+        for (const [p, bmp] of entries) next[p] = bmp;
+        return next;
+      });
     });
+
     return () => {
       cancelled = true;
     };
-  }, [resumeOrganicTarget]);
-
-  const resumeInorganicTarget = lastInorganicItem ?? elementOfDay;
-  const resumeStar = resumeInorganicTarget ? STAR_BY_CHAIN_ID.get(resumeInorganicTarget.id) : undefined;
-
-  const organicStepText =
-    lastOrganicItem && lastOrganicHistory && lastOrganicHistory.totalSteps > 0
-      ? `Шаг ${Math.min(lastOrganicHistory.lastStep + 1, lastOrganicHistory.totalSteps)} из ${lastOrganicHistory.totalSteps}`
-      : resumeOrganicTarget
-        ? [resumeOrganicTarget.author, resumeOrganicTarget.year].filter(Boolean).join(' · ')
-        : 'Интерактивный атлас синтезов';
+  }, [organicPathKey, organicSlots]);
 
   const orgPct =
     allItems.length > 0 ? Math.min(100, (completedOrganic.size / allItems.length) * 100) : 0;
@@ -158,35 +244,59 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
               <div className="v2-progress-fill" style={{ width: `${Math.max(orgPct, completedOrganic.size > 0 ? 2 : 0)}%` }} />
             </div>
 
-            <button
-              type="button"
-              className="v2-resume-card"
-              onClick={() =>
-                resumeOrganicTarget ? onOpenOrganicItem(resumeOrganicTarget) : onGoSection('organic')
-              }
-            >
-              <div className="v2-resume-info">
-                <span className="v2-kicker">
-                  {lastOrganicItem ? 'Продолжить синтез' : 'Начать изучение'}
-                </span>
-                <span className="v2-resume-name">
-                  {resumeOrganicTarget ? resumeOrganicTarget.displayTitle : 'Каталог синтезов'}
-                </span>
-                <span className="v2-resume-meta">{organicStepText}</span>
-              </div>
-              <div className="v2-resume-plate">
-                {resumeOrganicTarget && resumePreview ? (
-                  <ChemDiagramImage
-                    chem={resumePreview}
-                    alt={resumeOrganicTarget.displayTitle}
-                    isDark={isDark}
-                    adaptiveDark={adaptiveDark}
-                  />
-                ) : (
-                  <FlaskConical size={24} style={{ opacity: 0.35 }} />
-                )}
-              </div>
-            </button>
+            <div className="v2-resume-list">
+              {organicSlots.length > 0 ? (
+                organicSlots.map((slot) => {
+                  const preview = previewMap[slot.item.path] ?? repository.getCachedPreview(slot.item.path) ?? undefined;
+                  const metaText =
+                    slot.isHistory && slot.history && slot.history.totalSteps > 0
+                      ? `Шаг ${Math.min(slot.history.lastStep + 1, slot.history.totalSteps)} из ${slot.history.totalSteps}`
+                      : [slot.item.author, slot.item.year].filter(Boolean).join(' · ') ||
+                        'Интерактивный атлас синтезов';
+                  return (
+                    <button
+                      key={slot.item.path}
+                      type="button"
+                      className="v2-resume-card compact"
+                      onClick={() => onOpenOrganicItem(slot.item)}
+                    >
+                      <div className="v2-resume-info">
+                        <span className="v2-kicker">{slot.kicker}</span>
+                        <span className="v2-resume-name">{slot.item.displayTitle}</span>
+                        <span className="v2-resume-meta">{metaText}</span>
+                      </div>
+                      <div className="v2-resume-plate">
+                        {preview ? (
+                          <ChemDiagramImage
+                            chem={preview}
+                            alt={slot.item.displayTitle}
+                            isDark={isDark}
+                            adaptiveDark={adaptiveDark}
+                          />
+                        ) : (
+                          <FlaskConical size={22} style={{ opacity: 0.35 }} />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <button
+                  type="button"
+                  className="v2-resume-card compact"
+                  onClick={() => onGoSection('organic')}
+                >
+                  <div className="v2-resume-info">
+                    <span className="v2-kicker">Начать изучение</span>
+                    <span className="v2-resume-name">Каталог синтезов</span>
+                    <span className="v2-resume-meta">Интерактивный атлас синтезов</span>
+                  </div>
+                  <div className="v2-resume-plate">
+                    <FlaskConical size={22} style={{ opacity: 0.35 }} />
+                  </div>
+                </button>
+              )}
+            </div>
 
             <div className="v2-track-actions">
               <button type="button" className="v2-btn primary" onClick={() => onGoSection('organic')}>
@@ -208,8 +318,9 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                 <Atom size={18} style={{ color: 'var(--v2-teal)', marginTop: 3, flexShrink: 0 }} />
                 <div>
                   <h2 className="v2-track-title">Неорганическая химия</h2>
-                  <div className="v2-track-sub">
-                    {inorganicItems.length} элементов и схем превращений · Н.&nbsp;В.&nbsp;Мещеряков
+                  <div className="v2-track-sub v2-track-sub-wrap">
+                    <span>{inorganicItems.length} элементов и схем превращений</span>
+                    <span className="v2-track-author-pill">Н.&nbsp;В.&nbsp;Мещеряков</span>
                   </div>
                 </div>
               </div>
@@ -228,50 +339,74 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
               />
             </div>
 
-            <button
-              type="button"
-              className="v2-resume-card"
-              onClick={() =>
-                resumeInorganicTarget
-                  ? onOpenInorganicChain(resumeInorganicTarget.id)
-                  : onGoSection('inorganic')
-              }
-            >
-              <div className="v2-resume-info">
-                <span className="v2-kicker teal">
-                  {lastInorganicItem ? 'Продолжить цепочку' : 'Начать с элемента'}
-                </span>
-                <span className="v2-resume-name">
-                  {resumeInorganicTarget ? resumeInorganicTarget.title : 'Таблица и цепочки'}
-                </span>
-                <span className="v2-resume-meta">
-                  {resumeInorganicTarget
-                    ? `${resumeInorganicTarget.xCount} веществ X · ${resumeStar?.visualLabel || resumeInorganicTarget.groupTitle}`
-                    : 'Выберите элемент в таблице Менделеева'}
-                </span>
-              </div>
-              <div className="v2-resume-el-plate">
-                {resumeStar && (
-                  <ElementPixelIcon
-                    visualKind={resumeStar.visualKind}
-                    shape={resumeStar.shape}
-                    colors={resumeStar.colors}
-                    isDark={isDark}
-                    size={28}
-                  />
-                )}
-                <span
-                  style={{
-                    fontFamily: 'var(--v2-font-display)',
-                    fontSize: 21,
-                    fontWeight: 700,
-                    color: 'var(--v2-teal)',
-                  }}
+            <div className="v2-resume-list">
+              {inorganicSlots.length > 0 ? (
+                inorganicSlots.map((slot) => {
+                  const star = STAR_BY_CHAIN_ID.get(slot.item.id);
+                  return (
+                    <button
+                      key={slot.item.id}
+                      type="button"
+                      className="v2-resume-card compact"
+                      onClick={() => onOpenInorganicChain(slot.item.id)}
+                    >
+                      <div className="v2-resume-info">
+                        <span className="v2-kicker teal">{slot.kicker}</span>
+                        <span className="v2-resume-name">{slot.item.title}</span>
+                        <span className="v2-resume-meta">
+                          {`${slot.item.xCount} веществ X · ${star?.visualLabel || slot.item.groupTitle}`}
+                        </span>
+                      </div>
+                      <div className="v2-resume-el-plate">
+                        {star && (
+                          <ElementPixelIcon
+                            visualKind={star.visualKind}
+                            shape={star.shape}
+                            colors={star.colors}
+                            isDark={isDark}
+                            size={24}
+                          />
+                        )}
+                        <span
+                          style={{
+                            fontFamily: 'var(--v2-font-display)',
+                            fontSize: 19,
+                            fontWeight: 700,
+                            color: 'var(--v2-teal)',
+                          }}
+                        >
+                          {slot.item.element}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <button
+                  type="button"
+                  className="v2-resume-card compact"
+                  onClick={() => onGoSection('inorganic')}
                 >
-                  {resumeInorganicTarget?.element || 'El'}
-                </span>
-              </div>
-            </button>
+                  <div className="v2-resume-info">
+                    <span className="v2-kicker teal">Начать с элемента</span>
+                    <span className="v2-resume-name">Таблица и цепочки</span>
+                    <span className="v2-resume-meta">Выберите элемент в таблице Менделеева</span>
+                  </div>
+                  <div className="v2-resume-el-plate">
+                    <span
+                      style={{
+                        fontFamily: 'var(--v2-font-display)',
+                        fontSize: 19,
+                        fontWeight: 700,
+                        color: 'var(--v2-teal)',
+                      }}
+                    >
+                      El
+                    </span>
+                  </div>
+                </button>
+              )}
+            </div>
 
             <div className="v2-track-actions">
               <button type="button" className="v2-btn teal" onClick={() => onGoSection('inorganic')}>

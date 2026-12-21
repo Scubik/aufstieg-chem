@@ -2056,10 +2056,12 @@
   // ==================== ПРИВЯЗКА СОБЫТИЙ ====================
   function bindEvents() {
     // Открытие/закрытие сайдбара
-    dom.sidebarToggleBtn.addEventListener("click", () => {
-      if (state.sidebarOpen) closeSidebar();
-      else openSidebarSection(state.activeSection);
-    });
+    if (dom.sidebarToggleBtn) {
+      dom.sidebarToggleBtn.addEventListener("click", () => {
+        if (state.sidebarOpen) closeSidebar();
+        else openSidebarSection(state.activeSection);
+      });
+    }
     dom.sidebarCloseBtn.addEventListener("click", closeSidebar);
     dom.sidebarBackdrop.addEventListener("click", closeSidebar);
     dom.sidebarBackBtn.addEventListener("click", () => {
@@ -2629,7 +2631,9 @@
     });
 
     // Модальное окно Менделеева
-    dom.openMendeleevBtn.addEventListener("click", openMendeleevModal);
+    if (dom.openMendeleevBtn) {
+      dom.openMendeleevBtn.addEventListener("click", openMendeleevModal);
+    }
     dom.mendeleevModalOverlay.addEventListener("click", (e) => {
       if (e.target === dom.mendeleevModalOverlay || e.target.closest("#mendeleevCloseBtn")) {
         closeMendeleevModal();

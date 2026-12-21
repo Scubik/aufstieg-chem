@@ -5,7 +5,6 @@ import {
   ExternalLink,
   FlaskConical,
   Globe,
-  History,
   LogIn,
   LogOut,
   MessageSquare,
@@ -34,7 +33,6 @@ interface SettingsContactsScreenV2Props {
   onThemeModeChange: (m: AppThemeMode) => void;
   onAdaptiveDarkChange: (v: boolean) => void;
   onDefaultViewModeChange: (v: ViewMode) => void;
-  onSwitchToClassic: () => void;
   onShowMessage: (msg: string) => void;
 }
 
@@ -61,7 +59,6 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
   onThemeModeChange,
   onAdaptiveDarkChange,
   onDefaultViewModeChange,
-  onSwitchToClassic,
   onShowMessage,
 }) => {
   const copyText = async (text: string) => {
@@ -83,7 +80,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
         </div>
 
         <div className="v2-settings-grid">
-          {/* Left Column: Appearance, Version Switcher & Cloud Sync */}
+          {/* Left Column: Appearance & Cloud Sync */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="v2-card">
               <div className="v2-card-head">
@@ -153,29 +150,6 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                       </button>
                     ))}
                   </div>
-                </div>
-
-                <div className="divider" />
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>Классическая версия дизайна (v1)</div>
-                    <div style={{ fontSize: 12.5, color: 'var(--v2-ink-muted)', marginTop: 2 }}>
-                      Переключиться на классический интерфейс (v1).
-                    </div>
-                  </div>
-                  <button type="button" className="v2-pill-btn" onClick={onSwitchToClassic}>
-                    <History size={14} />
-                    <span>Открыть старую версию</span>
-                  </button>
                 </div>
               </div>
             </div>

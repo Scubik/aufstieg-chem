@@ -2,6 +2,7 @@ import { StatusBadge } from '../../Membership';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   Circle,
   Eye,
@@ -322,10 +323,16 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
 
               <div style={{ minWidth: 0 }}>
                 <div className="v2-studio-title">{chain?.title || 'Загрузка схемы…'}</div>
-                <div className="v2-studio-meta">
-                  {gal ? `${gal.label} · ` : ''}
-                  {chain?.groupTitle || ''}
-                  {chain?.bookPage ? ` · стр. ${chain.bookPage}` : ''}
+                <div className="v2-studio-meta v2-studio-meta-wrap">
+                  <span>
+                    {gal ? `${gal.label} · ` : ''}
+                    {chain?.groupTitle || ''}
+                    {chain?.bookPage ? ` · стр. ${chain.bookPage}` : ''}
+                  </span>
+                  <span className="v2-studio-author-chip">
+                    <BookOpen size={11} />
+                    <span>Схемы: Н.&nbsp;В.&nbsp;Мещеряков</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -711,6 +718,21 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
                   </div>
                 </div>
               )}
+
+              <div className="v2-chain-author-credit">
+                <div className="v2-chain-author-icon" aria-hidden="true">
+                  <BookOpen size={15} />
+                </div>
+                <div className="v2-chain-author-text">
+                  <span className="v2-chain-author-label">Автор схемы превращений</span>
+                  <strong className="v2-chain-author-name">
+                    Н.&nbsp;В.&nbsp;Мещеряков
+                    {chain.bookPage ? (
+                      <span className="v2-chain-author-page">, стр. {chain.bookPage}</span>
+                    ) : null}
+                  </strong>
+                </div>
+              </div>
             </aside>
           </div>
         )}

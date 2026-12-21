@@ -918,133 +918,59 @@ input {
   color: var(--text-main);
 }
 
-/* ==================== MAIN STAGE & AUFSTIEG HEADER ==================== */
+/* ==================== MAIN STAGE & CORNER CONTROLS ==================== */
 .main-stage {
   flex: 1;
   min-width: 0;
-  padding: 12px 20px 24px;
+  padding: 10px 20px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.top-header {
+.stage-top-bar {
   width: 100%;
   max-width: 1380px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  margin-bottom: 10px;
-  background: var(--bg-header);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  box-shadow: var(--shadow-card);
-}
-
-.header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.menu-trigger-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-main);
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.menu-trigger-btn:hover {
-  background: var(--bg-sidebar-hover);
-  border-color: var(--border-strong);
-}
-
-.brand-logo {
-  display: block;
-  height: 48px;
-  width: auto;
-  max-width: 185px;
-  object-fit: contain;
-  user-select: none;
-  transition: filter 0.2s ease;
-}
-
-[data-theme="dark"] .brand-logo {
-  filter: invert(1) hue-rotate(180deg) brightness(1.18);
-  mix-blend-mode: screen;
-}
-
-[data-theme="light"] .brand-logo {
-  filter: none;
-  mix-blend-mode: multiply;
-}
-
-.title-block {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.title-row h1 {
-  margin: 0;
-  font-size: clamp(16px, 1.8vw, 24px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-main);
-  line-height: 1.2;
-}
-
-.title-sub-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 2px;
+  margin-bottom: 8px;
+  min-height: 32px;
 }
 
-.mendeleev-link-btn {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: 2px 10px;
-  border-radius: 99px;
-  transition: background 0.15s, color 0.15s;
-}
-
-.mendeleev-link-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+.corner-lang-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .name-segmented {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border-radius: 999px;
-  background: var(--bg-surface-2);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme="light"] .name-segmented {
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
 }
 
 .name-seg-btn {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.25;
   color: var(--text-secondary);
   border: 1px solid transparent;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
@@ -1056,32 +982,6 @@ input {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: var(--accent-border);
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.random-el-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.15s, transform 0.12s;
-}
-
-.random-el-btn:hover {
-  filter: brightness(1.12);
-  transform: translateY(-1px);
 }
 
 .theme-segmented {
@@ -1134,10 +1034,12 @@ input {
 .legend-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 2px 0 10px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   min-height: 32px;
 }
 
@@ -3720,22 +3622,6 @@ input {
     background: rgba(5, 8, 15, 0.55);
     z-index: 35;
   }
-
-  .top-header {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 10px;
-  }
-
-  .header-left {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .header-right {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
 }
 
 @media (max-width: 780px) {
@@ -3765,21 +3651,16 @@ input {
 
 /* Layout within the Aufstieg catalog. */
 .detail-sidebar .catalog-chain { margin: 8px 12px; justify-content: center; flex-shrink: 0; }
-.main-stage { padding-top: 6px; }
+.main-stage { padding-top: 8px; }
 @media (max-width: 1120px) {
-  .top-header { grid-template-columns: auto 1fr; gap: 8px; padding: 8px; }
-  .header-left { width: auto; }
-  .header-right { grid-column: 1 / -1; }
   .main-stage { padding-inline: 10px; }
-  .brand-logo { height: 36px; }
 }
 @media (max-width: 780px) {
   .app-shell { --sidebar-width: min(94vw, 350px); }
-  .brand-logo, .header-right .theme-segmented { display: none; }
-  .title-row h1 { font-size: 15px; }
-  .title-sub-row { gap: 6px; }
-  .name-seg-btn { padding: 5px 6px; font-size: 11px; }
-  .legend-bar { justify-content: start; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; padding: 4px 0; }
+  .stage-top-bar { flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .corner-lang-bar { order: -1; width: 100%; justify-content: flex-end; }
+  .name-seg-btn { padding: 4px 8px; font-size: 11px; }
+  .legend-bar { width: 100%; justify-content: start; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0; }
   .legend-bar > * { flex-shrink: 0; }
   .modal-overlay { padding: 8px; }
   .element-modal { padding: 14px; }
@@ -3811,7 +3692,6 @@ input {
   .periodic-grid .cell-names :is(.cell-en, .cell-lat) { font-size: 8px; }
   .element-modal .em-actions .catalog-chain { flex-basis: 100%; }
   .element-modal #modalCloseBtn { margin-left: auto; }
-  .header-right .random-el-btn { padding: 5px 10px; }
 }
 
 /* Leave the bottom of the third period free for the stepped group numbers. */

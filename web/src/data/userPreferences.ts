@@ -9,6 +9,7 @@ const KEYS = {
   inorganicFavorites: 'aufstieg_inorganic_favorites',
   inorganicCompleted: 'aufstieg_inorganic_completed',
   lastInorganicId: 'aufstieg_last_inorganic_id',
+  inorganicHistory: 'aufstieg_inorganic_history',
   history: 'aufstieg_history',
 } as const;
 
@@ -114,4 +115,42 @@ export function saveLastInorganicId(id: string | null): void {
   } catch {
     // ignore
   }
+}
+
+export function loadInorganicHistory(): string[] {
+  try {
+    const raw = localStorage.getItem(KEYS.inorganicHistory);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const seen = new Set<string>();
+        const out: string[] = [];
+        for (const item of parsed) {
+          if (typeof item === 'string' && item && !seen.has(item)) {
+            seen.add(item);
+            out.push(item);
+            if (out.length >= 20) break;
+          }
+        }
+        return out;
+      }
+    }
+  } catch {
+    // ignore parse / storage errors
+  }
+  const legacyLast = loadLastInorganicId();
+  return legacyLast ? [legacyLast] : [];
+}
+
+export function saveInorganicHistory(ids: string[]): void {
+  const seen = new Set<string>();
+  const deduped: string[] = [];
+  for (const id of ids) {
+    if (typeof id === 'string' && id && !seen.has(id)) {
+      seen.add(id);
+      deduped.push(id);
+      if (deduped.length >= 20) break;
+    }
+  }
+  writeJson(KEYS.inorganicHistory, deduped);
 }
