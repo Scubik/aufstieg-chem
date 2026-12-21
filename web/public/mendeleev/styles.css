@@ -984,7 +984,37 @@ input {
   border-color: var(--accent-border);
 }
 
-.simulation-range { display: none; }
+.anim-modes {
+  display: flex;
+  padding: 3px;
+  width: 100%;
+  border-radius: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.anim-modes button {
+  flex: 1;
+  padding: 7px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-radius: 9px;
+}
+.anim-modes button:hover { color: var(--accent); }
+.anim-modes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bg-surface);
+  box-shadow: 0 1px 4px #0002, inset 0 0 0 1px var(--accent-border);
+}
+.horizontal-scale { display: none; }
+.time-playing .vslider-track .vslider-thumb { transition: none; }
+.vslider-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--accent);
+  border-radius: 50%;
+}
 .simulating .legend-bar { order: 1; flex-basis: 100%; }
 .simulating .stage-top-bar { flex-wrap: wrap; }
 .simulating .sidebar-footer { display: none; }
@@ -1010,7 +1040,84 @@ input {
   .simulating .sidebar-inner { position: static; width: 100%; height: auto; }
   .simulating .sidebar-body { padding: 8px; }
   .simulating .range-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 6px 12px; padding: 0; }
-  .simulating .simulation-range { display: block; min-height: 22px; width: 100%; accent-color: var(--accent); grid-column: 1 / -1; }
+  .simulating .anim-event-badge {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .horizontal-scale {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 0 6px;
+    --rail: linear-gradient(90deg, #7163da, #3478ed 55%, #1bb3cc);
+  }
+  .temp-scale { --rail: linear-gradient(90deg, #3478ed, #22b7d1 20%, #35ba94 42%, #f6b338 70%, #ed5262); }
+  .simulation-range {
+    appearance: none;
+    display: block;
+    background: transparent;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    cursor: grab;
+  }
+  .simulation-range:active { cursor: grabbing; }
+  .scale-labels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .scale-labels span:nth-child(2) { text-align: center; }
+  .scale-labels span:last-child { text-align: right; }
+  .simulation-range::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 1px), #ffffff66 calc(5% - 1px) 5%), var(--rail);
+  }
+  .simulation-range::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    margin-top: -7px;
+    width: 22px;
+    height: 22px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: radial-gradient(circle, white 0 3px, var(--accent) 4px);
+    box-shadow: 0 0 0 1px var(--accent), 0 2px 6px #142b6355;
+    transition: box-shadow .15s ease;
+  }
+  .simulation-range:is(:hover, :active, :focus-visible)::-webkit-slider-thumb,
+  .time-playing .simulation-range::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px var(--accent), 0 0 0 6px var(--accent-soft), 0 2px 6px #142b6355;
+  }
+  .simulation-range::-moz-range-track {
+    height: 8px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 1px), #ffffff66 calc(5% - 1px) 5%), var(--rail);
+  }
+  .simulation-range::-moz-range-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: radial-gradient(circle, white 0 3px, var(--accent) 4px);
+    box-shadow: 0 0 0 1px var(--accent), 0 2px 6px #142b6355;
+    transition: box-shadow .15s ease;
+  }
+  .simulation-range:is(:hover, :active, :focus-visible)::-moz-range-thumb,
+  .time-playing .simulation-range::-moz-range-thumb {
+    box-shadow: 0 0 0 1px var(--accent), 0 0 0 6px var(--accent-soft), 0 2px 6px #142b6355;
+  }
+
 }
 @media screen and (max-width: 780px) {
   .simulation-tabs { width: 100%; }

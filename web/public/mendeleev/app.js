@@ -147,7 +147,9 @@
     mendeleevTab: "bio",    // bio | facts | achievements
     animPlaying: false,
     animType: null,        // null | 'temp' | 'year'
-    animSpeed: 1,          // 1 | 2
+    animMode: "events",
+    animSpeed: 1,
+    animFrame: null,
     animTimerId: null,
     animSpotlightZ: null,
     animLastText: ""
@@ -460,7 +462,7 @@
       dom.legendBar.hidden = false;
       const openedCount = ELEMENTS.filter((e) => e.discoveryYear <= state.discoveryYear).length;
       const unopenedCount = ELEMENTS.length - openedCount;
-      const yearLabel = state.discoveryYear <= -3000 ? "до н.э." : `${state.discoveryYear} г.`;
+      const yearLabel = formatYearShort(state.discoveryYear);
       dom.legendBar.innerHTML = `
         <span class="legend-pill active">
           <span class="legend-dot" style="background: var(--opened-border)"></span>
@@ -973,9 +975,7 @@
 
   // ==================== БОКОВАЯ ПАНЕЛЬ (МЕНЮ) ====================
   function openSidebarSection(section) {
-    if (state.animType && ((section === "temperature-states" && state.animType !== "temp") || (section === "open-date" && state.animType !== "year") || (section !== "temperature-states" && section !== "open-date"))) {
-      stopSliderAnimation({ clearText: true });
-    }
+    if (section !== state.activeSection) stopSliderAnimation({ clearText: true });
     state.sidebarOpen = true;
     state.activeSection = section;
     if (section === "temperature-states") {
@@ -1155,8 +1155,7 @@
       const counts = { solid: 0, liquid: 0, gas: 0, unknown: 0 };
       ELEMENTS.forEach((e) => { counts[getElementStateAtTemp(e, state.temperatureC)]++; });
       const isPlayingHere = state.animPlaying && state.animType === "temp";
-      const trackAnimCls = isPlayingHere ? (state.animSpeed === 2 ? " is-animating is-animating-fast" : " is-animating") : "";
-      const badgeText = state.animLastText || "Шаг вверх по переходам элементов";
+      const trackAnimCls = isPlayingHere ? (state.animSpeed > 1 ? " is-animating is-animating-fast" : " is-animating") : "";
       dom.sidebarBody.innerHTML = `
         <div class="range-panel">
           <div class="stepper-row">
@@ -1170,18 +1169,11 @@
             <button type="button" class="quick-preset-btn ${state.temperatureC === 1000 ? "active" : ""}" data-temp-preset="1000">1000°</button>
           </div>
 
-          <div class="anim-controls-row">
-            <button type="button" class="anim-play-btn ${isPlayingHere ? "is-playing" : ""}" id="animPlayBtn" data-anim-toggle="temp" title="Автоматически двигать тумблер вверх по 1 элементу">
-              <span class="anim-play-icon">${isPlayingHere ? "❚❚" : "▶"}</span>
-              <span>${isPlayingHere ? "Пауза" : "Анимация"}</span>
-            </button>
-            <button type="button" class="anim-icon-btn" data-anim-step="temp" title="Следующий переход вверх (+1 элемент)">+1</button>
-            <button type="button" class="anim-speed-btn ${state.animSpeed === 2 ? "is-fast" : ""}" id="animSpeedBtn" data-anim-speed="1" title="Скорость анимации">${state.animSpeed}×</button>
-            <button type="button" class="anim-icon-btn" data-anim-restart="temp" title="Запустить снизу (−273 °C)">↺</button>
+          ${animationControls("temp")}
+          <div class="horizontal-scale temp-scale">
+            <input class="simulation-range" type="range" id="tempRange" min="-273" max="6000" value="${state.temperatureC}" aria-label="Температура, °C" />
+            <div class="scale-labels" aria-hidden="true"><span>−273 °C</span><span>2864 °C</span><span>6000 °C</span></div>
           </div>
-          <div class="anim-event-badge ${state.animLastText ? "is-active" : ""}" id="animEventBadge" aria-live="polite" title="${escapeHtml(badgeText)}">${escapeHtml(badgeText)}</div>
-
-          <input class="simulation-range" type="range" id="tempRange" min="-273" max="6000" value="${state.temperatureC}" aria-label="Температура, °C" />
           <div class="vslider-wrapper">
             <div class="vslider-track temp-gradient${trackAnimCls}" id="tempSliderTrack" data-slider="temp">
               <div class="vslider-thumb" id="tempSliderThumb" style="top:${pct.toFixed(2)}%"></div>
@@ -1205,8 +1197,7 @@
       const pct = yearToPct(state.discoveryYear);
       const opened = ELEMENTS.filter((e) => e.discoveryYear <= state.discoveryYear).length;
       const isPlayingHere = state.animPlaying && state.animType === "year";
-      const trackAnimCls = isPlayingHere ? (state.animSpeed === 2 ? " is-animating is-animating-fast" : " is-animating") : "";
-      const badgeText = state.animLastText || "Шаг вверх по годам открытия";
+      const trackAnimCls = isPlayingHere ? (state.animSpeed > 1 ? " is-animating is-animating-fast" : " is-animating") : "";
       dom.sidebarBody.innerHTML = `
         <div class="range-panel">
           <div class="stepper-row">
@@ -1215,18 +1206,11 @@
             <button type="button" class="stepper-btn" data-year-dir="1" aria-label="Увеличить год">+</button>
           </div>
 
-          <div class="anim-controls-row">
-            <button type="button" class="anim-play-btn ${isPlayingHere ? "is-playing" : ""}" id="animPlayBtn" data-anim-toggle="year" title="Автоматически двигать тумблер вверх по хронологии открытий">
-              <span class="anim-play-icon">${isPlayingHere ? "❚❚" : "▶"}</span>
-              <span>${isPlayingHere ? "Пауза" : "Анимация"}</span>
-            </button>
-            <button type="button" class="anim-icon-btn" data-anim-step="year" title="Открыть следующий элемент вверх (+1 шаг)">+1</button>
-            <button type="button" class="anim-speed-btn ${state.animSpeed === 2 ? "is-fast" : ""}" id="animSpeedBtn" data-anim-speed="1" title="Скорость анимации">${state.animSpeed}×</button>
-            <button type="button" class="anim-icon-btn" data-anim-restart="year" title="Запустить с древности (снизу)">↺</button>
+          ${animationControls("year")}
+          <div class="horizontal-scale year-scale">
+            <input class="simulation-range" type="range" id="yearRange" min="0" max="100" step="0.01" value="${100 - pct}" aria-label="Год открытия" aria-valuetext="${state.discoveryYear}" />
+            <div class="scale-labels" aria-hidden="true"><span>6000 до н. э.</span><span>1850</span><span>2026</span></div>
           </div>
-          <div class="anim-event-badge ${state.animLastText ? "is-active" : ""}" id="animEventBadge" aria-live="polite" title="${escapeHtml(badgeText)}">${escapeHtml(badgeText)}</div>
-
-          <input class="simulation-range" type="range" id="yearRange" min="0" max="100" step="0.01" value="${100 - pct}" aria-label="Год открытия" aria-valuetext="${state.discoveryYear}" />
           <div class="vslider-wrapper">
             <div class="vslider-track year-gradient${trackAnimCls}" id="yearSliderTrack" data-slider="year">
               <div class="vslider-thumb" id="yearSliderThumb" style="top:${pct.toFixed(2)}%"></div>
@@ -1842,7 +1826,35 @@
   }
 
   function formatYearShort(y) {
-    return y <= -3000 ? "до н.э." : `${y} г.`;
+    return y < 0 ? `${-y} г. до н. э.` : `${y} г.`;
+  }
+
+  const SCALE_DURATION_MS = 60000;
+
+  function animationHint(type) {
+    if (state.animMode === "time") return "Вся шкала за " + (SCALE_DURATION_MS / 1000 / state.animSpeed) + " с";
+    return type === "year" ? "По датам открытия" : "По изменениям состояния";
+  }
+
+  function animationControls(type) {
+    const playing = state.animPlaying && state.animType === type;
+    const timed = state.animMode === "time";
+    const text = escapeHtml(state.animLastText || animationHint(type));
+    return `
+          <div class="anim-modes" role="group" aria-label="Режим анимации">
+            <button type="button" data-anim-mode="events" aria-pressed="${!timed}">По элементам</button>
+            <button type="button" data-anim-mode="time" aria-pressed="${timed}">По времени</button>
+          </div>
+          <div class="anim-controls-row">
+            <button type="button" class="anim-play-btn ${playing ? "is-playing" : ""}" id="animPlayBtn" data-anim-toggle="${type}">
+              <span class="anim-play-icon">${playing ? "❚❚" : "▶"}</span>
+              <span>${playing ? "Пауза" : "Анимация"}</span>
+            </button>
+            <button type="button" class="anim-icon-btn" data-anim-step="${type}" title="Следующее событие" ${timed ? "hidden" : ""}>+1</button>
+            <button type="button" class="anim-speed-btn ${state.animSpeed > 1 ? "is-fast" : ""}" id="animSpeedBtn" data-anim-speed title="Скорость анимации · 1×, 2×, 4×">${state.animSpeed}×</button>
+            <button type="button" class="anim-icon-btn" data-anim-restart="${type}" title="Запустить с начала шкалы" aria-label="Запустить с начала шкалы">↺</button>
+          </div>
+          <div class="anim-event-badge ${state.animLastText ? "is-active" : ""}" id="animEventBadge" aria-live="polite" title="${text}">${text}</div>`;
   }
 
   function syncAnimControlsUI() {
@@ -1864,32 +1876,34 @@
 
     if (speedBtn) {
       speedBtn.textContent = `${state.animSpeed}×`;
-      speedBtn.classList.toggle("is-fast", state.animSpeed === 2);
+      speedBtn.classList.toggle("is-fast", state.animSpeed > 1);
     }
 
     if (badge) {
-      const defaultHint = state.activeSection === "open-date"
-        ? "Шаг вверх по годам открытия"
-        : "Шаг вверх по переходам элементов";
-      const txt = state.animLastText || defaultHint;
+      const txt = state.animLastText || animationHint(playBtn.dataset.animToggle);
       badge.textContent = txt;
       badge.title = txt;
       badge.classList.toggle("is-active", Boolean(state.animLastText));
     }
 
+    dom.sidebarBody.classList.toggle("time-playing", state.animPlaying && state.animMode === "time");
     if (tempTrack) {
       const on = state.animPlaying && state.animType === "temp";
       tempTrack.classList.toggle("is-animating", on);
-      tempTrack.classList.toggle("is-animating-fast", on && state.animSpeed === 2);
+      tempTrack.classList.toggle("is-animating-fast", on && state.animSpeed > 1);
     }
     if (yearTrack) {
       const on = state.animPlaying && state.animType === "year";
       yearTrack.classList.toggle("is-animating", on);
-      yearTrack.classList.toggle("is-animating-fast", on && state.animSpeed === 2);
+      yearTrack.classList.toggle("is-animating-fast", on && state.animSpeed > 1);
     }
   }
 
-  function stopSliderAnimation(opts = {}) {
+  function cancelPlayback() {
+    if (state.animFrame !== null) {
+      cancelAnimationFrame(state.animFrame);
+      state.animFrame = null;
+    }
     if (state.animTimerId) {
       clearTimeout(state.animTimerId);
       state.animTimerId = null;
@@ -1898,6 +1912,10 @@
       clearTimeout(stepGlideTimer);
       stepGlideTimer = null;
     }
+  }
+
+  function stopSliderAnimation(opts = {}) {
+    cancelPlayback();
     const hadAnimState = state.animPlaying || state.animType !== null || state.animSpotlightZ !== null || (opts.clearText && state.animLastText);
     state.animPlaying = false;
     state.animType = null;
@@ -1961,16 +1979,46 @@
     return false;
   }
 
-  function startSliderAnimation(type, opts = {}) {
-    if (state.animTimerId) {
-      clearTimeout(state.animTimerId);
-      state.animTimerId = null;
+  // Move at constant speed along the existing scale, including its non-linear year intervals.
+  function playByTime(type) {
+    const year = type === "year";
+    const range = document.getElementById(type + "Range");
+    const thumb = document.getElementById(type + "SliderThumb");
+    let pct = year ? 100 - range.valueAsNumber : tempToPct(state.temperatureC);
+    let previous = performance.now();
+    let lastUpdate = 0;
+    function frame(now) {
+      pct = Math.max(0, pct - Math.max(0, now - previous) * state.animSpeed * 100 / SCALE_DURATION_MS);
+      previous = now;
+      const temperature = 6000 - pct / 100 * (6000 + 273);
+      // Keep motion smooth without recalculating all 118 cells on every frame.
+      if (now - lastUpdate >= 50 || pct === 0) {
+        const value = year ? pctToYear(pct) : Math.round(temperature);
+        if (value !== (year ? state.discoveryYear : state.temperatureC)) {
+          (year ? setDiscoveryYear : setTemperature)(value, { fromAnim: true, timed: true });
+        }
+        lastUpdate = now;
+      }
+      thumb.style.top = pct + "%";
+      range.value = year ? 100 - pct : temperature;
+      if (pct === 0) {
+        state.animLastText = "Шкала пройдена";
+        stopSliderAnimation();
+      } else {
+        state.animFrame = requestAnimationFrame(frame);
+      }
     }
+    state.animFrame = requestAnimationFrame(frame);
+  }
+
+  function startSliderAnimation(type, opts = {}) {
+    cancelPlayback();
     state.animPlaying = true;
     state.animType = type;
 
-    const lastYear = DISCOVERY_EVENTS.length ? DISCOVERY_EVENTS[DISCOVERY_EVENTS.length - 1].year : 2010;
-    const lastTemp = TEMP_EVENTS.length ? TEMP_EVENTS[TEMP_EVENTS.length - 1].temp : 5930;
+    const timed = state.animMode === "time";
+    const lastYear = timed ? 2026 : DISCOVERY_EVENTS.length ? DISCOVERY_EVENTS[DISCOVERY_EVENTS.length - 1].year : 2010;
+    const lastTemp = timed ? 6000 : TEMP_EVENTS.length ? TEMP_EVENTS[TEMP_EVENTS.length - 1].temp : 5930;
 
     if (type === "year" && (opts.fromStart || state.discoveryYear >= lastYear)) {
       state.animSpotlightZ = null;
@@ -1982,13 +2030,18 @@
       setTemperature(-273, { fromAnim: true });
     }
 
+    if (timed) {
+      state.animLastText = "";
+      state.animSpotlightZ = null;
+      syncAnimControlsUI();
+      playByTime(type);
+      return;
+    }
     syncAnimControlsUI();
 
     const scheduleTick = () => {
       if (!state.animPlaying || state.animType !== type) return;
-      const delay = type === "year"
-        ? (state.animSpeed === 2 ? 230 : 520)
-        : (state.animSpeed === 2 ? 180 : 420);
+      const delay = (type === "year" ? 520 : 420) / state.animSpeed;
       state.animTimerId = setTimeout(() => {
         if (!state.animPlaying || state.animType !== type) return;
         const moved = stepSliderOnce(type);
@@ -2042,7 +2095,7 @@
       btn.classList.toggle("active", Number(btn.dataset.tempPreset) === clamped);
     });
     updateCellsVisualState(opts.changedZSet);
-    if (opts.fromAnim) syncAnimControlsUI();
+    if (opts.fromAnim && !opts.timed) syncAnimControlsUI();
   }
 
   function setDiscoveryYear(val, opts = {}) {
@@ -2071,7 +2124,7 @@
       btn.classList.toggle("active", Number(btn.dataset.yearPreset) === clamped);
     });
     updateCellsVisualState(opts.changedZSet);
-    if (opts.fromAnim) syncAnimControlsUI();
+    if (opts.fromAnim && !opts.timed) syncAnimControlsUI();
   }
 
   // ==================== ПРИВЯЗКА СОБЫТИЙ ====================
@@ -2145,6 +2198,21 @@
         setDiscoveryYear(Number(yearPresetBtn.dataset.yearPreset));
         return;
       }
+      const modeButton = e.target.closest("[data-anim-mode]");
+      if (modeButton) {
+        const mode = modeButton.dataset.animMode;
+        if (state.animMode === mode) return;
+        const running = state.animType;
+        stopSliderAnimation({ clearText: true });
+        state.animMode = mode;
+        dom.sidebarBody.querySelectorAll("[data-anim-mode]").forEach(btn => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.animMode === mode));
+        });
+        dom.sidebarBody.querySelector("[data-anim-step]").hidden = mode === "time";
+        syncAnimControlsUI();
+        if (running) startSliderAnimation(running);
+        return;
+      }
       const animToggleBtn = e.target.closest("[data-anim-toggle]");
       if (animToggleBtn) {
         const type = animToggleBtn.dataset.animToggle;
@@ -2171,7 +2239,7 @@
       }
       const animSpeedBtn = e.target.closest("[data-anim-speed]");
       if (animSpeedBtn) {
-        state.animSpeed = state.animSpeed === 1 ? 2 : 1;
+        state.animSpeed = state.animSpeed === 4 ? 1 : state.animSpeed * 2;
         syncAnimControlsUI();
         return;
       }
