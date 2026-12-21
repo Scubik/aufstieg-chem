@@ -1,3 +1,5 @@
+import { track } from '../data/traffic';
+import { TrafficConsent, useTraffic } from '../screens/Traffic';
 import { HeaderMembership } from '../Membership';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -176,6 +178,8 @@ export const ModernApp: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const reporting = useTraffic(authUser, authReady);
   const [authBusy, setAuthBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     isFirebaseConfigured ? 'idle' : 'offline',
@@ -220,6 +224,7 @@ export const ModernApp: React.FC = () => {
   useEffect(() => {
     return subscribeAuth((user) => {
       setAuthUser(user);
+      setAuthReady(true);
       if (!user) {
         setSyncStatus(isFirebaseConfigured ? 'idle' : 'offline');
         setSyncError(null);
@@ -572,6 +577,7 @@ export const ModernApp: React.FC = () => {
 
   const toggleCompleted = useCallback(
     (path: string) => {
+      if (!completed.has(path)) track('solved');
       setCompletedList((prev) => {
         const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
         saveCompleted(next);
@@ -579,7 +585,7 @@ export const ModernApp: React.FC = () => {
         return next;
       });
     },
-    [syncPatchToCloud],
+    [syncPatchToCloud, completed],
   );
 
   const toggleInorganicFavorite = useCallback(
@@ -596,6 +602,7 @@ export const ModernApp: React.FC = () => {
 
   const toggleInorganicCompleted = useCallback(
     (id: string) => {
+      if (!inorganicCompleted.has(id)) track('solved');
       setInorgCompList((prev) => {
         const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
         saveInorganicCompleted(next);
@@ -603,7 +610,7 @@ export const ModernApp: React.FC = () => {
         return next;
       });
     },
-    [syncPatchToCloud],
+    [syncPatchToCloud, inorganicCompleted],
   );
 
   const toggleInorganicRevealCompound = useCallback(
@@ -693,6 +700,7 @@ export const ModernApp: React.FC = () => {
       if (cached) {
         setSeqStack([cached]);
         setSeqLoading(false);
+        track('organic', item.displayTitle);
         recordHistory(item.path, 0, cached.steps.length);
         if (authUser) {
           incrementUserStat(authUser.uid, 'organicOpenedCount');
@@ -708,6 +716,7 @@ export const ModernApp: React.FC = () => {
           setSeqError('Схема синтеза не найдена в данных.');
         } else {
           setSeqStack([seq]);
+          track('organic', item.displayTitle);
           recordHistory(item.path, 0, seq.steps.length);
           if (authUser) {
             incrementUserStat(authUser.uid, 'organicOpenedCount');
@@ -741,6 +750,7 @@ export const ModernApp: React.FC = () => {
       const cached = inorganicRepository.getCachedChain(chainId);
       if (cached) {
         setActiveChain(cached);
+        track('inorganic', cached.title);
         setChainLoading(false);
         recordInorganicHistory(chainId);
         if (authUser) {
@@ -754,6 +764,7 @@ export const ModernApp: React.FC = () => {
       try {
         const detail = await inorganicRepository.loadChain(chainId);
         setActiveChain(detail);
+        track('inorganic', detail.title);
         recordInorganicHistory(chainId);
         if (authUser) {
           incrementUserStat(authUser.uid, 'inorganicOpenedCount');
@@ -857,6 +868,7 @@ export const ModernApp: React.FC = () => {
     setIsExportingPdf(true);
     try {
       await exportSynthesisPdf(activeItem, seq, revealed);
+      track('pdf');
       if (authUser) {
         incrementUserStat(authUser.uid, 'pdfExportsCount');
       }
@@ -1013,6 +1025,7 @@ export const ModernApp: React.FC = () => {
 
   return (
     <div className="v2-root">
+      {reporting && <TrafficConsent />}
       {/* Desktop Left Navigation Sidebar */}
       <aside className={`v2-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="v2-brand-row">

@@ -1,3 +1,4 @@
+import { TrafficReport } from './Traffic';
 import { MembershipEditor } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
@@ -24,6 +25,8 @@ function formatDateTime(ms: number): string {
 }
 
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
+  const [refresh, setRefresh] = useState(0);
+  const [audience, setAudience] = useState<'member' | 'guest'>('member');
   const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +49,8 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
   }, [onShowMessage]);
 
   useEffect(() => {
-    loadStats();
-  }, [loadStats]);
+    if (audience === 'member') void loadStats();
+  }, [loadStats, audience]);
 
   const summary = useMemo(() => {
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -108,7 +111,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             type="button"
             className="btn-cta-secondary"
             style={{ width: 'auto', height: 38, padding: '0 14px' }}
-            onClick={loadStats}
+            onClick={() => { setRefresh(n => n + 1); if (audience === 'member') void loadStats(); }}
             disabled={loading}
           >
             <RefreshCw size={15} />
@@ -116,6 +119,13 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           </button>
         </div>
 
+        <div className="traffic-toggle traffic-audience">
+          <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
+          <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
+        </div>
+        <TrafficReport key={audience + refresh} accounts={rows} audience={audience} />
+        {audience === 'member' && <>
+        <h2 className="traffic-all">Все аккаунты · за всё время</h2>
         <div className="admin-kpi-grid">
           <div className="admin-kpi-card">
             <div className="admin-kpi-val">{summary.totalUsers}</div>
@@ -255,6 +265,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             </table>
           </div>
         )}
+        </>}
       </div>
     </div>
   );

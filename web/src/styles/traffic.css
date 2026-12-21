@@ -1,0 +1,67 @@
+.traffic-consent, .traffic-panel, .traffic-metrics > div, .traffic-preference {
+  border-radius: 16px;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  border: 1px solid var(--v2-border);
+  padding: 16px;
+}
+.traffic-consent {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: 20px;
+  z-index: 10000;
+  max-height: 75dvh;
+  overflow: auto;
+  width: min(415px, calc(100vw - 40px));
+  box-sizing: border-box;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 8px 36px #10192a26;
+}
+.traffic-consent div, .traffic-toggle {
+  display: flex;
+  gap: 5px;
+}
+.traffic-consent button, .traffic-toggle button, .traffic-preference, .traffic input {
+  background: var(--v2-surface-2);
+  color: var(--v2-ink-2);
+  border: 1px solid var(--v2-border);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+.traffic-preference { margin-bottom: 16px; }
+.traffic-consent button { flex: 1; }
+.traffic-consent button:hover, .traffic-toggle button:hover, .traffic-preference:hover { background: var(--v2-accent-soft); }
+.traffic-toggle button[aria-pressed=true] { background: var(--v2-btn-primary-bg); color: white; }
+.traffic-audience { margin: 12px 0 20px; }
+.traffic { display: grid; gap: 14px; color: var(--v2-ink); min-width: 0; grid-template-columns: minmax(0,1fr); }
+.traffic h2, .traffic-all { font-size: 19px; margin: 0; }
+.traffic h3 { margin: 0; font-size: 15px; }
+.traffic-all { margin: 28px 0 14px; }
+.traffic p, .traffic-consent p { font-size: 13px; line-height: 1.55; margin: 8px 0; color: var(--v2-ink-muted); }
+.traffic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.traffic-metrics, .traffic-top { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.traffic-metrics span { display: block; font-size: 12px; color: var(--v2-ink-muted); }
+.traffic-metrics b { display: block; font-variant-numeric: tabular-nums; margin-top: 6px; font-size: clamp(17px, 2vw, 24px); }
+.traffic .traffic-conversion { background: var(--v2-accent-soft); padding: 12px; border-radius: 12px; color: var(--v2-accent-text); margin: 0; }
+.traffic-top { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.traffic-panel .traffic-row { padding-top: 11px; font-size: 13px; flex-wrap: nowrap; overflow-wrap: anywhere; }
+.traffic-chart { display: flex; align-items: end; gap: 3px; margin: 15px 0 0; font-size: 11px; color: var(--v2-ink-muted); overflow-x: auto; padding: 0 12px 4px; }
+.traffic-chart > div { flex: 1; min-width: 15px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.traffic-chart i { width: 85%; max-width: 56px; border-radius: 6px 6px 0 0; background: var(--v2-accent); }
+.traffic-chart span { height: 15px; white-space: nowrap; }
+.traffic-scroll { max-height: 380px; overflow: auto; }
+.traffic-scroll table { width: 100%; text-align: left; font-size: 13px; border-collapse: collapse; }
+.traffic-scroll td, .traffic-scroll th { padding: 11px; border-bottom: 1px solid var(--v2-border); white-space: nowrap; }
+.traffic-scroll th { position: sticky; top: 0; background: var(--v2-surface-2); }
+@media (max-width: 820px) {
+  .traffic-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .traffic-top { grid-template-columns: minmax(0,1fr); }
+  .traffic-toggle button { padding: 9px; font-size: 12px; }
+  .traffic-metrics > div { padding: 12px; }
+  .traffic-consent { bottom: max(80px, calc(65px + env(safe-area-inset-bottom))); }
+}

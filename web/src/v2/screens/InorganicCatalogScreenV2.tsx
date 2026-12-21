@@ -1,3 +1,4 @@
+import { track } from '../../data/traffic';
 import { StatusBadge } from '../../Membership';
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
@@ -135,6 +136,10 @@ function InteractiveTable({
   useEffect(() => {
     function receive(event: MessageEvent) {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;
+      if (event.data?.type === 'aufstieg:element' && Number.isInteger(event.data.z) &&
+          event.data.z >= 1 && event.data.z <= 118 && typeof event.data.name === 'string') {
+        track('element', event.data.name);
+      }
       if (event.data?.type === 'aufstieg:chain') {
         const id = CHAIN_BY_Z.get(event.data.z);
         if (id && items.some((item) => item.id === id)) {

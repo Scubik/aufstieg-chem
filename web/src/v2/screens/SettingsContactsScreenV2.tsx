@@ -1,3 +1,4 @@
+import { TrafficConsent } from '../../screens/Traffic';
 import React from 'react';
 import {
   Cloud,
@@ -79,6 +80,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
           </div>
         </div>
 
+        <TrafficConsent settings />
         <div className="v2-settings-grid">
           {/* Left Column: Appearance & Cloud Sync */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

@@ -1444,6 +1444,9 @@
   }
 
   function openElementModal(z) {
+    if (parent !== window && BY_Z.has(z)) {
+      parent.postMessage({ type: "aufstieg:element", z, name: BY_Z.get(z).ruName }, location.origin);
+    }
     state.modalZ = z;
     state.modalConfigExpanded = false;
     renderElementModal();

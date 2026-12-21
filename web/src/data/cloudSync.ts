@@ -1,3 +1,4 @@
+import { choice } from './traffic';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -38,6 +39,7 @@ export interface UserSyncData {
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
 
 export type StatCounterField =
+  | 'sessionsCount'
   | 'organicOpenedCount'
   | 'inorganicOpenedCount'
   | 'inorganicRevealsCount'
@@ -248,7 +250,7 @@ export async function pushUserSyncData(uid: string, data: UserSyncData): Promise
 }
 
 export async function incrementUserStat(uid: string, field: StatCounterField): Promise<void> {
-  if (!db || !uid) return;
+  if (!db || !uid || choice() !== 'yes') return;
   try {
     const ref = doc(db, 'users', uid);
     await setDoc(
@@ -288,17 +290,6 @@ export function subscribeUserSync(
         if (isFirstSnapshot) {
           isFirstSnapshot = false;
           const local = getLocalData();
-          const sessionKey = `aufstieg_session_${uid}`;
-          let shouldCountSession = false;
-          try {
-            if (!sessionStorage.getItem(sessionKey)) {
-              sessionStorage.setItem(sessionKey, '1');
-              shouldCountSession = true;
-            }
-          } catch {
-            shouldCountSession = true;
-          }
-
           const profileFields: Record<string, unknown> = {
             email: (user.email ?? '').slice(0, 256),
             displayName: (user.displayName ?? '').slice(0, 128),
@@ -306,9 +297,6 @@ export function subscribeUserSync(
             lastSeenAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
-          if (shouldCountSession) {
-            profileFields.sessionsCount = increment(1);
-          }
 
           if (!snap.exists()) {
             await setDoc(
