@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Membership';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -128,6 +129,7 @@ export const SynthesisScreen: React.FC<SynthesisScreenProps> = ({
           </div>
 
           <div className="synthesis-top-actions">
+            <StatusBadge />
             <button
               type="button"
               className="syn-icon-btn"

@@ -1,3 +1,4 @@
+import { StatusBadge } from './Membership';
 import { SupportScreen } from './screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -890,6 +891,7 @@ export const ClassicApp: React.FC<ClassicAppProps> = ({ onSwitchToModern }) => {
               )}
             </button>
 
+            <StatusBadge />
             {isFirebaseConfigured &&
               (authUser ? (
                 <button
@@ -1044,7 +1046,7 @@ export const ClassicApp: React.FC<ClassicAppProps> = ({ onSwitchToModern }) => {
           />
         )}
 
-        {section === 'support' && <SupportScreen />}
+        {section === 'support' && <SupportScreen user={authUser} signIn={handleSignInGoogle} busy={authBusy} />}
         {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
       </div>
 

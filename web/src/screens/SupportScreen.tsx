@@ -1,3 +1,6 @@
+import type { User } from 'firebase/auth';
+import { isFirebaseConfigured } from '../firebase';
+import { StatusBadge, useMembership } from '../Membership';
 import { useState } from 'react';
 import { CheckCircle2, Heart, Send } from 'lucide-react';
 import '../styles/support.css';
@@ -9,7 +12,13 @@ const plans = [
 ];
 const rubles = (value: number) => value.toLocaleString('ru-RU') + ' ₽';
 
-export function SupportScreen() {
+export function SupportScreen({ user, signIn, busy }: {
+  user: User | null;
+  signIn: () => void;
+  busy: boolean;
+}) {
+  const membership = useMembership();
+  const status = membership?.uid === user?.uid ? membership : null;
   const [period, setPeriod] = useState(0);
   const [selected, setSelected] = useState(0);
   const [amount, setAmount] = useState('250');
@@ -19,7 +28,7 @@ export function SupportScreen() {
   const summary = once
     ? valid ? 'Разовый перевод · ' + rubles(Number(amount)) : 'Введите сумму от 10 ₽ в целых рублях'
     : plans[selected].name + ' · ' + rubles(price(plans[selected])) + (period ? ' за 6 месяцев' : ' за месяц');
-  const message = 'Здравствуйте! Хочу поддержать Aufstieg. ' + summary + '. Пришлите, пожалуйста, реквизиты СБП.';
+  const message = 'Здравствуйте! Хочу поддержать Aufstieg. ' + summary + '. ID аккаунта: ' + user?.uid + '. Пришлите, пожалуйста, реквизиты СБП.';
 
   return (
     <section className="support-page" aria-labelledby="support-title">
@@ -27,6 +36,26 @@ export function SupportScreen() {
         <h1 id="support-title"><Heart aria-hidden="true" /> Поддержать проект</h1>
         <p>Спасибо, что помогаете развивать Aufstieg. Каталоги синтезов, цепочки и учебные материалы остаются бесплатными.</p>
       </header>
+      <div className="support-box support-account">
+        <div>
+          <h2>{user ? 'Ваш аккаунт' : 'Войдите для получения статуса'}</h2>
+          {user ? <>
+            <p>{user.email || user.displayName} · ID <code>{user.uid}</code></p>
+            <p aria-live="polite">
+              {status?.error ? 'Не удалось проверить статус. Попробуйте позже.'
+                : !status || status.loading ? 'Проверяем статус…'
+                : status.until ? 'Статус действует до ' + status.until
+                : status.label ? 'Спасибо за разовую поддержку!'
+                : 'Сейчас у вас бесплатный аккаунт.'}
+            </p>
+          </> : <p>{isFirebaseConfigured
+            ? 'При первом входе через Google аккаунт создаётся автоматически.'
+            : 'Вход через Google временно недоступен.'}</p>}
+        </div>
+        {user ? <StatusBadge /> : isFirebaseConfigured && (
+          <button type="button" disabled={busy} onClick={signIn}>{busy ? 'Вход…' : 'Войти через Google'}</button>
+        )}
+      </div>
       <div className="support-options" role="group" aria-label="Срок поддержки">
         {periods.map((label, index) => (
           <button type="button" key={label} aria-pressed={period === index} onClick={() => setPeriod(index)}>{label}</button>
@@ -67,18 +96,20 @@ export function SupportScreen() {
       <div className="support-box support-transfer">
         <div>
           <h2 aria-live="polite">{summary}</h2>
-          <p>Запросите реквизиты у автора в Telegram. Перевод по СБП вы делаете в приложении своего банка. Автосписаний нет.</p>
+          <p>{user
+            ? 'В черновик Telegram добавятся ваш ID и сумма. Запросите реквизиты, переведите сумму по СБП и сообщите об оплате в том же чате.'
+            : 'Сначала войдите через Google, чтобы связать перевод с аккаунтом.'}</p>
         </div>
-        <a aria-disabled={!valid} href={valid ? 'https://t.me/Eadweardik?text=' + encodeURIComponent(message) : undefined}
-          target="_blank" rel="noopener noreferrer"><Send size={17} /> Запросить реквизиты</a>
+        {user && <a aria-disabled={!valid} href={valid ? 'https://t.me/Eadweardik?text=' + encodeURIComponent(message) : undefined}
+          target="_blank" rel="noopener noreferrer"><Send size={17} /> Запросить реквизиты</a>}
       </div>
       <div className="support-box">
         <h2>Частые вопросы</h2>
         <details><summary>Чем отличаются Pro и Pro+?</summary>
-          <p>Суммой поддержки. Оба варианта помогают развивать проект. Выбор на этой странице не меняет статус аккаунта.</p>
+          <p>Суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц или полгода с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
         </details>
         <details><summary>Как подтвердить перевод?</summary>
-          <p>Напишите автору в том же чате Telegram. Если хотите, чтобы ваше имя появилось на стене благодарности, укажите, как вас подписать.</p>
+          <p>Укажите ID аккаунта и сумму в чате с автором. Когда автор проверит перевод и подтвердит его в админке, значок появится справа вверху. Разовая поддержка даёт бессрочное сердечко. Пока действует Pro или Pro+, отображается тариф.</p>
         </details>
         <details><summary>Где следить за обновлениями?</summary>
           <p>Новости проекта выходят в канале <a href="https://t.me/Aufchem" target="_blank" rel="noopener noreferrer">@Aufchem</a>.</p>

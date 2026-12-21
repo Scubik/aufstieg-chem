@@ -1,0 +1,69 @@
+.membership-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #ffe4ed;
+  color: #9d174d;
+  font: 700 12px/1.2 Inter, sans-serif;
+  white-space: nowrap;
+}
+.membership-badge[data-tier="Pro"] { background: #dbeafe; color: #1e40af; }
+.membership-badge[data-tier="Pro+"] { background: #fef3c7; color: #854d0e; }
+.membership-editor { display: grid; gap: 7px; padding: 6px; min-width: 205px; white-space: normal; }
+.membership-editor code, .support-account code { overflow-wrap: anywhere; font-size: 12px; }
+.membership-editor select, .membership-editor button, .membership-manage, .support-page .support-account button {
+  padding: 8px 12px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.membership-editor select { background: var(--surface); color: var(--on-surface); }
+.support-page .support-box.support-account {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.support-page .support-account button, .membership-editor button:first-of-type {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+@media (max-width: 800px) {
+  .membership-badge { padding: 4px 6px; font-size: 11px; }
+  .membership-badge[data-tier="Поддержал"] span, .membership-badge:not([data-tier="Поддержал"]) svg { display: none; }
+  .v2-topbar-right:has(.membership-badge) { gap: 4px; }
+  .v2-topbar:has(.membership-badge) .v2-topbar-search-wrap { min-width: 0; }
+  .synthesis-top-actions:has(.membership-badge), .chain-topbar-inner:has(.membership-badge) { flex-wrap: wrap; }
+}
+.v2-studio-bar .membership-badge,
+.chain-topbar-inner .membership-badge,
+.synthesis-top-actions .membership-badge {
+  order: 10;
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .v2-studio-bar-inner:has(.membership-badge),
+  .chain-topbar-inner:has(.membership-badge) {
+    position: relative;
+    flex-wrap: wrap;
+  }
+  .v2-studio-bar-inner:has(.membership-badge) .v2-studio-title-wrap,
+  .chain-topbar-inner:has(.membership-badge) > :first-child {
+    flex: 1 0 100%;
+    padding-right: 50px;
+    box-sizing: border-box;
+  }
+  .v2-studio-bar .membership-badge, .chain-topbar-inner .membership-badge {
+    position: absolute;
+    top: 7px;
+    right: 0;
+  }
+}

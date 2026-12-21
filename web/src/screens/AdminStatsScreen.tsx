@@ -1,3 +1,4 @@
+import { MembershipEditor } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
 import type { AdminUserStatsRow } from '../types/models';
@@ -26,6 +27,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
   const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string>();
   const [query, setQuery] = useState('');
 
   const loadStats = useCallback(async () => {
@@ -187,6 +189,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
               <thead>
                 <tr>
                   <th>Пользователь</th>
+                  <th>Поддержка</th>
                   <th>Последний визит</th>
                   <th>Сессии</th>
                   <th>Органика (откр / изуч / избр)</th>
@@ -227,6 +230,11 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                             </div>
                           </div>
                         </div>
+                      </td>
+                      <td>
+                        {editing === u.uid
+                          ? <MembershipEditor uid={u.uid} close={() => setEditing(undefined)} />
+                          : <button type="button" className="membership-manage" onClick={() => setEditing(u.uid)}>Статус</button>}
                       </td>
                       <td className="mono" style={{ fontSize: 12 }}>
                         {formatDateTime(u.lastSeenAtMs)}

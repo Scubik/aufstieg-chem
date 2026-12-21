@@ -1,3 +1,4 @@
+import { StatusBadge } from '../../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -126,6 +127,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <StatusBadge />
               <div className="v2-segmented">
                 <button
                   type="button"

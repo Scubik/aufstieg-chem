@@ -30,6 +30,10 @@ rules_version = '2';
 //   - inorganicRevealsCount: int (0..10000000)
 //   - pdfExportsCount: int (0..10000000)
 //
+// Collection: memberships, keyed by immutable Firebase Auth UID
+// plan: Pro or Pro+ with timestamp expires, or null with expires null
+// supporter: persistent one-time donation flag; updatedAt: server timestamp
+//
 // Collection: resources
 // Document ID: {resourceId}
 // Fields:
@@ -199,7 +203,8 @@ service cloud.firestore {
     // ===============================================================
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidUserSyncDoc(request.resource.data);
       allow update: if isOwner(userId) &&
                        isValidUserSyncDoc(request.resource.data) &&
@@ -207,6 +212,21 @@ service cloud.firestore {
                          (('createdAt' in request.resource.data) &&
                           request.resource.data.createdAt == resource.data.createdAt));
       allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Only the verified administrator confirms payments. A user can read
+    // their own status, but cannot create or change it through profile sync.
+    match /memberships/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow create, update: if isAdmin() &&
+        exists(/databases/$(database)/documents/users/$(uid)) &&
+        request.resource.data.keys().hasOnly(['plan', 'expires', 'supporter', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.supporter is bool &&
+        ((request.resource.data.plan == null && request.resource.data.expires == null &&
+          request.resource.data.supporter == true) ||
+         (request.resource.data.plan in ['Pro', 'Pro+'] && request.resource.data.expires is timestamp));
+      allow delete: if isAdmin();
     }
 
     match /resources/{resourceId} {

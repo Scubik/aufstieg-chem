@@ -1,3 +1,4 @@
+import { MembershipProvider } from './Membership';
 import React, { useCallback, useState } from 'react';
 import { ClassicApp } from './ClassicApp';
 import { ModernApp } from './v2/ModernApp';
@@ -45,9 +46,11 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  if (designVersion === 'classic') {
-    return <ClassicApp onSwitchToModern={() => switchDesign('v2')} />;
-  }
-
-  return <ModernApp onSwitchToClassic={() => switchDesign('classic')} />;
+  return (
+    <MembershipProvider>
+      {designVersion === 'classic'
+        ? <ClassicApp onSwitchToModern={() => switchDesign('v2')} />
+        : <ModernApp onSwitchToClassic={() => switchDesign('classic')} />}
+    </MembershipProvider>
+  );
 };

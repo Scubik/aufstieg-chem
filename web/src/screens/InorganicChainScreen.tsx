@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -394,6 +395,7 @@ export const InorganicChainScreen: React.FC<InorganicChainScreenProps> = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <StatusBadge />
             <button
               type="button"
               className="btn-cta-secondary"
