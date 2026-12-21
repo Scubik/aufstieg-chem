@@ -9,8 +9,8 @@ import {
   Compass,
   Dices,
   FlaskConical,
+  Grid3X3,
   Heart,
-  LayoutGrid,
   LogIn,
   Maximize2,
   MoreHorizontal,
@@ -51,6 +51,7 @@ import {
   loadInorganicCompleted,
   loadInorganicFavorites,
   loadInorganicHistory,
+  loadInorganicRevealed,
   loadThemeMode,
   saveAdaptiveDark,
   saveCompleted,
@@ -60,6 +61,7 @@ import {
   saveInorganicCompleted,
   saveInorganicFavorites,
   saveInorganicHistory,
+  saveInorganicRevealed,
   saveLastInorganicId,
   saveThemeMode,
 } from '../data/userPreferences';
@@ -93,7 +95,8 @@ import {
 const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
-  inorganic: 'Неорганическая химия',
+  inorganic: 'Неорганические цепочки',
+  ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
   stats: 'Статистика ВсОШ',
   collection: 'Коллекция',
@@ -121,16 +124,7 @@ export const ModernApp: React.FC = () => {
 
   const [inorganicQuery, setInorganicQuery] = useState('');
   const [inorganicGalaxy, setInorganicGalaxy] = useState<GalaxyId | 'all'>('all');
-  const [inorganicViewMode, setInorganicViewMode] = useState<'chains' | 'interactive'>(() => {
-    try {
-      const saved = localStorage.getItem('aufstieg_v2_inorg_view');
-      if (saved === 'cards' || saved === 'chains') return 'chains';
-    } catch {
-      // ignore storage errors
-    }
-    return 'interactive';
-  });
-  const [inorganicExpanded, setInorganicExpanded] = useState(false);
+  const [ptableExpanded, setPtableExpanded] = useState(false);
 
   const [resourcesQuery, setResourcesQuery] = useState('');
   const [resourcesSubject, setResourcesSubject] = useState<string>('all');
@@ -150,6 +144,7 @@ export const ModernApp: React.FC = () => {
   const [completedList, setCompletedList] = useState<string[]>(loadCompleted);
   const [inorgFavList, setInorgFavList] = useState<string[]>(loadInorganicFavorites);
   const [inorgCompList, setInorgCompList] = useState<string[]>(loadInorganicCompleted);
+  const [inorgRevealedList, setInorgRevealedList] = useState<string[]>(loadInorganicRevealed);
   const [inorganicHistoryIds, setInorganicHistoryIds] = useState<string[]>(loadInorganicHistory);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
 
@@ -194,6 +189,7 @@ export const ModernApp: React.FC = () => {
     completed: completedList,
     inorganicFavorites: inorgFavList,
     inorganicCompleted: inorgCompList,
+    inorganicRevealed: inorgRevealedList,
     history,
     themeMode,
     adaptiveDark,
@@ -204,6 +200,7 @@ export const ModernApp: React.FC = () => {
     completed: completedList,
     inorganicFavorites: inorgFavList,
     inorganicCompleted: inorgCompList,
+    inorganicRevealed: inorgRevealedList,
     history,
     themeMode,
     adaptiveDark,
@@ -250,6 +247,8 @@ export const ModernApp: React.FC = () => {
         saveInorganicFavorites(merged.inorganicFavorites);
         setInorgCompList(merged.inorganicCompleted);
         saveInorganicCompleted(merged.inorganicCompleted);
+        setInorgRevealedList(merged.inorganicRevealed);
+        saveInorganicRevealed(merged.inorganicRevealed);
         setHistory(merged.history);
         saveHistory(merged.history);
         setThemeMode(merged.themeMode);
@@ -317,28 +316,20 @@ export const ModernApp: React.FC = () => {
   const isSearchableSection =
     section === 'organic' ||
     section === 'inorganic' ||
+    section === 'ptable' ||
     section === 'resources' ||
     section === 'collection' ||
     section === 'stats';
 
   useEffect(() => {
-    setFilterPopoverOpen(false);
+    if (section !== 'ptable') {
+      setPtableExpanded(false);
+    }
   }, [section]);
 
   useEffect(() => {
-    if (section !== 'inorganic' || inorganicViewMode === 'chains') {
-      setInorganicExpanded(false);
-    }
-  }, [section, inorganicViewMode]);
-
-  const handleInorganicViewModeChange = useCallback((mode: 'chains' | 'interactive') => {
-    setInorganicViewMode(mode);
-    try {
-      localStorage.setItem('aufstieg_v2_inorg_view', mode);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+    setFilterPopoverOpen(false);
+  }, [section]);
 
   useEffect(() => {
     if (!filterPopoverOpen) return;
@@ -422,6 +413,17 @@ export const ModernApp: React.FC = () => {
   const completed = useMemo(() => new Set(completedList), [completedList]);
   const inorganicFavorites = useMemo(() => new Set(inorgFavList), [inorgFavList]);
   const inorganicCompleted = useMemo(() => new Set(inorgCompList), [inorgCompList]);
+  const activeChainRevealedKeys = useMemo(() => {
+    const out = new Set<string>();
+    if (!activeChainId) return out;
+    const prefix = `${activeChainId}:`;
+    for (const entry of inorgRevealedList) {
+      if (entry.startsWith(prefix)) {
+        out.add(entry.slice(prefix.length));
+      }
+    }
+    return out;
+  }, [activeChainId, inorgRevealedList]);
 
   const organicRandomQueueRef = useRef<RandomPrefetchQueue<CatalogItem> | null>(null);
   if (!organicRandomQueueRef.current) {
@@ -598,6 +600,41 @@ export const ModernApp: React.FC = () => {
         const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
         saveInorganicCompleted(next);
         syncPatchToCloud({ inorganicCompleted: next });
+        return next;
+      });
+    },
+    [syncPatchToCloud],
+  );
+
+  const toggleInorganicRevealCompound = useCallback(
+    (chainId: string, xKey: string) => {
+      const token = `${chainId}:${xKey}`;
+      let didReveal = false;
+      setInorgRevealedList((prev) => {
+        const exists = prev.includes(token);
+        const next = exists ? prev.filter((t) => t !== token) : [...prev, token].slice(0, 5000);
+        didReveal = !exists;
+        saveInorganicRevealed(next);
+        syncPatchToCloud({ inorganicRevealed: next });
+        return next;
+      });
+      if (didReveal && authUser) {
+        incrementUserStat(authUser.uid, 'inorganicRevealsCount');
+      }
+    },
+    [authUser, syncPatchToCloud],
+  );
+
+  const setAllInorganicRevealedForChain = useCallback(
+    (chainId: string, xKeys: string[], reveal: boolean) => {
+      const prefix = `${chainId}:`;
+      setInorgRevealedList((prev) => {
+        const base = prev.filter((t) => !t.startsWith(prefix));
+        const next = reveal
+          ? [...base, ...xKeys.map((k) => `${prefix}${k}`)].slice(0, 5000)
+          : base;
+        saveInorganicRevealed(next);
+        syncPatchToCloud({ inorganicRevealed: next });
         return next;
       });
     },
@@ -805,7 +842,7 @@ export const ModernApp: React.FC = () => {
     const pick =
       inorganicRandomQueueRef.current?.popNext(pool, inorganicCompleted) ??
       pool[Math.floor(Math.random() * pool.length)];
-    if (section === 'inorganic') {
+    if (section === 'inorganic' || section === 'ptable') {
       setSelectedRandomInorganicId(pick.id);
       setRandomInorganicScrollReq((n) => n + 1);
       showToast(`Случайный элемент: ${pick.title}`);
@@ -900,15 +937,13 @@ export const ModernApp: React.FC = () => {
           error={chainError}
           isFavorite={inorganicFavorites.has(activeChainId)}
           isCompleted={inorganicCompleted.has(activeChainId)}
+          revealedKeys={activeChainRevealedKeys}
           isDark={isDark}
           onBack={handleBackFromChain}
           onToggleFavorite={() => toggleInorganicFavorite(activeChainId)}
           onToggleCompleted={() => toggleInorganicCompleted(activeChainId)}
-          onRevealCompound={() => {
-            if (authUser) {
-              incrementUserStat(authUser.uid, 'inorganicRevealsCount');
-            }
-          }}
+          onToggleRevealCompound={(xKey) => toggleInorganicRevealCompound(activeChainId, xKey)}
+          onSetAllRevealed={(xKeys, reveal) => setAllInorganicRevealedForChain(activeChainId, xKeys, reveal)}
         />
         {toast && <div className="v2-toast">{toast}</div>}
       </>
@@ -921,7 +956,7 @@ export const ModernApp: React.FC = () => {
   const activeSearchValue =
     section === 'organic'
       ? query
-      : section === 'inorganic'
+      : section === 'inorganic' || section === 'ptable'
         ? inorganicQuery
         : section === 'resources'
           ? resourcesQuery
@@ -933,7 +968,7 @@ export const ModernApp: React.FC = () => {
 
   const setActiveSearchValue = (val: string) => {
     if (section === 'organic') setQuery(val);
-    else if (section === 'inorganic') setInorganicQuery(val);
+    else if (section === 'inorganic' || section === 'ptable') setInorganicQuery(val);
     else if (section === 'resources') setResourcesQuery(val);
     else if (section === 'collection') setCollectionQuery(val);
     else if (section === 'stats') setStatsQuery(val);
@@ -942,7 +977,7 @@ export const ModernApp: React.FC = () => {
   const activeSearchPlaceholder =
     section === 'organic'
       ? 'Поиск синтеза, автора, года или препарата…'
-      : section === 'inorganic'
+      : section === 'inorganic' || section === 'ptable'
         ? 'Поиск элемента или символа…'
         : section === 'resources'
           ? 'Поиск ресурса, темы или домена…'
@@ -957,7 +992,7 @@ export const ModernApp: React.FC = () => {
       ? (filter !== 'all' ? 1 : 0) +
         (organicStudyFilter !== 'all' ? 1 : 0) +
         (sort !== 'name_asc' ? 1 : 0)
-      : section === 'inorganic'
+      : section === 'inorganic' || section === 'ptable'
         ? inorganicGalaxy !== 'all'
           ? 1
           : 0
@@ -966,10 +1001,15 @@ export const ModernApp: React.FC = () => {
           : 0;
 
   const hasFilterMenu =
-    section === 'organic' || section === 'inorganic' || section === 'resources';
+    section === 'organic' || section === 'inorganic' || section === 'ptable' || section === 'resources';
 
   const isMoreSectionActive =
-    section === 'resources' || section === 'stats' || section === 'contacts' || section === 'admin' || section === 'support';
+    section === 'ptable' ||
+    section === 'resources' ||
+    section === 'stats' ||
+    section === 'contacts' ||
+    section === 'admin' ||
+    section === 'support';
 
   return (
     <div className="v2-root">
@@ -1058,13 +1098,25 @@ export const ModernApp: React.FC = () => {
               type="button"
               className={`v2-nav-item ${section === 'inorganic' ? 'active' : ''}`}
               onClick={() => setSection('inorganic')}
-              title="Неорганическая химия"
+              title="Неорганические цепочки"
             >
               <span className="v2-nav-item-left">
                 <Atom size={17} />
-                <span className="v2-nav-label">Неорганика</span>
+                <span className="v2-nav-label">Неорг. цепочки</span>
               </span>
               <span className="v2-nav-badge">{inorganicItems.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'ptable' ? 'active' : ''}`}
+              onClick={() => setSection('ptable')}
+              title="Таблица Менделеева"
+            >
+              <span className="v2-nav-item-left">
+                <Grid3X3 size={17} />
+                <span className="v2-nav-label">Таблица Менделеева</span>
+              </span>
             </button>
           </div>
 
@@ -1154,7 +1206,7 @@ export const ModernApp: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="v2-workspace">
-        <header className={`v2-topbar ${section === 'inorganic' ? 'is-inorganic' : ''}`}>
+        <header className={`v2-topbar ${section === 'ptable' ? 'is-inorganic' : ''}`}>
           <div className="v2-topbar-left">
             <button
               type="button"
@@ -1322,7 +1374,7 @@ export const ModernApp: React.FC = () => {
               </div>
             )}
 
-            {filterPopoverOpen && section === 'inorganic' && (
+            {filterPopoverOpen && (section === 'inorganic' || section === 'ptable') && (
               <div className="v2-search-popover">
                 <div className="v2-popover-section">
                   <div className="v2-popover-label">Блок элементов</div>
@@ -1442,42 +1494,17 @@ export const ModernApp: React.FC = () => {
             )}
           </div>
 
-          {section === 'inorganic' && (
+          {section === 'ptable' && (
             <div className="v2-topbar-inorganic-controls">
-              <div className="v2-segmented inorganic-views" role="tablist" aria-label="Вид неорганики">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={inorganicViewMode === 'chains'}
-                  className={`v2-seg-item ${inorganicViewMode === 'chains' ? 'active' : ''}`}
-                  onClick={() => handleInorganicViewModeChange('chains')}
-                >
-                  <LayoutGrid size={14} />
-                  <span>Цепочки</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={inorganicViewMode === 'interactive'}
-                  className={`v2-seg-item ${inorganicViewMode === 'interactive' ? 'active' : ''}`}
-                  onClick={() => handleInorganicViewModeChange('interactive')}
-                >
-                  <Atom size={14} />
-                  <span>Таблица Менделеева</span>
-                </button>
-              </div>
-
-              {inorganicViewMode === 'interactive' && (
-                <button
-                  type="button"
-                  className="v2-pill-btn v2-topbar-fullscreen-btn"
-                  onClick={() => setInorganicExpanded(true)}
-                  title="На весь экран"
-                >
-                  <Maximize2 size={14} />
-                  <span>На весь экран</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className="v2-pill-btn v2-topbar-fullscreen-btn"
+                onClick={() => setPtableExpanded(true)}
+                title="На весь экран"
+              >
+                <Maximize2 size={14} />
+                <span>На весь экран</span>
+              </button>
             </div>
           )}
 
@@ -1486,12 +1513,12 @@ export const ModernApp: React.FC = () => {
               type="button"
               className="v2-icon-btn"
               onClick={() =>
-                section === 'inorganic'
+                section === 'inorganic' || section === 'ptable'
                   ? handleSelectRandomInorganic()
                   : handleSelectRandomOrganic()
               }
               title={
-                section === 'inorganic'
+                section === 'inorganic' || section === 'ptable'
                   ? 'Случайная неорганическая цепочка'
                   : 'Случайный органический синтез'
               }
@@ -1578,6 +1605,7 @@ export const ModernApp: React.FC = () => {
               onRandomOrganic={handleSelectRandomOrganic}
               onRandomInorganic={handleSelectRandomInorganic}
               onOpenOrganicItem={openSynthesis}
+              onOpenPeriodicTable={() => setSection('ptable')}
             />
           )}
 
@@ -1616,11 +1644,32 @@ export const ModernApp: React.FC = () => {
               favorites={inorganicFavorites}
               completed={inorganicCompleted}
               isDark={isDark}
-              viewMode={inorganicViewMode}
-              expanded={inorganicExpanded}
+              viewMode="chains"
+              expanded={false}
               selectedRandomId={selectedRandomInorganicId}
               randomScrollRequest={randomInorganicScrollReq}
-              onExpandedChange={setInorganicExpanded}
+              onExpandedChange={() => {}}
+              onQueryChange={setInorganicQuery}
+              onGalaxyChange={setInorganicGalaxy}
+              onToggleFavorite={toggleInorganicFavorite}
+              onToggleCompleted={toggleInorganicCompleted}
+              onOpenChain={openInorganicChain}
+            />
+          )}
+
+          {section === 'ptable' && (
+            <InorganicCatalogScreenV2
+              items={inorganicItems}
+              query={inorganicQuery}
+              activeGalaxy={inorganicGalaxy}
+              favorites={inorganicFavorites}
+              completed={inorganicCompleted}
+              isDark={isDark}
+              viewMode="interactive"
+              expanded={ptableExpanded}
+              selectedRandomId={selectedRandomInorganicId}
+              randomScrollRequest={randomInorganicScrollReq}
+              onExpandedChange={setPtableExpanded}
               onQueryChange={setInorganicQuery}
               onGalaxyChange={setInorganicGalaxy}
               onToggleFavorite={toggleInorganicFavorite}
@@ -1721,7 +1770,7 @@ export const ModernApp: React.FC = () => {
             onClick={() => setSection('inorganic')}
           >
             <Atom size={19} />
-            <span>Неорганика</span>
+            <span>Цепочки</span>
           </button>
           <button
             type="button"
@@ -1756,6 +1805,20 @@ export const ModernApp: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'ptable' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('ptable');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Grid3X3 size={17} />
+                  <span>Таблица Менделеева</span>
+                </span>
+              </button>
+
               <button
                 type="button"
                 className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}

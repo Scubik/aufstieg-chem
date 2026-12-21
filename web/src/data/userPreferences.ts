@@ -8,6 +8,7 @@ const KEYS = {
   completed: 'aufstieg_completed',
   inorganicFavorites: 'aufstieg_inorganic_favorites',
   inorganicCompleted: 'aufstieg_inorganic_completed',
+  inorganicRevealed: 'aufstieg_inorganic_revealed',
   lastInorganicId: 'aufstieg_last_inorganic_id',
   inorganicHistory: 'aufstieg_inorganic_history',
   history: 'aufstieg_history',
@@ -97,6 +98,14 @@ export function loadInorganicCompleted(): string[] {
 
 export function saveInorganicCompleted(list: string[]): void {
   writeJson(KEYS.inorganicCompleted, list);
+}
+
+export function loadInorganicRevealed(): string[] {
+  return readJson<string[]>(KEYS.inorganicRevealed, []);
+}
+
+export function saveInorganicRevealed(list: string[]): void {
+  writeJson(KEYS.inorganicRevealed, list.slice(0, 5000));
 }
 
 export function loadLastInorganicId(): string | null {

@@ -2,10 +2,11 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth, type User } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
-export const ADMIN_EMAIL = 'kusmarcev17@gmail.com';
+export const ADMIN_EMAILS = ['kusmarcev17@gmail.com', 'esafin@fmschool72.ru'] as const;
 
 export function isAdminUser(user: User | null): boolean {
-  return Boolean(user?.email && user.email.toLowerCase() === ADMIN_EMAIL);
+  const email = user?.email?.toLowerCase();
+  return Boolean(email && (ADMIN_EMAILS as readonly string[]).includes(email));
 }
 
 const firebaseConfig = {

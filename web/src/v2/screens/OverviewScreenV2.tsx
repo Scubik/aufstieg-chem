@@ -2,8 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Atom,
+  BookOpen,
+  Compass,
   Dices,
   FlaskConical,
+  Grid3X3,
+  Sparkles,
 } from 'lucide-react';
 import type {
   AppSection,
@@ -34,6 +38,7 @@ interface OverviewScreenV2Props {
   onRandomOrganic: () => void;
   onRandomInorganic: () => void;
   onOpenOrganicItem: (item: CatalogItem) => void;
+  onOpenPeriodicTable: () => void;
 }
 
 interface OrganicSlot {
@@ -71,12 +76,39 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   onRandomOrganic,
   onRandomInorganic,
   onOpenOrganicItem,
+  onOpenPeriodicTable,
 }) => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'daily'>('overview');
+
   // Deterministic daily spotlight molecules & elements based on current calendar day
   const daySeed = useMemo(() => {
     const now = new Date();
     return now.getFullYear() * 372 + (now.getMonth() + 1) * 31 + now.getDate();
   }, []);
+
+  const todayLabel = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      return 'Сегодня';
+    }
+  }, []);
+
+  const dailyOrganicItem = useMemo<CatalogItem | null>(() => {
+    if (allItems.length === 0) return null;
+    const idx = (daySeed * 2654435761) >>> 0;
+    return allItems[idx % allItems.length];
+  }, [allItems, daySeed]);
+
+  const dailyInorganicItem = useMemo<InorganicChainMeta | null>(() => {
+    if (inorganicItems.length === 0) return null;
+    const idx = ((daySeed + 17) * 2246822519) >>> 0;
+    return inorganicItems[idx % inorganicItems.length];
+  }, [inorganicItems, daySeed]);
 
   const organicSlots = useMemo<OrganicSlot[]>(() => {
     const slots: OrganicSlot[] = [];
@@ -149,8 +181,11 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   }, [recentInorganic, inorganicItems, daySeed]);
 
   const organicPathKey = useMemo(
-    () => organicSlots.map((s) => s.item.path).join('|'),
-    [organicSlots],
+    () =>
+      [...organicSlots.map((s) => s.item.path), dailyOrganicItem?.path ?? '']
+        .filter(Boolean)
+        .join('|'),
+    [organicSlots, dailyOrganicItem],
   );
 
   const [previewMap, setPreviewMap] = useState<Record<string, ChemBitmap | undefined>>(() => {
@@ -158,12 +193,20 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
     for (const slot of organicSlots) {
       init[slot.item.path] = repository.getCachedPreview(slot.item.path) ?? undefined;
     }
+    if (dailyOrganicItem) {
+      init[dailyOrganicItem.path] = repository.getCachedPreview(dailyOrganicItem.path) ?? undefined;
+    }
     return init;
   });
 
   useEffect(() => {
     let cancelled = false;
-    const paths = organicSlots.map((s) => s.item.path);
+    const paths = Array.from(
+      new Set([
+        ...organicSlots.map((s) => s.item.path),
+        ...(dailyOrganicItem ? [dailyOrganicItem.path] : []),
+      ]),
+    );
     const immediate: Record<string, ChemBitmap | undefined> = {};
     const toLoad: string[] = [];
 
@@ -198,7 +241,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [organicPathKey, organicSlots]);
+  }, [organicPathKey, organicSlots, dailyOrganicItem]);
 
   const orgPct =
     allItems.length > 0 ? Math.min(100, (completedOrganic.size / allItems.length) * 100) : 0;
@@ -207,9 +250,173 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
       ? Math.min(100, (completedInorganic.size / inorganicItems.length) * 100)
       : 0;
 
+  const dailyStar = dailyInorganicItem ? STAR_BY_CHAIN_ID.get(dailyInorganicItem.id) : undefined;
+  const dailyOrganicPreview = dailyOrganicItem
+    ? previewMap[dailyOrganicItem.path] ?? repository.getCachedPreview(dailyOrganicItem.path) ?? undefined
+    : undefined;
+
   return (
     <div className="v2-scroll">
       <div className="v2-container">
+        {/* Overview Sub-Tabs */}
+        <div className="v2-overview-tabs-row">
+          <div className="v2-segmented" role="tablist" aria-label="Вкладки главной страницы">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'overview'}
+              className={`v2-seg-item ${activeTab === 'overview' ? 'active' : ''}`}
+              onClick={() => setActiveTab('overview')}
+            >
+              <Compass size={14} />
+              <span>Обзор</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'daily'}
+              className={`v2-seg-item ${activeTab === 'daily' ? 'active' : ''}`}
+              onClick={() => setActiveTab('daily')}
+            >
+              <Sparkles size={14} />
+              <span>Элемент и цепочка дня</span>
+            </button>
+          </div>
+
+          {activeTab === 'daily' && (
+            <span className="v2-daily-date">{todayLabel}</span>
+          )}
+        </div>
+
+        {activeTab === 'daily' ? (
+          <section className="v2-daily-grid" aria-label="Элемент дня и цепочка дня">
+            {/* Element of the Day */}
+            <div className="v2-daily-card is-teal">
+              <div className="v2-daily-card-head">
+                <span className="v2-kicker teal">Элемент дня</span>
+                <span className="v2-track-author-pill">Н.&nbsp;В.&nbsp;Мещеряков</span>
+              </div>
+
+              {dailyInorganicItem ? (
+                <>
+                  <div className="v2-daily-el-hero">
+                    <div className="v2-daily-el-tile">
+                      {dailyStar && <span className="v2-el-z">{dailyStar.atomicNumber}</span>}
+                      <span className="v2-daily-el-sym">{dailyInorganicItem.element}</span>
+                    </div>
+                    {dailyStar && (
+                      <ElementPixelIcon
+                        visualKind={dailyStar.visualKind}
+                        shape={dailyStar.shape}
+                        colors={dailyStar.colors}
+                        isDark={isDark}
+                        size={52}
+                      />
+                    )}
+                    <div className="v2-daily-el-meta">
+                      <h2 className="v2-daily-title">{dailyInorganicItem.title}</h2>
+                      <div className="v2-daily-sub">
+                        {dailyStar?.visualLabel || dailyInorganicItem.groupTitle}
+                      </div>
+                      <div className="v2-daily-pills">
+                        <span className="v2-x-pill">{dailyInorganicItem.xCount} веществ X</span>
+                        {dailyInorganicItem.bookPage && (
+                          <span className="v2-daily-page">
+                            <BookOpen size={12} /> стр. {dailyInorganicItem.bookPage}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="v2-track-actions">
+                    <button
+                      type="button"
+                      className="v2-btn teal"
+                      onClick={() => onOpenInorganicChain(dailyInorganicItem.id)}
+                    >
+                      <Atom size={16} />
+                      <span>Открыть схему</span>
+                      <ArrowRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="v2-btn secondary"
+                      onClick={onOpenPeriodicTable}
+                    >
+                      <Grid3X3 size={16} />
+                      <span>Таблица Менделеева</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="v2-daily-sub">Загрузка элемента дня…</div>
+              )}
+            </div>
+
+            {/* Organic Synthesis Chain of the Day */}
+            <div className="v2-daily-card is-accent">
+              <div className="v2-daily-card-head">
+                <span className="v2-kicker">Цепочка дня</span>
+                {dailyOrganicItem?.isDrug && (
+                  <span className="v2-daily-badge">Лекарство</span>
+                )}
+              </div>
+
+              {dailyOrganicItem ? (
+                <>
+                  <div className="v2-daily-org-body">
+                    <h2 className="v2-daily-title">{dailyOrganicItem.displayTitle}</h2>
+                    <div className="v2-daily-sub">
+                      {[dailyOrganicItem.author, dailyOrganicItem.year].filter(Boolean).join(' · ') ||
+                        'Chemistry By Design'}
+                    </div>
+                    <button
+                      type="button"
+                      className="v2-daily-preview"
+                      onClick={() => onOpenOrganicItem(dailyOrganicItem)}
+                      aria-label={`Открыть синтез ${dailyOrganicItem.displayTitle}`}
+                    >
+                      {dailyOrganicPreview ? (
+                        <ChemDiagramImage
+                          chem={dailyOrganicPreview}
+                          alt={dailyOrganicItem.displayTitle}
+                          isDark={isDark}
+                          adaptiveDark={adaptiveDark}
+                        />
+                      ) : (
+                        <FlaskConical size={34} style={{ opacity: 0.3 }} />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="v2-track-actions">
+                    <button
+                      type="button"
+                      className="v2-btn primary"
+                      onClick={() => onOpenOrganicItem(dailyOrganicItem)}
+                    >
+                      <FlaskConical size={16} />
+                      <span>Открыть синтез</span>
+                      <ArrowRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="v2-btn secondary"
+                      onClick={onRandomOrganic}
+                    >
+                      <Dices size={16} />
+                      <span>Случайный синтез</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="v2-daily-sub">Загрузка цепочки дня…</div>
+              )}
+            </div>
+          </section>
+        ) : (
+          <>
         {/* Panoramic Pixel-Art Element Observatory */}
         <section className="v2-observatory-card" aria-label="Обсерватория химических элементов">
           <div className="v2-observatory-stage">
@@ -411,16 +618,18 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
             <div className="v2-track-actions">
               <button type="button" className="v2-btn teal" onClick={() => onGoSection('inorganic')}>
                 <Atom size={16} />
-                <span>Таблица и каталог</span>
+                <span>Неорг. цепочки</span>
                 <ArrowRight size={15} />
               </button>
-              <button type="button" className="v2-btn secondary" onClick={onRandomInorganic}>
-                <Dices size={16} />
-                <span>Случайный элемент</span>
+              <button type="button" className="v2-btn secondary" onClick={onOpenPeriodicTable}>
+                <Grid3X3 size={16} />
+                <span>Таблица Менделеева</span>
               </button>
             </div>
           </div>
         </section>
+          </>
+        )}
       </div>
     </div>
   );

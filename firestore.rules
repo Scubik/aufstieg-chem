@@ -11,6 +11,7 @@ rules_version = '2';
 //   - completed: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
 //   - inorganicFavorites: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
 //   - inorganicCompleted: list<string> (max 2000 items, each 1..512 chars; boundary checks on first & last)
+//   - inorganicRevealed: list<string> (max 5000 items, each 1..128 chars; boundary checks on first & last)
 //   - history: list<map> (max 60 items; boundary checks on first & last; exact keys:
 //       ['path', 'lastStep', 'totalSteps', 'timestamp'],
 //       path: string 1..512, lastStep: int 0..10000 <= totalSteps,
@@ -64,7 +65,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() &&
-             request.auth.token.email == 'kusmarcev17@gmail.com' &&
+             request.auth.token.email in ['kusmarcev17@gmail.com', 'esafin@fmschool72.ru'] &&
              request.auth.token.email_verified == true;
     }
 
@@ -86,6 +87,19 @@ service cloud.firestore {
              (listVal.size() == 0 || (
                isValidSyncId(listVal[0]) &&
                isValidSyncId(listVal[listVal.size() - 1])
+             ));
+    }
+
+    function isValidRevealedId(val) {
+      return val is string && val.size() >= 1 && val.size() <= 128;
+    }
+
+    function isValidRevealedList(listVal) {
+      return listVal is list &&
+             listVal.size() <= 5000 &&
+             (listVal.size() == 0 || (
+               isValidRevealedId(listVal[0]) &&
+               isValidRevealedId(listVal[listVal.size() - 1])
              ));
     }
 
@@ -126,6 +140,7 @@ service cloud.firestore {
                'completed',
                'inorganicFavorites',
                'inorganicCompleted',
+               'inorganicRevealed',
                'history',
                'themeMode',
                'adaptiveDark',
@@ -146,6 +161,7 @@ service cloud.firestore {
              (!('completed' in data) || isValidSyncIdList(data.completed)) &&
              (!('inorganicFavorites' in data) || isValidSyncIdList(data.inorganicFavorites)) &&
              (!('inorganicCompleted' in data) || isValidSyncIdList(data.inorganicCompleted)) &&
+             (!('inorganicRevealed' in data) || isValidRevealedList(data.inorganicRevealed)) &&
              (!('history' in data) || isValidHistoryList(data.history)) &&
              (!('themeMode' in data) || (data.themeMode is string && data.themeMode in ['system', 'light', 'dark'])) &&
              (!('adaptiveDark' in data) || (data.adaptiveDark is bool)) &&

@@ -28,6 +28,7 @@ export interface UserSyncData {
   completed: string[];
   inorganicFavorites: string[];
   inorganicCompleted: string[];
+  inorganicRevealed: string[];
   history: HistoryEntry[];
   themeMode: AppThemeMode;
   adaptiveDark: boolean;
@@ -50,6 +51,19 @@ function uniqueStrings(items: string[], max = 2000): string[] {
     seen.add(item);
     out.push(item);
     if (out.length >= max) break;
+  }
+  return out;
+}
+
+function uniqueRevealed(items: unknown): string[] {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    if (typeof item !== 'string' || !item || item.length > 128 || seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+    if (out.length >= 5000) break;
   }
   return out;
 }
@@ -115,6 +129,9 @@ function parseRemoteData(data: DocumentData | undefined): Partial<UserSyncData> 
   if (Array.isArray(data.inorganicCompleted)) {
     parsed.inorganicCompleted = uniqueStrings(data.inorganicCompleted);
   }
+  if (Array.isArray(data.inorganicRevealed)) {
+    parsed.inorganicRevealed = uniqueRevealed(data.inorganicRevealed);
+  }
   if (Array.isArray(data.history)) {
     parsed.history = sanitizeHistory(data.history);
   }
@@ -147,6 +164,10 @@ export function mergeSyncData(
       ...(remote.inorganicCompleted ?? []),
       ...local.inorganicCompleted,
     ]),
+    inorganicRevealed: uniqueRevealed([
+      ...(remote.inorganicRevealed ?? []),
+      ...local.inorganicRevealed,
+    ]),
     history: sanitizeHistory([...(remote.history ?? []), ...local.history]),
     themeMode: remote.themeMode ?? local.themeMode,
     adaptiveDark: remote.adaptiveDark ?? local.adaptiveDark,
@@ -161,6 +182,7 @@ function sameSyncPayload(a: UserSyncData, b: Partial<UserSyncData> | null): bool
     JSON.stringify(a.completed) === JSON.stringify(b.completed ?? []) &&
     JSON.stringify(a.inorganicFavorites) === JSON.stringify(b.inorganicFavorites ?? []) &&
     JSON.stringify(a.inorganicCompleted) === JSON.stringify(b.inorganicCompleted ?? []) &&
+    JSON.stringify(a.inorganicRevealed) === JSON.stringify(b.inorganicRevealed ?? []) &&
     JSON.stringify(a.history) === JSON.stringify(b.history ?? []) &&
     a.themeMode === b.themeMode &&
     a.adaptiveDark === b.adaptiveDark &&
@@ -213,6 +235,7 @@ export async function pushUserSyncData(uid: string, data: UserSyncData): Promise
       completed: uniqueStrings(data.completed),
       inorganicFavorites: uniqueStrings(data.inorganicFavorites),
       inorganicCompleted: uniqueStrings(data.inorganicCompleted),
+      inorganicRevealed: uniqueRevealed(data.inorganicRevealed),
       history: sanitizeHistory(data.history),
       themeMode: data.themeMode,
       adaptiveDark: data.adaptiveDark,
@@ -297,6 +320,7 @@ export function subscribeUserSync(
                 completed: uniqueStrings(local.completed),
                 inorganicFavorites: uniqueStrings(local.inorganicFavorites),
                 inorganicCompleted: uniqueStrings(local.inorganicCompleted),
+                inorganicRevealed: uniqueRevealed(local.inorganicRevealed),
                 history: sanitizeHistory(local.history),
                 themeMode: local.themeMode,
                 adaptiveDark: local.adaptiveDark,
@@ -324,6 +348,7 @@ export function subscribeUserSync(
                 completed: uniqueStrings(merged.completed),
                 inorganicFavorites: uniqueStrings(merged.inorganicFavorites),
                 inorganicCompleted: uniqueStrings(merged.inorganicCompleted),
+                inorganicRevealed: uniqueRevealed(merged.inorganicRevealed),
                 history: sanitizeHistory(merged.history),
                 themeMode: merged.themeMode,
                 adaptiveDark: merged.adaptiveDark,
@@ -357,6 +382,7 @@ export function subscribeUserSync(
             completed: remote.completed ?? merged.completed,
             inorganicFavorites: remote.inorganicFavorites ?? merged.inorganicFavorites,
             inorganicCompleted: remote.inorganicCompleted ?? merged.inorganicCompleted,
+            inorganicRevealed: remote.inorganicRevealed ?? merged.inorganicRevealed,
             history: remote.history ?? merged.history,
             themeMode: remote.themeMode ?? merged.themeMode,
             adaptiveDark: remote.adaptiveDark ?? merged.adaptiveDark,

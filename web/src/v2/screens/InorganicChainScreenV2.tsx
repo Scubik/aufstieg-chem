@@ -23,11 +23,13 @@ interface InorganicChainScreenV2Props {
   error: string | null;
   isFavorite: boolean;
   isCompleted: boolean;
+  revealedKeys: Set<string>;
   isDark: boolean;
   onBack: () => void;
   onToggleFavorite: () => void;
   onToggleCompleted: () => void;
-  onRevealCompound?: () => void;
+  onToggleRevealCompound: (xKey: string) => void;
+  onSetAllRevealed: (xKeys: string[], reveal: boolean) => void;
 }
 
 interface BoardTransform {
@@ -66,17 +68,18 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
   error,
   isFavorite,
   isCompleted,
+  revealedKeys,
   isDark,
   onBack,
   onToggleFavorite,
   onToggleCompleted,
-  onRevealCompound,
+  onToggleRevealCompound,
+  onSetAllRevealed,
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const [selectedX, setSelectedX] = useState<string | null>(null);
   const [hoveredX, setHoveredX] = useState<string | null>(null);
-  const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
   const [dragging, setDragging] = useState(false);
   const [tf, setTf] = useState<BoardTransform>({ scale: 1, x: 20, y: 20, fitScale: 1 });
   const tfRef = useRef(tf);
@@ -146,7 +149,6 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
   useEffect(() => {
     setSelectedX(compoundKeys[0] ?? null);
     setHoveredX(null);
-    setRevealedKeys(new Set());
     const id = requestAnimationFrame(fitBoard);
     return () => cancelAnimationFrame(id);
   }, [chain?.id, fitBoard, compoundKeys]);
@@ -247,18 +249,9 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
   const toggleRevealX = useCallback(
     (xKey: string) => {
       hapticLight();
-      setRevealedKeys((prev) => {
-        const next = new Set(prev);
-        if (next.has(xKey)) {
-          next.delete(xKey);
-        } else {
-          onRevealCompound?.();
-          next.add(xKey);
-        }
-        return next;
-      });
+      onToggleRevealCompound(xKey);
     },
-    [onRevealCompound],
+    [onToggleRevealCompound],
   );
 
   // Keyboard shortcuts: + / - zoom, 0 fit, ArrowLeft/ArrowRight cycle X, Space toggle reveal!
@@ -297,9 +290,13 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
   const activeCompound = chain && selectedX ? chain.compounds[selectedX] : null;
   const gal = chain ? getGalaxyById(chain.galaxyId) : null;
   const star = chain ? STAR_BY_CHAIN_ID.get(chain.id) : undefined;
-  const allRevealed = compoundKeys.length > 0 && revealedKeys.size >= compoundKeys.length;
+  const revealedCount = useMemo(
+    () => compoundKeys.reduce((acc, k) => acc + (revealedKeys.has(k) ? 1 : 0), 0),
+    [compoundKeys, revealedKeys],
+  );
+  const allRevealed = compoundKeys.length > 0 && revealedCount >= compoundKeys.length;
   const progressPct =
-    compoundKeys.length > 0 ? Math.round((revealedKeys.size / compoundKeys.length) * 100) : 0;
+    compoundKeys.length > 0 ? Math.round((revealedCount / compoundKeys.length) * 100) : 0;
 
   return (
     <div className="v2-root">
@@ -342,9 +339,7 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
               <button
                 type="button"
                 className="v2-pill-btn"
-                onClick={() =>
-                  setRevealedKeys(allRevealed ? new Set() : new Set(compoundKeys))
-                }
+                onClick={() => onSetAllRevealed(compoundKeys, !allRevealed)}
               >
                 {allRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
                 <span>{allRevealed ? 'Скрыть все X' : 'Открыть все X'}</span>
@@ -579,7 +574,7 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
                       color: 'var(--v2-ink-muted)',
                     }}
                   >
-                    {revealedKeys.size} / {compoundKeys.length}
+                    {revealedCount} / {compoundKeys.length}
                   </span>
                 </div>
                 <div className="v2-progress-track">
