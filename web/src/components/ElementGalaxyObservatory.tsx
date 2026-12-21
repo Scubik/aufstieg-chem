@@ -989,42 +989,105 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
             ctx.fillRect(bestPeakX + dx * px, peakY + dy * px, px, px);
           }
 
-          // Two small pixel-art mountaineers ascending the summit slopes toward the flag
-          const climberFrame = Math.floor(t * 1.6) % 2;
-          const climberScale = isMobile ? 1.25 : 1.45;
-          const climberPlacements: Array<{ climber: ClimberDef; dxPx: number; dyPx: number }> = [
-            { climber: CLIMBERS[0], dxPx: -5.2, dyPx: 9.2 }, // @yasher2028 climbing left ridge rightwards
-            { climber: CLIMBERS[1], dxPx: 5.8, dyPx: 10.6 }, // second climber climbing right ridge leftwards
-          ];
+          // Natural tapered steep rock buttresses matching the mountain sprite's exact slate-blue palette
+          const drawCliffBlock = (gx: number, gy: number, gw: number, gh: number, color: string) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(
+              Math.round(bestPeakX + gx * px),
+              Math.round(peakY + gy * px),
+              Math.round(gw * px),
+              Math.round(gh * px),
+            );
+          };
+          const rockDeep = dark ? '#16243a' : '#3a5d8a';
+          const rockMid = dark ? '#223654' : '#537ba8';
+          const rockLight = dark ? '#34517a' : '#7ba4d1';
+          const ledgeSnow = dark ? '#bae6fd' : '#e8f4ff';
 
-          // Subtle pixel-stepped climbing ropes leading from the flag base down to each climber
-          ctx.fillStyle = dark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(51, 65, 85, 0.4)';
-          const drawPixelRope = (x0: number, y0: number, x1: number, y1: number) => {
-            const steps = 10;
-            for (let s = 1; s < steps; s++) {
+          // Left steep stepped cliff wall (blends organically down-left into the peak)
+          drawCliffBlock(-4, 2, 3, 2, rockLight);
+          drawCliffBlock(-4, 4, 4, 3, rockMid);
+          drawCliffBlock(-5, 7, 5, 3, rockMid);
+          drawCliffBlock(-6, 10, 6, 4, rockDeep);
+          drawCliffBlock(-7, 14, 7, 5, rockDeep);
+          drawCliffBlock(-4, 2, 2, 12, rockLight);
+          drawCliffBlock(-5, 7, 1, 7, rockLight);
+          drawCliffBlock(-4, 2, 3, 1, ledgeSnow);
+          drawCliffBlock(-5, 7, 2, 1, ledgeSnow);
+          drawCliffBlock(-6, 10, 2, 1, rockDeep);
+
+          // Right steep stepped cliff wall (blends organically down-right into the peak)
+          drawCliffBlock(2, 2, 3, 2, rockMid);
+          drawCliffBlock(1, 4, 4, 3, rockMid);
+          drawCliffBlock(1, 7, 5, 3, rockDeep);
+          drawCliffBlock(1, 10, 6, 4, rockDeep);
+          drawCliffBlock(1, 14, 7, 5, rockDeep);
+          drawCliffBlock(3, 2, 1, 10, rockLight);
+          drawCliffBlock(5, 7, 1, 5, rockMid);
+          drawCliffBlock(2, 2, 3, 1, ledgeSnow);
+          drawCliffBlock(4, 7, 2, 1, ledgeSnow);
+          drawCliffBlock(5, 10, 2, 1, rockDeep);
+
+          // Subtle pixel-stepped vertical climbing ropes anchored with pitons near the summit flag
+          const ropeColor = dark ? 'rgba(241, 245, 249, 0.72)' : 'rgba(30, 41, 59, 0.58)';
+          const pitonColor = dark ? '#fde68a' : '#f59e0b';
+          const drawPiton = (gx: number, gy: number) => {
+            ctx.fillStyle = pitonColor;
+            ctx.fillRect(Math.round(bestPeakX + gx * px), Math.round(peakY + gy * px), Math.max(2, Math.round(px * 0.55)), Math.max(2, Math.round(px * 0.55)));
+          };
+          const drawVerticalRope = (x0: number, y0: number, x1: number, y1: number) => {
+            ctx.fillStyle = ropeColor;
+            const steps = 14;
+            for (let s = 0; s <= steps; s++) {
               const u = s / steps;
-              const sag = Math.sin(u * Math.PI) * (px * 0.65);
-              const rx = Math.round(x0 + (x1 - x0) * u);
-              const ry = Math.round(y0 + (y1 - y0) * u + sag);
+              const sway = Math.sin(u * Math.PI) * 1.2;
+              const rx = Math.round(x0 + (x1 - x0) * u + sway);
+              const ry = Math.round(y0 + (y1 - y0) * u);
               ctx.fillRect(rx, ry, 2, 2);
             }
           };
 
-          for (const pl of climberPlacements) {
+          // Two small pixel-art mountaineers actively climbing up the steep rock faces
+          const climberScale = isMobile ? 1.25 : 1.45;
+          const climbDefs: Array<{ climber: ClimberDef; faceGx: number; baseGy: number; phase: number }> = [
+            { climber: CLIMBERS[0], faceGx: -4.8, baseGy: 11.4, phase: 0 }, // @yasher2028 clinging to left cliff
+            { climber: CLIMBERS[1], faceGx: 5.5, baseGy: 11.6, phase: 1.9 }, // second climber clinging to right cliff
+          ];
+
+          for (const pl of climbDefs) {
+            // Smooth rhythmic vertical climbing motion (progresses up the cliff face, dips on re-grip)
+            const cycle = (t * 0.68 + pl.phase) % 2;
+            const climberFrame = cycle < 1 ? 0 : 1;
+            const stridePhase = cycle % 1;
+            const climbWave = Math.sin(stridePhase * Math.PI) * 1.2;
+            const climbLift = (Math.sin(t * 0.48 + pl.phase) * 0.5 + 0.5) * 1.9; // slowly climbs ~2 cliff blocks up & down
+
             const sprite = getClimberSprite(pl.climber, climberFrame, dark);
             const cw = Math.round(sprite.width * climberScale);
             const ch = Math.round(sprite.height * climberScale);
-            const bob = Math.sin(t * 2.1 + (pl.climber.id === 'yasher2028' ? 0 : Math.PI)) * 0.85;
-            const drawX = Math.round(bestPeakX + pl.dxPx * px - cw / 2);
-            const drawY = Math.round(peakY + pl.dyPx * px - ch + bob);
+
+            const drawX = Math.round(bestPeakX + pl.faceGx * px - cw / 2);
+            const drawY = Math.round(peakY + (pl.baseGy - climbLift) * px - ch - climbWave);
             const isHovClimber = hoveredClimber?.climber.id === pl.climber.id;
 
-            // Anchor rope from base of flagpole to the climber's harness waist
-            const anchorX = bestPeakX + (pl.climber.facing === 'right' ? 0 : px * 0.5);
-            const anchorY = peakY + px * 0.2;
-            const waistX = drawX + Math.round(cw * (pl.climber.facing === 'right' ? 0.66 : 0.34));
-            const waistY = drawY + Math.round(ch * 0.62);
-            drawPixelRope(anchorX, anchorY, waistX, waistY);
+            // Rope anchored at summit snow ledge straight down to climber's harness
+            const anchorGx = pl.climber.facing === 'right' ? -2.2 : 2.8;
+            const anchorX = Math.round(bestPeakX + anchorGx * px);
+            const anchorY = Math.round(peakY + 1.8 * px);
+            const waistX = drawX + Math.round(cw * (pl.climber.facing === 'right' ? 0.62 : 0.38));
+            const waistY = drawY + Math.round(ch * 0.56);
+            drawVerticalRope(anchorX, anchorY, waistX, waistY);
+            drawPiton(anchorGx - 0.1, 1.8);
+
+            // Tiny snow/chalk puff when a boot pushes off the cliff
+            if (stridePhase > 0.72) {
+              const puffAlpha = (1 - (stridePhase - 0.72) / 0.28) * 0.7;
+              ctx.fillStyle = `rgba(241, 245, 249, ${puffAlpha.toFixed(2)})`;
+              const puffX = drawX + Math.round(cw * (pl.climber.facing === 'right' ? 0.78 : 0.22));
+              const puffY = drawY + Math.round(ch * 0.85) + Math.round((stridePhase - 0.72) * 8);
+              ctx.fillRect(puffX, puffY, 3, 3);
+              ctx.fillRect(puffX + (pl.climber.facing === 'right' ? -4 : 4), puffY + 2, 2, 2);
+            }
 
             if (isHovClimber) {
               ctx.save();
@@ -1034,17 +1097,13 @@ export const ElementGalaxyObservatory: React.FC<ElementGalaxyObservatoryProps> =
               ctx.restore();
             }
 
-            // Soft foot shadow grounding the climber on the ridge
-            ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.22)';
-            ctx.fillRect(drawX + Math.round(cw * 0.2), drawY + ch - 2, Math.round(cw * 0.6), 2);
-
             ctx.drawImage(sprite, drawX, drawY, cw, ch);
 
             nextClimberHits.push({
               x: drawX + cw / 2,
               y: drawY + ch / 2,
               w: Math.max(26, cw + 12),
-              h: Math.max(30, ch + 12),
+              h: Math.max(32, ch + 12),
               climber: pl.climber,
             });
           }
