@@ -2640,3 +2640,33 @@
     grid-template-columns: minmax(100px, 145px) 1fr 36px;
   }
 }
+
+/* Interactive reference and the original chain grid share the catalog. */
+.interactive-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--v2-bg);
+}
+.interactive-table.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.interactive-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 20px 6px;
+}
+.interactive-table iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
+.inorganic-views { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .interactive-toolbar { padding-inline: 12px; }
+  .inorganic-views .v2-seg-item { padding: 7px; font-size: 12px; }
+  .inorganic-views .v2-seg-item svg { display: none; }
+  .v2-catalog-shell:has(.interactive-table) .v2-catalog-header { padding-bottom: 4px; }
+  .v2-catalog-shell:has(.interactive-table) .v2-scroll[hidden] { display: none; }
+}

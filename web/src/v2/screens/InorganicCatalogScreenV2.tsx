@@ -1,6 +1,8 @@
+import { StatusBadge } from '../../Membership';
 import { elementLabels, familyKey } from './periodicArtwork';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Atom,
   ArrowRight,
   CheckCircle2,
   Circle,
@@ -8,6 +10,8 @@ import {
   Grid3X3,
   Heart,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import type { GalaxyId, InorganicChainMeta } from '../../types/models';
 import {
@@ -245,6 +249,66 @@ function TableLegend() {
   );
 }
 
+const chainByZ = new Map<number, string>();
+for (const cell of [...MAIN_PERIODIC_CELLS, ...F_BLOCK_CELLS]) {
+  if (typeof cell.z === 'number' && cell.chainId) chainByZ.set(cell.z, cell.chainId);
+}
+
+function InteractiveTable({ items, query, activeGalaxy, favorites, completed, isDark,
+  selectedRandomId, randomScrollRequest, onOpenChain, matches, expanded, setExpanded }: Pick<InorganicCatalogScreenV2Props,
+    'items' | 'query' | 'activeGalaxy' | 'favorites' | 'completed' | 'isDark' |
+    'selectedRandomId' | 'randomScrollRequest' | 'onOpenChain'> & { matches: Set<string>; expanded: boolean; setExpanded: (value: boolean) => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const settings = useMemo(() => ({
+    type: 'aufstieg:catalog',
+    dark: isDark,
+    query: query.trim(),
+    grouped: activeGalaxy !== 'all',
+    chains: items.map(item => ({
+      id: item.id, count: item.xCount, favorite: favorites.has(item.id),
+      done: completed.has(item.id), matches: matches.has(item.id),
+    })),
+    elements: Object.fromEntries(chainByZ),
+    random: selectedRandomId,
+    request: randomScrollRequest,
+  }), [items, isDark, query, activeGalaxy, favorites, completed, matches, selectedRandomId, randomScrollRequest]);
+
+  const sync = React.useCallback(() => {
+    frame.current?.contentWindow?.postMessage(settings, location.origin);
+  }, [settings]);
+  useEffect(sync, [sync]);
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;
+      if (event.data?.type === 'aufstieg:chain') {
+        const id = chainByZ.get(event.data.z);
+        if (id && items.some(item => item.id === id)) {
+          hapticLight();
+          onOpenChain(id);
+        }
+      }
+      if (event.data?.type === 'aufstieg:collapse') setExpanded(false);
+    }
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [items, onOpenChain, setExpanded]);
+
+  return (
+    <div className={'interactive-table' + (expanded ? ' expanded' : '')}>
+      {expanded && (
+        <div className="interactive-toolbar">
+          <button type="button" className="v2-pill-btn" onClick={() => setExpanded(false)}>
+            <Minimize2 size={15} /> Вернуться в каталог
+          </button>
+          <StatusBadge />
+        </div>
+      )}
+      <iframe ref={frame} title="Интерактивная таблица Менделеева"
+        src="./mendeleev/index.html" onLoad={sync} />
+    </div>
+  );
+}
+
 export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> = ({
   items,
   query,
@@ -261,9 +325,11 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
   onOpenChain,
   onSelectRandom,
 }) => {
-  const [viewMode, setViewMode] = useState<'cards' | 'ptable'>(() =>
-    localStorage.getItem('aufstieg_v2_inorg_view') === 'cards' ? 'cards' : 'ptable',
-  );
+  const [viewMode, setViewMode] = useState<'cards' | 'ptable' | 'interactive'>(() => {
+    const saved = localStorage.getItem('aufstieg_v2_inorg_view');
+    return saved === 'cards' ? 'cards' : saved === 'chains' ? 'ptable' : 'interactive';
+  });
+  const [expanded, setExpanded] = useState(false);
   const [hoveredChainId, setHoveredChainId] = useState<string | null>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const lastHandledReq = useRef(0);
@@ -343,20 +409,36 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
               }}
             >
               <Dices size={15} />
-              <span>Случайный элемент</span>
+              <span>{viewMode === 'interactive' ? 'Случайная цепочка' : 'Случайный элемент'}</span>
             </button>
 
-            <div className="v2-segmented" aria-label="Вид неорганики">
+            {viewMode === 'interactive' && (
+              <button type="button" className="v2-pill-btn" onClick={() => setExpanded(true)}>
+                <Maximize2 size={15} /> На весь экран
+              </button>
+            )}
+            <div className="v2-segmented inorganic-views" aria-label="Вид неорганики">
+              <button
+                type="button"
+                className={`v2-seg-item ${viewMode === 'interactive' ? 'active' : ''}`}
+                onClick={() => {
+                  setViewMode('interactive');
+                  localStorage.setItem('aufstieg_v2_inorg_view', 'interactive');
+                }}
+              >
+                <Atom size={14} />
+                <span>Таблица Менделеева</span>
+              </button>
               <button
                 type="button"
                 className={`v2-seg-item ${viewMode === 'ptable' ? 'active' : ''}`}
                 onClick={() => {
                   setViewMode('ptable');
-                  localStorage.setItem('aufstieg_v2_inorg_view', 'ptable');
+                  localStorage.setItem('aufstieg_v2_inorg_view', 'chains');
                 }}
               >
                 <Grid3X3 size={14} />
-                <span>Таблица Менделеева</span>
+                <span>Цепочки</span>
               </button>
               <button
                 type="button"
@@ -374,8 +456,17 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
         </div>
       </div>
 
-      <div className="v2-scroll">
-        {viewMode === 'ptable' ? (
+      {viewMode === 'interactive' && (
+        <InteractiveTable
+          items={items} query={query} activeGalaxy={activeGalaxy} matches={filteredIdSet}
+          expanded={expanded} setExpanded={setExpanded}
+          favorites={favorites} completed={completed} isDark={isDark}
+          selectedRandomId={selectedRandomId} randomScrollRequest={randomScrollRequest}
+          onOpenChain={onOpenChain}
+        />
+      )}
+      <div className="v2-scroll" hidden={viewMode === 'interactive'}>
+        {viewMode === 'interactive' ? null : viewMode === 'ptable' ? (
           <div className="v2-ptable-section">
             {/* Live Element Preview Banner */}
             {inspectedMeta && (
