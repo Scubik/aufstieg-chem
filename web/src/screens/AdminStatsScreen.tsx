@@ -26,7 +26,7 @@ function formatDateTime(ms: number): string {
 
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
   const [refresh, setRefresh] = useState(0);
-  const [audience, setAudience] = useState<'member' | 'guest'>('member');
+  const [audience, setAudience] = useState<'member' | 'guest'>('guest');
   const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
       const data = await fetchAllUsersStats();
       setRows(data);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Не удалось загрузить статистику';
+      const msg = e instanceof Error && e.message.includes('permissions') ? 'Для старого списка аккаунтов и подписок нет прав в Firestore. Отчёты о посещениях доступны отдельно.' : 'Не удалось загрузить список аккаунтов';
       setError(msg);
-      onShowMessage(msg);
+
     } finally {
       setLoading(false);
     }
@@ -126,7 +126,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
         <TrafficReport key={audience + refresh} accounts={rows} audience={audience} />
         {audience === 'member' && <>
         <h2 className="traffic-all">Все аккаунты · за всё время</h2>
-        <div className="admin-kpi-grid">
+        {!error && <div className="admin-kpi-grid">
           <div className="admin-kpi-card">
             <div className="admin-kpi-val">{summary.totalUsers}</div>
             <div className="admin-kpi-lbl">Всего пользователей</div>
@@ -159,7 +159,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             <div className="admin-kpi-val">{summary.pdfExports}</div>
             <div className="admin-kpi-lbl">Экспортов PDF</div>
           </div>
-        </div>
+        </div>}
 
         <div className="search-box" style={{ maxWidth: 420 }}>
           <Search size={17} color="var(--on-surface-variant)" />

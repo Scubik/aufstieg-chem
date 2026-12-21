@@ -4,10 +4,6 @@ rules_version = '2';
 // Assumed Data Model
 // ===============================================================
 //
-// Collection: visits (random document per visit fragment, rotated hourly)
-// uid, audience, visit, server seen time, active seconds, count fields,
-// two size-limited JSON strings of catalog counts, optional guest conversion.
-// reporting/status is an empty rollout probe. Only the absence is public.
 // Collection: users
 // Document ID: {userId} (must match request.auth.uid)
 // Fields (all optional to support partial merge writes):
@@ -64,13 +60,12 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId &&
-             request.auth.token.firebase.sign_in_provider != 'anonymous';
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     function isAdmin() {
       return isAuthenticated() &&
-             request.auth.token.get('email', '') in ['kusmarcev17@gmail.com', 'esafin@fmschool72.ru', 'safin.eduard2009@gmail.com'] &&
+             request.auth.token.email in ['kusmarcev17@gmail.com', 'esafin@fmschool72.ru', 'safin.eduard2009@gmail.com'] &&
              request.auth.token.email_verified == true;
     }
 
@@ -222,39 +217,6 @@ service cloud.firestore {
     // ===============================================================
     // Collection Rules
     // ===============================================================
-
-    function validVisit(d) {
-      let guest = request.auth.token.firebase.sign_in_provider == 'anonymous';
-      return d.keys().hasOnly(['uid','visit','audience','seen','seconds','organic','inorganic',
-                               'solved','pdf','chains','elements','converted']) &&
-        d.uid == request.auth.uid && d.audience == (guest ? 'guest' : 'member') &&
-        d.visit is string && d.visit.matches('[a-f0-9-]{36}') &&
-        d.seen == request.time && d.seconds is int && d.seconds >= 0 && d.seconds <= 3600 &&
-        d.organic is int && d.organic >= 0 && d.organic <= 10000 &&
-        d.inorganic is int && d.inorganic >= 0 && d.inorganic <= 10000 &&
-        d.solved is int && d.solved >= 0 && d.solved <= 10000 &&
-        d.pdf is int && d.pdf >= 0 && d.pdf <= 10000 &&
-        d.chains is string && d.chains.size() <= 36000 &&
-        d.elements is string && d.elements.size() <= 6000;
-    }
-
-    match /reporting/status {
-      allow get: if resource == null;
-    }
-
-    match /visits/{id} {
-      allow get, list: if isAdmin();
-      allow create: if isAuthenticated() && id.matches('[a-f0-9-]{36}') &&
-        !('converted' in request.resource.data) && validVisit(request.resource.data);
-      allow update: if isAuthenticated() && resource.data.uid == request.auth.uid &&
-        request.resource.data.visit == resource.data.visit && (
-          (validVisit(request.resource.data) &&
-            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['converted'])) ||
-          (resource.data.audience == 'guest' &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['converted']) &&
-            request.resource.data.converted == true)
-        );
-    }
 
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();

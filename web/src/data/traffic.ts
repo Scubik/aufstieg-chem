@@ -1,7 +1,45 @@
-import { getApps, initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, signOut, type User } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
-import { app, auth, db } from '../firebase';
+import type { User } from 'firebase/auth';
+
+const api = 'https://aufstieg-visits.ribbedoleander256.chatgpt.site';
+const guestStorage = 'aufstieg_visitor_v2';
+let memoryId = '';
+
+async function post(path: string, payload: object, user?: User | null, signal?: AbortSignal) {
+  const headers: Record<string,string> = { 'Content-Type': 'text/plain;charset=UTF-8' };
+  if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
+  if (path !== 'report' && choice() !== 'yes') throw new Error('No consent');
+  const response = await fetch(api + '/' + path, {
+    method: 'POST', headers, body: JSON.stringify(payload), signal,
+    credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    keepalive: path !== 'report',
+  });
+  if (!response.ok) throw new Error([401,403].includes(response.status) ? 'blocked' : 'error');
+  return response;
+}
+
+export async function fetchReport(user: User, audience: Audience, since: number, signal: AbortSignal) {
+  const rows: TrafficRow[] = [];
+  let cursor = 0;
+  do {
+    const response = await post('report', {audience,since,cursor}, user, signal);
+    const page = await response.json() as {rows: TrafficRow[]; next: number};
+    rows.push(...page.rows);
+    if (!page.next || page.next <= cursor) break;
+    cursor = page.next;
+  } while (!signal.aborted);
+  return rows;
+}
+
+function guestIdentity() {
+  try {
+    let id = localStorage.getItem(guestStorage);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(guestStorage, id);
+    }
+    return id;
+  } catch { return memoryId ||= crypto.randomUUID(); }
+}
 
 const preference = 'aufstieg_optional_stats_v1';
 const visitKey = 'aufstieg_visit_v1';
@@ -28,15 +66,6 @@ export function watchChoice(fn: () => void) {
   };
 }
 
-// A permission probe for phased rollout. No visitor record is written here.
-export async function reportingReady() {
-  if (!db) return false;
-  try {
-    const status = await getDocFromServer(doc(db, 'reporting', 'status'));
-    return status.data()?.enabled !== false;
-  } catch { return false; }
-}
-
 export type Audience = 'guest' | 'member';
 export type TrafficRow = {
   uid: string; audience: Audience; visit: string; seen: number; seconds: number;
@@ -47,18 +76,6 @@ type Action = 'organic' | 'inorganic' | 'solved' | 'pdf' | 'element';
 let collect: ((action: Action, label?: string) => void) | undefined;
 export function track(action: Action, label?: string) { collect?.(action, label); }
 
-function guestApp() {
-  return getApps().find(a => a.name === 'visitor') ?? initializeApp(app!.options, 'visitor');
-}
-
-let pending: Promise<User> | undefined;
-async function guestIdentity() {
-  const guest = getAuth(guestApp());
-  await guest.authStateReady();
-  if (guest.currentUser) return guest.currentUser;
-  if (choice() !== 'yes') throw new Error('No consent');
-  return (await signInAnonymously(guest)).user;
-}
 function saved(key: string) {
   try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { return null; }
 }
@@ -71,8 +88,8 @@ function remember(key: string, value: unknown) {
 function cleanUpGuest() {
   remember(visitKey, null);
   remember(guestKey, null);
-  const a = getApps().find(x => x.name === 'visitor');
-  if (a) void signOut(getAuth(a)).catch(() => {});
+  memoryId = '';
+  try { localStorage.removeItem(guestStorage); } catch { /* private browsing */ }
 }
 
 // The guest document receives only a flag, never the Google account identifier.
@@ -84,19 +101,17 @@ async function markRegistration(user: User) {
   if (!previous || !Number.isFinite(created) || !Number.isFinite(signedIn) ||
       Math.abs(created - signedIn) > 1000 || created < previous.start - 1000 ||
       Math.abs(Date.now() - created) > 120000) return;
-  const guest = guestApp();
-  const identity = getAuth(guest);
-  await identity.authStateReady();
-  if (identity.currentUser?.uid !== previous.uid || choice() !== 'yes') return;
-  await setDoc(doc(getFirestore(guest), 'visits', previous.id), { converted: true }, { merge: true });
+  if (choice() !== 'yes' || previous.uid !== guestIdentity()) return;
+  await post('registration', {guest:previous.uid, id:previous.id, visit:previous.visit}, user);
 }
 
-function startVisit(store: Firestore, uid: string, audience: Audience) {
+function startVisit(user: User | null, uid: string, audience: Audience) {
   let last = Date.now();
   let activeAt = last;
   let previous = saved(visitKey);
   let row: TrafficRow;
   let id = '';
+  let revision = 0;
   let bucket = -1;
   let lastSent = 0;
   let elapsed = 0;
@@ -107,10 +122,12 @@ function startVisit(store: Firestore, uid: string, audience: Audience) {
     if (!dirty || !row || choice() !== 'yes') return;
     dirty = false;
     lastSent = Date.now();
-    const { seen, converted, ...metrics } = row;
+    const { seen, converted, uid: visitor, audience: group, ...metrics } = row;
     const target = id;
     // Absolute snapshots prevent retrying a request from doubling counts.
-    void setDoc(doc(store, 'visits', id), { ...metrics, chains: JSON.stringify(row.chains), elements: JSON.stringify(row.elements), seen: serverTimestamp() }, { merge: true })
+    void post(user ? 'member' : 'visit', {
+      ...metrics, id, revision: ++revision, guest: user ? undefined : visitor,
+    }, user)
       .catch(() => { if (id === target) dirty = true; });
   };
   function tick(event = false) {
@@ -128,7 +145,7 @@ function startVisit(store: Firestore, uid: string, audience: Audience) {
       elapsed = 0;
       row = { uid, visit, audience, seen: now, seconds: 0, organic: 0, inorganic: 0,
         solved: 0, pdf: 0, converted: false, chains: {}, elements: {} };
-      if (audience === 'guest') remember(guestKey, { uid, id, start: previous.start });
+      if (audience === 'guest') remember(guestKey, { uid, id, visit, start: previous.start });
       dirty = true;
       lastSent = 0;
     } else if (gap <= 90000 && visible()) {
@@ -186,23 +203,14 @@ function startVisit(store: Firestore, uid: string, audience: Audience) {
 }
 
 export function startReporting(user: User | null) {
-  if (!app || !db || !auth || choice() !== 'yes') {
+  if (choice() !== 'yes') {
     if (choice() === 'no') cleanUpGuest();
     return;
   }
-  let stopped = false;
   let end: (() => void) | undefined;
-  async function connect() {
-    if (user) {
-      void markRegistration(user).catch(() => {});
-      end = startVisit(db!, user.uid, 'member');
-    } else {
-      pending ??= guestIdentity().finally(() => { pending = undefined; });
-      const guest = await pending;
-      if (choice() !== 'yes') { cleanUpGuest(); return; }
-      if (!stopped && !auth?.currentUser) end = startVisit(getFirestore(guestApp()), guest.uid, 'guest');
-    }
-  }
-  const timer = window.setTimeout(() => { void connect().catch(() => {}); }, 0);
-  return () => { stopped = true; clearTimeout(timer); end?.(); };
+  const timer = window.setTimeout(() => {
+    if (user) void markRegistration(user).catch(() => {});
+    end = user ? startVisit(user, user.uid, 'member') : startVisit(null, guestIdentity(), 'guest');
+  }, 0);
+  return () => { clearTimeout(timer); end?.(); };
 }

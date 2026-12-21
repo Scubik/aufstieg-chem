@@ -1,24 +1,18 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { collection, onSnapshot, query, Timestamp, where } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { incrementUserStat } from '../data/cloudSync';
-import { db } from '../firebase';
-import { choice, choose, reportingReady, startReporting, watchChoice, type Audience, type TrafficRow } from '../data/traffic';
+import { auth } from '../firebase';
+import { choice, choose, fetchReport, startReporting, watchChoice, type Audience, type TrafficRow } from '../data/traffic';
 import type { AdminUserStatsRow } from '../types/models';
 import '../styles/traffic.css';
 
 export function useTraffic(user: User | null, ready: boolean) {
   const consent = useSyncExternalStore(watchChoice, choice);
-  const [available, setAvailable] = useState(false);
-
   useEffect(() => {
-    if (ready) void reportingReady().then(setAvailable);
-  }, [ready]);
+    if (ready) return startReporting(user);
+  }, [user, ready, consent]);
   useEffect(() => {
-    if (ready && available) return startReporting(user);
-  }, [user, ready, consent, available]);
-  useEffect(() => {
-    if (!user || !db || consent !== 'yes') return;
+    if (!user || consent !== 'yes') return;
     const key = 'aufstieg_session_' + user.uid;
     try {
       if (sessionStorage.getItem(key)) return;
@@ -26,7 +20,7 @@ export function useTraffic(user: User | null, ready: boolean) {
     } catch { return; }
     void incrementUserStat(user.uid, 'sessionsCount');
   }, [user, consent]);
-  return available || Boolean(user);
+  return ready;
 }
 
 export function TrafficConsent({ settings = false }: { settings?: boolean }) {
@@ -39,7 +33,7 @@ export function TrafficConsent({ settings = false }: { settings?: boolean }) {
   </button> : null;
   return <section className="traffic-consent" aria-label="Необязательная аналитика">
     <strong>Поможете улучшить сайт?</strong>
-    <p>С вашего разрешения в Firebase будут сохраняться посещения, время активности, открытые цепочки и элементы, отметки о решении и экспорт PDF. У гостей — случайный идентификатор браузера и факт регистрации, у вошедших — связь с аккаунтом.</p>
+    <p>С вашего разрешения мы учитываем визиты, время активности, открытия цепочек и элементов, отметки о решении и экспорт PDF. В отчётах за 30 дней гости различаются по случайному коду браузера, вошедшие — по аккаунту. Также учитываем переход от гостя к регистрации.</p>
     <p>Выбор можно изменить в настройках. Отказ не влияет на доступ и синхронизацию прогресса.</p>
     <div><button onClick={() => { choose('no'); setEdit(false); }}>Отказаться</button>
     <button onClick={() => { choose('yes'); setEdit(false); }}>Разрешить</button></div>
@@ -48,14 +42,6 @@ export function TrafficConsent({ settings = false }: { settings?: boolean }) {
 
 const time = (s: number) => s >= 3600 ? Math.floor(s/3600) + ' ч ' + Math.floor(s%3600/60) + ' мин'
   : s >= 60 ? Math.floor(s/60) + ' мин ' + s%60 + ' с' : s + ' с';
-
-function readCounts(value: unknown): Record<string, number> {
-  try {
-    const map = JSON.parse(String(value));
-    if (map && typeof map === 'object' && !Array.isArray(map)) return map;
-  } catch { /* ignore malformed data */ }
-  return {};
-}
 
 function rank(rows: TrafficRow[], type: 'chains' | 'elements') {
   const counts = new Map<string, number>();
@@ -120,16 +106,28 @@ export function TrafficReport({ accounts, audience }: { accounts: AdminUserStats
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    if (!db) { setStatus('error'); return; }
+    const user = auth?.currentUser;
+    if (!user) { setStatus('blocked'); return; }
+    const controller = new AbortController();
+    let running = false;
+    async function refresh() {
+      if (!user || running || controller.signal.aborted) return;
+      running = true;
+      try {
+        const data = await fetchReport(user, audience, start, controller.signal);
+        if (!controller.signal.aborted) {
+          setRecords(data);
+          setStatus('ready');
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setStatus(error instanceof Error && error.message === 'blocked' ? 'blocked' : 'error');
+      } finally { running = false; }
+    }
     setStatus('loading');
-    return onSnapshot(query(collection(db,'visits'), where('seen','>=',Timestamp.fromMillis(start))), snapshot => {
-      setRecords(snapshot.docs.map(d => {
-        const data = d.data();
-        return { ...data, chains: readCounts(data.chains), elements: readCounts(data.elements), seen: data.seen?.toMillis() || 0, converted: data.converted === true } as TrafficRow;
-      }));
-      setStatus('ready');
-    }, error => setStatus(error.code === 'permission-denied' ? 'blocked' : 'error'));
-  }, [start,retry]);
+    void refresh();
+    const id = window.setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
+    return () => { controller.abort(); clearInterval(id); };
+  }, [start,retry,audience]);
   const stats = useMemo(() => summarize(records.filter(r => r.audience === audience && r.seen >= start),ticks,now), [records,audience,ticks,now,start]);
   const guests = audience === 'guest';
   const names = new Map(accounts.map(a => [a.uid, a]));
@@ -141,8 +139,8 @@ export function TrafficReport({ accounts, audience }: { accounts: AdminUserStats
     <div className="traffic-row"><h2>{guests ? 'Активность гостей' : 'Активность аккаунтов'}</h2>
       <div className="traffic-toggle">{[1,7,30].map((n,i)=><button key={n} aria-pressed={days===n} onClick={()=>setDays(n)}>{['24 часа','7 дней','30 дней'][i]}</button>)}</div>
     </div>
-    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Новые отчёты пока недоступны. Требуется доступ к коллекции visits в Firestore.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : <>
-      <p>Только с согласия на аналитику. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
+    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : <>
+      <p>Только с согласия на аналитику. Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
       <div className="traffic-metrics">{metrics.map(([title,value])=><div key={title}><span>{title}</span><b>{value}</b></div>)}</div>
       {guests && <p className="traffic-conversion">Гости, создавшие аккаунт в той же вкладке ·  <strong>{stats.converted} из {stats.people.length} · {stats.people.length ? (100*stats.converted/stats.people.length).toLocaleString('ru',{maximumFractionDigits:1})+'%' : '—'}</strong></p>}
       <div className="traffic-panel"><h3>Уникальные посетители {days===1?'по часам':'по дням'}</h3>
