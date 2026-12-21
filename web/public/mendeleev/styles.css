@@ -948,6 +948,7 @@ input {
   margin-left: auto;
 }
 
+.simulation-tabs button,
 .print-table-btn {
   display: inline-flex;
   align-items: center;
@@ -965,10 +966,55 @@ input {
   transition: background 0.14s, color 0.14s, border-color 0.14s;
 }
 
+.simulation-tabs button:hover,
 .print-table-btn:hover {
   background: var(--bg-surface-2);
   color: var(--text-main);
   border-color: var(--border-strong);
+}
+
+.simulation-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.simulation-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.simulation-range { display: none; }
+.simulating .legend-bar { order: 1; flex-basis: 100%; }
+.simulating .stage-top-bar { flex-wrap: wrap; }
+.simulating .sidebar-footer { display: none; }
+
+/* Keep the table visible while running a simulation on narrow screens. */
+@media screen and (max-width: 1500px) {
+  .app-shell.simulating { flex-direction: column; align-items: center; padding: 8px 10px 24px; }
+  .simulating .main-stage { display: contents; }
+  .simulating .stage-top-bar { order: -1; }
+  .app-shell.simulating .sidebar {
+    position: static;
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    transition: none;
+    z-index: auto;
+  }
+  .app-shell.simulating.sidebar-open .sidebar-backdrop,
+  .simulating .sidebar-header,
+  .simulating .vslider-wrapper,
+  .simulating .range-summary-pill { display: none; }
+  .simulating .sidebar-inner { position: static; width: 100%; height: auto; }
+  .simulating .sidebar-body { padding: 8px; }
+  .simulating .range-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 6px 12px; padding: 0; }
+  .simulating .simulation-range { display: block; min-height: 22px; width: 100%; accent-color: var(--accent); grid-column: 1 / -1; }
+}
+@media screen and (max-width: 780px) {
+  .simulation-tabs { width: 100%; }
+  .simulation-tabs button { flex: 1; justify-content: center; padding-inline: 4px; }
 }
 
 .print-only-header {

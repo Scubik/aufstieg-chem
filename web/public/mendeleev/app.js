@@ -157,6 +157,7 @@
   const dom = {
     appShell: document.getElementById("appShell"),
     sidebar: document.getElementById("sidebar"),
+    simulationButtons: document.querySelectorAll("[data-simulation]"),
     sidebarToggleBtn: document.getElementById("sidebarToggleBtn"),
     sidebarCloseBtn: document.getElementById("sidebarCloseBtn"),
     sidebarBackBtn: document.getElementById("sidebarBackBtn"),
@@ -1013,7 +1014,12 @@
 
   function renderSidebar() {
     const sec = state.activeSection;
-    dom.sidebarBackBtn.hidden = sec === "menu";
+    const simulating = state.sidebarOpen && (sec === "open-date" || sec === "temperature-states");
+    dom.appShell.classList.toggle("simulating", simulating);
+    dom.simulationButtons.forEach(btn => {
+      btn.setAttribute("aria-pressed", String(simulating && btn.dataset.simulation === sec));
+    });
+    dom.sidebarBackBtn.hidden = simulating || sec === "menu";
 
     const titles = {
       menu: "Меню",
@@ -1175,6 +1181,7 @@
           </div>
           <div class="anim-event-badge ${state.animLastText ? "is-active" : ""}" id="animEventBadge" aria-live="polite" title="${escapeHtml(badgeText)}">${escapeHtml(badgeText)}</div>
 
+          <input class="simulation-range" type="range" id="tempRange" min="-273" max="6000" value="${state.temperatureC}" aria-label="Температура, °C" />
           <div class="vslider-wrapper">
             <div class="vslider-track temp-gradient${trackAnimCls}" id="tempSliderTrack" data-slider="temp">
               <div class="vslider-thumb" id="tempSliderThumb" style="top:${pct.toFixed(2)}%"></div>
@@ -1219,6 +1226,7 @@
           </div>
           <div class="anim-event-badge ${state.animLastText ? "is-active" : ""}" id="animEventBadge" aria-live="polite" title="${escapeHtml(badgeText)}">${escapeHtml(badgeText)}</div>
 
+          <input class="simulation-range" type="range" id="yearRange" min="0" max="100" step="0.01" value="${100 - pct}" aria-label="Год открытия" aria-valuetext="${state.discoveryYear}" />
           <div class="vslider-wrapper">
             <div class="vslider-track year-gradient${trackAnimCls}" id="yearSliderTrack" data-slider="year">
               <div class="vslider-thumb" id="yearSliderThumb" style="top:${pct.toFixed(2)}%"></div>
@@ -2010,6 +2018,8 @@
     }
     const clamped = Math.max(-273, Math.min(6000, Math.round(Number(val) || 0)));
     state.temperatureC = clamped;
+    const range = document.getElementById("tempRange");
+    if (range) range.value = clamped;
     const input = document.getElementById("tempNumericInput");
     const thumb = document.getElementById("tempSliderThumb");
     if (input && document.activeElement !== input) input.value = clamped;
@@ -2038,6 +2048,11 @@
     }
     const clamped = Math.max(-6000, Math.min(2026, Math.round(Number(val) || 0)));
     state.discoveryYear = clamped;
+    const range = document.getElementById("yearRange");
+    if (range) {
+      if (!opts.fromRange) range.value = 100 - yearToPct(clamped);
+      range.setAttribute("aria-valuetext", String(clamped));
+    }
     const input = document.getElementById("yearNumericInput");
     const thumb = document.getElementById("yearSliderThumb");
     if (input && document.activeElement !== input) input.value = clamped;
@@ -2059,6 +2074,12 @@
   // ==================== ПРИВЯЗКА СОБЫТИЙ ====================
   function bindEvents() {
     // Открытие/закрытие сайдбара
+    dom.simulationButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (state.sidebarOpen && state.activeSection === btn.dataset.simulation) closeSidebar();
+        else openSidebarSection(btn.dataset.simulation);
+      });
+    });
     if (dom.sidebarToggleBtn) {
       dom.sidebarToggleBtn.addEventListener("click", () => {
         if (state.sidebarOpen) closeSidebar();
@@ -2189,6 +2210,10 @@
         } else if (!state.searchQuery && existing) {
           existing.remove();
         }
+      } else if (e.target.id === "tempRange") {
+        setTemperature(e.target.valueAsNumber);
+      } else if (e.target.id === "yearRange") {
+        setDiscoveryYear(pctToYear(100 - e.target.valueAsNumber), { fromRange: true });
       } else if (e.target.id === "tempNumericInput") {
         const val = Number(e.target.value);
         if (!Number.isNaN(val)) setTemperature(val);
