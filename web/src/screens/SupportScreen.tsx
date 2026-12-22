@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 import { isFirebaseConfigured } from '../firebase';
 import { StatusBadge, useMembership } from '../Membership';
 import { useState } from 'react';
-import { CheckCircle2, Heart, Send } from 'lucide-react';
+import { CheckCircle2, Heart, Send, User as UserIcon } from 'lucide-react';
 import '../styles/support.css';
 
 const periods = ['На месяц', 'На 6 месяцев', 'Разово'];
@@ -96,6 +96,11 @@ export function SupportScreen({ user, signIn, busy }: {
       <div className="support-box support-transfer">
         <div>
           <h2 aria-live="polite">{summary}</h2>
+          <a className="support-contact" href="https://t.me/Eadweardik" target="_blank" rel="noopener noreferrer"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, background: 'transparent', color: 'var(--v2-accent)', fontSize: 14, marginTop: 6 }}
+            aria-label="Написать @Eadweardik в Telegram">
+            <UserIcon size={16} aria-hidden="true" /> @Eadweardik
+          </a>
           <p>{user
             ? 'В черновик Telegram добавятся ваш ID и сумма. Запросите реквизиты, переведите сумму по СБП и сообщите об оплате в том же чате.'
             : 'Сначала войдите через Google, чтобы связать перевод с аккаунтом.'}</p>
