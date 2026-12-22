@@ -88,6 +88,8 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
 
   const transformRef = useRef({ scale: 1, panX: 0, panY: 0, fitScale: 1 });
   const [size, setSize] = useState({ w: 300, h: 300 });
+  const fittedBoardRef = useRef<typeof board | null>(null);
+  const drawRef = useRef<() => void>(() => {});
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -274,8 +276,9 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
       panX: (size.w - board.width * fitScale) / 2,
       panY: (size.h - board.height * fitScale) / 2,
     };
-    draw();
-  }, [board, draw, size]);
+    fittedBoardRef.current = board;
+    drawRef.current();
+  }, [board, size]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -293,8 +296,19 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
   }, []);
 
   useEffect(() => {
-    resetFit();
-  }, [resetFit]);
+    drawRef.current = draw;
+  }, [draw]);
+
+  // Fit only when a new synthesis board loads (or container gets its first real size),
+  // NEVER when revealing/hiding a card or toggling reaction highlights.
+  useEffect(() => {
+    if (size.w <= 10 || size.h <= 10) return;
+    if (fittedBoardRef.current !== board) {
+      resetFit();
+    } else {
+      drawRef.current();
+    }
+  }, [board, size.w, size.h, resetFit]);
 
   useEffect(() => {
     draw();

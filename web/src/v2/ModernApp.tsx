@@ -79,6 +79,7 @@ import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
 import { TestScreenV2 } from './screens/TestScreenV2';
+import { Test2ScreenV2 } from './screens/Test2ScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { AdminStatsScreen } from '../screens/AdminStatsScreen';
@@ -100,6 +101,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   organic: 'Органический синтез',
   inorganic: 'Неорганические цепочки',
   test: 'Тест',
+  test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
   stats: 'Статистика ВсОШ',
@@ -115,7 +117,11 @@ export const ModernApp: React.FC = () => {
   const [allItems, setAllItems] = useState<CatalogItem[]>([]);
   const [inorganicItems, setInorganicItems] = useState<InorganicChainMeta[]>([]);
 
-  const [section, setSection] = useState<AppSection>(() => window.location.hash === '#test' ? 'test' : 'overview');
+  const [section, setSection] = useState<AppSection>(() => {
+    if (window.location.hash === '#test') return 'test';
+    if (window.location.hash === '#test2') return 'test2';
+    return 'overview';
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
     localStorage.getItem('aufstieg_v2_sidebar_collapsed') === 'true',
   );
@@ -177,6 +183,11 @@ export const ModernApp: React.FC = () => {
   const [seqLoading, setSeqLoading] = useState(false);
   const [seqError, setSeqError] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  const [test2Item, setTest2Item] = useState<CatalogItem | null>(null);
+  const [test2SeqStack, setTest2SeqStack] = useState<SequenceModel[]>([]);
+  const [test2SeqLoading, setTest2SeqLoading] = useState(false);
+  const [test2SeqError, setTest2SeqError] = useState<string | null>(null);
 
   const [activeChainId, setActiveChainId] = useState<string | null>(null);
   const [activeChain, setActiveChain] = useState<InorganicChainDetail | null>(null);
@@ -806,6 +817,155 @@ export const ModernApp: React.FC = () => {
     setChainError(null);
   }, []);
 
+  const openTest2Item = useCallback(async (item: CatalogItem) => {
+    setTest2Item(item);
+    setTest2SeqError(null);
+    const cached = repository.getCachedSequence(item.path);
+    if (cached) {
+      setTest2SeqStack([cached]);
+      setTest2SeqLoading(false);
+      return;
+    }
+    setTest2SeqStack([]);
+    setTest2SeqLoading(true);
+    try {
+      const seq = await repository.loadSequence(item.path);
+      if (seq) setTest2SeqStack([seq]);
+      else setTest2SeqError('Синтез не найден');
+    } catch (err) {
+      setTest2SeqError(err instanceof Error ? err.message : 'Не удалось загрузить синтез');
+    } finally {
+      setTest2SeqLoading(false);
+    }
+  }, []);
+
+  const handleBackFromTest2 = useCallback(() => {
+    if (test2SeqStack.length > 1) {
+      setTest2SeqStack((prev) => prev.slice(0, -1));
+    } else {
+      setTest2Item(null);
+      setTest2SeqStack([]);
+      setTest2SeqError(null);
+    }
+  }, [test2SeqStack.length]);
+
+  // Browser History API (Back / Forward) synchronization
+  const isPoppingRef = useRef(false);
+  const hasMountedHistoryRef = useRef(false);
+  const lastHistKeyRef = useRef<string>('');
+  const histDepthRef = useRef<number>(0);
+
+  const currentHistState = useMemo(
+    () => ({
+      aufstiegNav: true as const,
+      section,
+      activePath: activeItem?.path ?? null,
+      seqDepth: seqStack.length,
+      test2Path: test2Item?.path ?? null,
+      test2Depth: test2SeqStack.length,
+      activeChainId: activeChainId ?? null,
+      quickSearchOpen,
+      mobileMoreOpen,
+      filterPopoverOpen,
+    }),
+    [
+      section,
+      activeItem?.path,
+      seqStack.length,
+      test2Item?.path,
+      test2SeqStack.length,
+      activeChainId,
+      quickSearchOpen,
+      mobileMoreOpen,
+      filterPopoverOpen,
+    ],
+  );
+
+  const currentHistKey = useMemo(() => JSON.stringify(currentHistState), [currentHistState]);
+
+  useEffect(() => {
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false;
+      lastHistKeyRef.current = currentHistKey;
+      return;
+    }
+    const urlHash = section === 'test' || section === 'test2' ? `#${section}` : '#';
+    if (!hasMountedHistoryRef.current) {
+      hasMountedHistoryRef.current = true;
+      lastHistKeyRef.current = currentHistKey;
+      const depth = typeof window.history.state?.depth === 'number' ? window.history.state.depth : 0;
+      histDepthRef.current = depth;
+      window.history.replaceState({ ...currentHistState, depth }, '', urlHash);
+      return;
+    }
+    if (currentHistKey === lastHistKeyRef.current) return;
+    lastHistKeyRef.current = currentHistKey;
+    histDepthRef.current += 1;
+    window.history.pushState({ ...currentHistState, depth: histDepthRef.current }, '', urlHash);
+  }, [currentHistKey, currentHistState, section]);
+
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const st = e.state;
+      if (!st || !st.aufstiegNav) return;
+      isPoppingRef.current = true;
+      if (typeof st.depth === 'number') histDepthRef.current = st.depth;
+
+      setQuickSearchOpen(Boolean(st.quickSearchOpen));
+      setMobileMoreOpen(Boolean(st.mobileMoreOpen));
+      setFilterPopoverOpen(Boolean(st.filterPopoverOpen));
+
+      if (st.section && st.section !== section) {
+        setSection(st.section as AppSection);
+      }
+
+      if (!st.activePath) {
+        setActiveItem(null);
+        setSeqStack([]);
+        setSeqError(null);
+      } else if (activeItem?.path === st.activePath) {
+        const targetDepth = Math.max(1, Number(st.seqDepth) || 1);
+        setSeqStack((prev) => (prev.length > targetDepth ? prev.slice(0, targetDepth) : prev));
+      } else {
+        const it = itemsByPath.get(st.activePath);
+        if (it) {
+          setActiveItem(it);
+          const cached = repository.getCachedSequence(it.path);
+          if (cached) setSeqStack([cached]);
+        }
+      }
+
+      if (!st.test2Path) {
+        setTest2Item(null);
+        setTest2SeqStack([]);
+        setTest2SeqError(null);
+      } else if (test2Item?.path === st.test2Path) {
+        const targetDepth = Math.max(1, Number(st.test2Depth) || 1);
+        setTest2SeqStack((prev) => (prev.length > targetDepth ? prev.slice(0, targetDepth) : prev));
+      } else {
+        const it = itemsByPath.get(st.test2Path);
+        if (it) {
+          setTest2Item(it);
+          const cached = repository.getCachedSequence(it.path);
+          if (cached) setTest2SeqStack([cached]);
+        }
+      }
+
+      if (!st.activeChainId) {
+        setActiveChainId(null);
+        setActiveChain(null);
+        setChainError(null);
+      } else if (activeChainId !== st.activeChainId) {
+        setActiveChainId(st.activeChainId);
+        const cached = inorganicRepository.getCachedChain(st.activeChainId);
+        if (cached) setActiveChain(cached);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [section, activeItem?.path, test2Item?.path, activeChainId, itemsByPath]);
+
   useEffect(() => {
     const bb = getTgWebApp()?.BackButton;
     if (!bb) return;
@@ -1179,6 +1339,18 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <FlaskConical size={17} />
                 <span className="v2-nav-label">Тест</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
+              onClick={() => setSection('test2')}
+              title="Тест 2 (наша база + поиск по CbyD)"
+            >
+              <span className="v2-nav-item-left">
+                <FlaskConical size={17} />
+                <span className="v2-nav-label">Тест 2</span>
               </span>
             </button>
           </div>
@@ -1753,6 +1925,26 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
+          {section === 'test2' && (
+            <Test2ScreenV2
+              allItems={allItems}
+              favorites={favorites}
+              completed={completed}
+              defaultViewMode={defaultViewMode}
+              isDark={isDark}
+              adaptiveDark={adaptiveDark}
+              selectedItem={test2Item}
+              seqStack={test2SeqStack}
+              seqLoading={test2SeqLoading}
+              seqError={test2SeqError}
+              onOpenItem={openTest2Item}
+              onBack={handleBackFromTest2}
+              onPushSubsequence={(sub) => setTest2SeqStack((prev) => [...prev, sub])}
+              onToggleFavorite={toggleFavorite}
+              onToggleCompleted={toggleCompleted}
+            />
+          )}
+
           {section === 'collection' && (
             <CollectionScreenV2
               itemsByPath={itemsByPath}
@@ -1911,6 +2103,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <FlaskConical size={17} />
                   <span>Тест</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('test2');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <FlaskConical size={17} />
+                  <span>Тест 2</span>
                 </span>
               </button>
 

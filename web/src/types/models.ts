@@ -7,6 +7,7 @@ export type AppSection =
   | 'organic'
   | 'inorganic'
   | 'test'
+  | 'test2'
   | 'ptable'
   | 'stats'
   | 'resources'
