@@ -1,3 +1,4 @@
+import { AuthorNotes } from '../components/AuthorNotes';
 import { StatusBadge } from '../../Membership';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -690,29 +691,7 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
                 </div>
               )}
 
-              {chain.notes && chain.notes.trim().length > 0 && (
-                <div
-                  style={{
-                    paddingTop: 10,
-                    borderTop: '1px solid var(--v2-border)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <span className="v2-prop-label">Примечания автора к схеме</span>
-                  <div
-                    style={{
-                      fontSize: 12.5,
-                      lineHeight: 1.55,
-                      color: 'var(--v2-ink-muted)',
-                      whiteSpace: 'pre-line',
-                    }}
-                  >
-                    {chain.notes.trim()}
-                  </div>
-                </div>
-              )}
+              <AuthorNotes notes={chain.notes} page={chain.bookPage} />
 
               <div className="v2-chain-author-credit">
                 <div className="v2-chain-author-icon" aria-hidden="true">

@@ -1,0 +1,25 @@
+.author-notes {
+  border-top: 1px solid var(--v2-border);
+  padding-top: 12px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: var(--v2-ink-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.author-notes .note-line { display: flex; align-items: baseline; gap: 6px; }
+.author-notes strong { color: var(--v2-ink); font-weight: 600; }
+.author-notes .note-marker { color: var(--v2-accent); font-weight: 600; flex: none; }
+.author-notes .numbered { padding-left: 12px; }
+.author-notes .numbered + .numbered { margin-top: -5px; }
+.author-notes ul { padding: 0 0 0 18px; margin: 3px 0 0; list-style: disc; }
+.author-notes li + li { margin-top: 3px; }
+.author-notes li::marker { color: var(--v2-accent); }
+.note-colours { overflow-x: auto; border: 1px solid var(--v2-border); border-radius: 10px; }
+.note-colours table { border-collapse: collapse; font-size: 12px; text-align: left; width: 100%; }
+.note-colours :is(th,td) { padding: 6px 9px; white-space: nowrap; border-bottom: 1px solid var(--v2-border); }
+.note-colours th { color: var(--v2-ink); background: var(--v2-surface-2); }
+.note-colours tr th:first-child { position: sticky; left: 0; }
