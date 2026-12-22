@@ -26,6 +26,7 @@ type TestLayout = 'gallery' | 'list';
 type TestEngine = 'synarchive' | 'legacy';
 
 interface TestScreenV2Props {
+  searchRef: React.RefObject<HTMLInputElement>;
   allItems: CatalogItem[];
   favorites: Set<string>;
   completed: Set<string>;
@@ -40,6 +41,7 @@ let cachedIndex: TestNamedReactionsIndex | null = null;
 
 export const TestScreenV2: React.FC<TestScreenV2Props> = ({
   allItems,
+  searchRef,
   favorites,
   completed,
   defaultViewMode,
@@ -49,7 +51,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
   onToggleCompleted,
 }) => {
   const [engine, setEngine] = useState<TestEngine>(() =>
-    localStorage.getItem('aufstieg_v2_test_engine') === 'legacy' ? 'legacy' : 'synarchive',
+    window.location.hash !== '#test' && localStorage.getItem('aufstieg_v2_test_engine') === 'legacy' ? 'legacy' : 'synarchive',
   );
   const [rxnIndex, setRxnIndex] = useState<TestNamedReactionsIndex | null>(cachedIndex);
   const [query, setQuery] = useState('');
@@ -83,9 +85,9 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
   const scrollRafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (cachedIndex) return;
+    if (engine !== 'legacy' || cachedIndex) return;
     let cancelled = false;
-    fetch('/data/test_named_reactions_index.json')
+    fetch('./data/test_named_reactions_index.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: TestNamedReactionsIndex | null) => {
         if (!cancelled && data && data.chains) {
@@ -99,7 +101,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [engine]);
 
   const dbCountsByRxn = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -165,7 +167,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
       ro?.disconnect();
       window.removeEventListener('resize', updateSize);
     };
-  }, [filteredItems.length, selectedItem]);
+  }, [engine, filteredItems.length, selectedItem]);
 
   useEffect(() => {
     return () => {
@@ -296,6 +298,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
         isDark={isDark}
         adaptiveDark={adaptiveDark}
         modeSwitch={modeSwitch}
+        searchRef={searchRef}
       />
     );
   }
@@ -471,6 +474,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
               <Search size={15} style={{ color: 'var(--v2-ink-muted)', flexShrink: 0 }} />
               <input
                 type="text"
+                ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск по названию, автору, году или именной реакции…"

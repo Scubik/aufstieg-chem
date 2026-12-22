@@ -1,518 +1,243 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dices, LayoutGrid, List, Search, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Dices, LayoutGrid, List, Search, X } from 'lucide-react';
 import {
-  loadCbydGhIndex,
-  loadCbydGhRoute,
-  type CbydGhIndex,
-  type CbydGhIndexItem,
-  type CbydGhRoute,
+  loadCbydGhIndex, loadCbydGhRoute, loadDrawings,
+  type CbydGhIndex, type CbydGhIndexItem, type CbydGhRoute, type DrawingMap,
 } from '../../data/cbydGhRepo';
-import { renderSmilesToAcs1996Svg } from '../utils/acs1996Renderer';
+import { catalogSearch } from '../../data/cbydSearch';
+import { TOP_15_NAMED_REACTIONS, TOP_15_MAP } from '../../data/top15Reactions';
+import { CbydStructure } from '../components/CbydStructure';
 import { SynArchiveScheme } from '../components/SynArchiveScheme';
 import '../components/synarchive.css';
 
-type FilterMode = 'all' | 'total' | 'drug' | 'short' | 'long';
-type ViewLayout = 'gallery' | 'list';
+const filters = {
+  all: 'Все', total: 'Тотальные', drug: 'Лекарства', short: '≤10 шагов', long: '25+ шагов',
+};
+type Filter = keyof typeof filters;
+type Layout = 'gallery' | 'list';
 
-const SHOWCASE_IDS = [
-  { id: 'Strychnine_2011_MacMillan', label: 'Strychnine · MacMillan' },
-  { id: 'Taxol_1994_Nicolaou', label: 'Taxol · Nicolaou' },
-  { id: 'Morphine_1952_Gates', label: 'Morphine · Gates' },
-  { id: 'Oseltamivir_2006_Corey', label: 'Oseltamivir · Corey' },
+const examples = [
+  ['Strychnine_2011_MacMillan', 'Strychnine · MacMillan'],
+  ['Taxol_1994_Nicolaou', 'Taxol · Nicolaou'],
+  ['Morphine_1952_Gates', 'Morphine · Gates'],
+  ['Oseltamivir_2006_Corey', 'Oseltamivir · Corey'],
 ];
 
-const TargetPreviewSvg: React.FC<{ smiles: string; darkAdapt: boolean; width?: number; height?: number }> =
-  React.memo(({ smiles, darkAdapt, width = 220, height = 112 }) => {
-    const svg = useMemo(() => (smiles ? renderSmilesToAcs1996Svg(smiles, width, height) : null), [smiles, width, height]);
-    if (!svg) {
-      return (
-        <div
-          className={`syn-card-plate ${darkAdapt ? 'dark-adapt' : ''}`}
-          style={{ fontSize: 11, color: 'var(--v2-ink-muted)' }}
-        >
-          нет 2D-структуры
-        </div>
-      );
-    }
-    return (
-      <div
-        className={`syn-card-plate ${darkAdapt ? 'dark-adapt' : ''}`}
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
-    );
-  });
-
-interface SynArchiveTestViewProps {
+interface Props {
   isDark: boolean;
   adaptiveDark: boolean;
   modeSwitch?: React.ReactNode;
+  searchRef: React.RefObject<HTMLInputElement>;
 }
 
-export const SynArchiveTestView: React.FC<SynArchiveTestViewProps> = ({
-  isDark,
-  adaptiveDark,
-  modeSwitch,
-}) => {
-  const [indexData, setIndexData] = useState<CbydGhIndex | null>(null);
-  const [loadingIdx, setLoadingIdx] = useState(true);
+export const SynArchiveTestView: React.FC<Props> = ({ isDark, adaptiveDark, modeSwitch, searchRef }) => {
+  const [index, setIndex] = useState<CbydGhIndex | null>();
+  const [targets, setTargets] = useState<DrawingMap>();
   const [query, setQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<FilterMode>('all');
-  const [layout, setLayout] = useState<ViewLayout>(() =>
+  const [reaction, setReaction] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [layout, setLayout] = useState<Layout>(() =>
     localStorage.getItem('aufstieg_syn_layout') === 'list' ? 'list' : 'gallery',
   );
-
-  const [selectedMeta, setSelectedMeta] = useState<CbydGhIndexItem | null>(null);
-  const [selectedRoute, setSelectedRoute] = useState<CbydGhRoute | null>(null);
-  const [loadingRoute, setLoadingRoute] = useState(false);
-
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const [viewport, setViewport] = useState({ width: 1200, height: 800 });
-  const [scrollTop, setScrollTop] = useState(0);
-  const scrollRafRef = useRef<number | null>(null);
+  const [selected, setSelected] = useState<CbydGhIndexItem | null>(null);
+  const [route, setRoute] = useState<CbydGhRoute | null>();
+  const [drawings, setDrawings] = useState<DrawingMap>({});
+  const scroller = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const lastScroll = useRef(0);
+  const [viewport, setViewport] = useState({ width: 1200, height: 800, top: 0 });
 
   useEffect(() => {
-    let cancelled = false;
-    loadCbydGhIndex().then((data) => {
-      if (!cancelled) {
-        setIndexData(data);
-        setLoadingIdx(false);
+    let live = true;
+    loadCbydGhIndex().then((data) => { if (live) setIndex(data); });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (layout !== 'gallery' || targets) return;
+    let live = true;
+    loadDrawings('targets').then((data) => { if (live) setTargets(data); });
+    return () => { live = false; };
+  }, [layout, targets]);
+
+  useEffect(() => {
+    if (!selected) return;
+    let live = true;
+    Promise.all([loadCbydGhRoute(selected), loadDrawings(selected.sh)]).then(([data, art]) => {
+      if (live) {
+        setDrawings(art);
+        setRoute(data);
       }
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    return () => { live = false; };
+  }, [selected]);
 
   const counts = useMemo(() => {
-    const items = indexData?.items ?? [];
-    let drug = 0;
-    let total = 0;
-    let short = 0;
-    let long = 0;
-    for (const it of items) {
-      if (it.d) drug += 1;
-      else total += 1;
-      if (it.s > 0 && it.s <= 10) short += 1;
-      if (it.s >= 25) long += 1;
+    const result: Record<string, number> = {};
+    for (const item of index?.items ?? []) {
+      for (const id of Object.keys(item.rx)) result[id] = (result[id] ?? 0) + 1;
     }
-    return { all: items.length, total, drug, short, long };
-  }, [indexData]);
+    return result;
+  }, [index]);
 
-  const filtered = useMemo(() => {
-    const items = indexData?.items ?? [];
-    const q = query.trim().toLowerCase();
-    return items.filter((it) => {
-      if (filterMode === 'drug' && !it.d) return false;
-      if (filterMode === 'total' && it.d) return false;
-      if (filterMode === 'short' && !(it.s > 0 && it.s <= 10)) return false;
-      if (filterMode === 'long' && it.s < 25) return false;
-      if (!q) return true;
-      return (
-        it.n.toLowerCase().includes(q) ||
-        it.a.toLowerCase().includes(q) ||
-        (it.y !== null && String(it.y).includes(q)) ||
-        it.d.toLowerCase().includes(q) ||
-        it.m.toLowerCase().includes(q) ||
-        it.c.toLowerCase().includes(q)
-      );
-    });
-  }, [indexData, query, filterMode]);
+  const { focus, matches } = useMemo(() => catalogSearch(query, reaction), [query, reaction]);
+  const filtered = useMemo(() => (index?.items ?? []).filter((item) => {
+    if (filter === 'drug' && !item.d) return false;
+    if (filter === 'total' && item.d) return false;
+    if (filter === 'short' && item.s > 10) return false;
+    if (filter === 'long' && item.s < 25) return false;
+    return matches(item);
+  }), [index, filter, matches]);
 
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el || selectedMeta) return;
+  useLayoutEffect(() => {
+    lastScroll.current = 0;
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [query, reaction, filter, layout]);
+
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const boxes = grid.current;
+    if (!el || !boxes) return;
+    let frame = 0;
     const measure = () => {
+      frame = 0;
+      lastScroll.current = el.scrollTop;
       setViewport({
-        width: el.clientWidth || window.innerWidth,
-        height: el.clientHeight || window.innerHeight,
+        width: boxes.clientWidth,
+        height: el.clientHeight,
+        top: Math.max(0, el.getBoundingClientRect().top - boxes.getBoundingClientRect().top),
       });
     };
+    const scroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    el.scrollTop = lastScroll.current;
     measure();
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(measure);
-      ro.observe(el);
-    }
-    window.addEventListener('resize', measure);
+    const observer = new ResizeObserver(scroll);
+    observer.observe(el);
+    observer.observe(boxes);
+    el.addEventListener('scroll', scroll, { passive: true });
     return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
+      observer.disconnect();
+      el.removeEventListener('scroll', scroll);
+      cancelAnimationFrame(frame);
     };
-  }, [filtered.length, selectedMeta]);
+  }, [selected, filtered, layout]);
 
-  useEffect(() => {
-    const el = listRef.current;
-    if (el) el.scrollTop = 0;
-    setScrollTop(0);
-  }, [query, filterMode, layout]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
-    };
-  }, []);
-
-  const openRoute = useCallback((item: CbydGhIndexItem) => {
-    setSelectedMeta(item);
-    setSelectedRoute(null);
-    setLoadingRoute(true);
-    loadCbydGhRoute(item).then((rt) => {
-      setSelectedRoute(rt);
-      setLoadingRoute(false);
-    });
-  }, []);
-
-  const handleOpenShowcase = useCallback(
-    (id: string) => {
-      const hit = indexData?.items.find((x) => x.id === id);
-      if (hit) openRoute(hit);
-    },
-    [indexData, openRoute],
-  );
-
-  const handleRandom = useCallback(() => {
-    if (filtered.length === 0) return;
-    openRoute(filtered[Math.floor(Math.random() * filtered.length)]);
-  }, [filtered, openRoute]);
-
-  const gridMetrics = useMemo(() => {
-    const vw = viewport.width;
-    const hPad = vw <= 960 ? 28 : 52;
-    const innerW = Math.max(200, Math.min(1380, vw) - hPad);
-    if (layout === 'list') {
-      const gap = 10;
-      const cols = vw <= 640 ? 1 : Math.max(1, Math.floor((innerW + gap) / (360 + gap)));
-      return { cols, rowPitch: 84, gap };
-    }
-    const gap = 14;
-    const minCol = vw <= 640 ? 220 : 258;
-    const cols = Math.max(1, Math.floor((innerW + gap) / (minCol + gap)));
-    return { cols, rowPitch: 214, gap };
-  }, [viewport.width, layout]);
-
-  if (selectedMeta) {
+  if (selected) {
     return (
       <SynArchiveScheme
-        meta={selectedMeta}
-        route={selectedRoute}
-        loading={loadingRoute}
+        meta={selected}
+        route={route ?? null}
+        loading={route === undefined}
+        drawings={drawings}
+        focus={focus}
         isDark={isDark}
-        onBack={() => {
-          setSelectedMeta(null);
-          setSelectedRoute(null);
-        }}
+        onBack={() => { setSelected(null); setRoute(undefined); }}
       />
     );
   }
 
-  const totalRows = Math.ceil(filtered.length / gridMetrics.cols);
-  const startRow = Math.max(0, Math.floor(scrollTop / gridMetrics.rowPitch) - 2);
-  const endRow = Math.min(
-    Math.max(0, totalRows - 1),
-    Math.ceil((scrollTop + Math.max(400, viewport.height)) / gridMetrics.rowPitch) + 2,
-  );
-  const visibleSlice = filtered.slice(startRow * gridMetrics.cols, (endRow + 1) * gridMetrics.cols);
-  const topPad = startRow * gridMetrics.rowPitch;
-  const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
-  const darkAdapt = isDark && adaptiveDark;
-
+  const gallery = layout === 'gallery';
+  const gap = 14;
+  const pitch = (gallery ? 222 : 84) + gap;
+  const cols = Math.max(1, Math.floor((viewport.width + gap) / ((gallery ? 252 : 360) + gap)));
+  const total = Math.ceil(filtered.length / cols);
+  const from = Math.max(0, Math.min(total - 1, Math.floor(viewport.top / pitch) - 2));
+  const to = Math.min(total, Math.ceil((viewport.top + viewport.height) / pitch) + 3);
+  const reset = () => { setQuery(''); setReaction(''); setFilter('all'); };
+  const subset = query || reaction || filter !== 'all';
   return (
-    <div
-      ref={listRef}
-      onScroll={() => {
-        if (scrollRafRef.current !== null) return;
-        scrollRafRef.current = requestAnimationFrame(() => {
-          scrollRafRef.current = null;
-          const el = listRef.current;
-          if (el) setScrollTop(el.scrollTop);
-        });
-      }}
-      style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}
-    >
-      <div className="v2-page">
-        <div className="v2-page-head">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 className="v2-page-title">Тест · SynArchive</h1>
+    <div className="v2-scroll syn-catalog" ref={scroller}>
+      <div className="v2-container">
+        <header className="v2-page-header">
+          <div>
+            <div className="syn-tools">
+              <h1 className="v2-page-title">Тест</h1>
               {modeSwitch}
             </div>
             <div className="v2-page-subtitle">
-              {loadingIdx
-                ? 'Загрузка индекса chemistry-by-design/cbyd…'
-                : indexData
-                  ? `${filtered.length === indexData.count ? `${indexData.count} маршрутов` : `Найдено ${filtered.length} из ${indexData.count}`} · ${indexData.steps.toLocaleString('ru-RU')} шагов · ACS 1996 SVG · CC-BY-4.0`
-                  : 'Не удалось загрузить index.json'}
+              {index === undefined ? 'Загрузка каталога…' : !index ? 'Не удалось загрузить каталог' :
+                `Chemistry by Design · ${index.count.toLocaleString('ru-RU')} маршрута · ${index.steps.toLocaleString('ru-RU')} стадий`}
             </div>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="v2-pill-btn tonal"
-              onClick={handleRandom}
-              disabled={filtered.length === 0}
-              title="Открыть случайный маршрут"
-            >
-              <Dices size={15} />
-              <span>Случайный</span>
+          <div className="syn-tools">
+            <button type="button" className="v2-pill-btn tonal" disabled={!filtered.length}
+              onClick={() => setSelected(filtered[Math.floor(Math.random() * filtered.length)])}>
+              <Dices size={16} /> Случайный
             </button>
-
             <div className="v2-segmented">
-              <button
-                type="button"
-                className={`v2-seg-item ${layout === 'gallery' ? 'active' : ''}`}
-                onClick={() => {
-                  setLayout('gallery');
-                  localStorage.setItem('aufstieg_syn_layout', 'gallery');
-                }}
-                aria-label="Сетка"
-              >
-                <LayoutGrid size={14} />
-              </button>
-              <button
-                type="button"
-                className={`v2-seg-item ${layout === 'list' ? 'active' : ''}`}
-                onClick={() => {
-                  setLayout('list');
-                  localStorage.setItem('aufstieg_syn_layout', 'list');
-                }}
-                aria-label="Список"
-              >
-                <List size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Search + filters */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <div
-              className="v2-search-box"
-              style={{
-                flex: '1 1 280px',
-                maxWidth: 460,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '0 12px',
-                height: 38,
-                borderRadius: 11,
-                background: 'var(--v2-surface)',
-                border: '1px solid var(--v2-border)',
-              }}
-            >
-              <Search size={15} style={{ color: 'var(--v2-ink-muted)', flexShrink: 0 }} />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Поиск: молекула, автор, год, препарат, журнал…"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  border: 'none',
-                  outline: 'none',
-                  background: 'transparent',
-                  color: 'var(--v2-ink)',
-                  fontSize: 13.5,
-                }}
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Очистить"
-                  style={{ border: 'none', background: 'transparent', color: 'var(--v2-ink-muted)', cursor: 'pointer', padding: 2, display: 'flex' }}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(
-                [
-                  ['all', `Все (${counts.all})`],
-                  ['total', `Тотальные (${counts.total})`],
-                  ['drug', `Лекарства (${counts.drug})`],
-                  ['short', `≤10 шагов (${counts.short})`],
-                  ['long', `25+ шагов (${counts.long})`],
-                ] as Array<[FilterMode, string]>
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={`v2-chip ${filterMode === mode ? 'active' : ''}`}
-                  onClick={() => setFilterMode(mode)}
-                >
-                  {label}
+              {(['gallery', 'list'] as const).map((value) => (
+                <button key={value} type="button" aria-label={value === 'gallery' ? 'Сетка' : 'Список'}
+                  className={`v2-seg-item ${value === layout ? 'active' : ''}`}
+                  onClick={() => { setLayout(value); localStorage.setItem('aufstieg_syn_layout', value); }}>
+                  {value === 'gallery' ? <LayoutGrid size={15} /> : <List size={15} />}
                 </button>
               ))}
             </div>
           </div>
-
-          {/* Quick iconic syntheses showcase */}
-          {indexData && !query && filterMode === 'all' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 11.5,
-                  color: 'var(--v2-ink-muted)',
-                  marginRight: 2,
-                }}
-              >
-                <Sparkles size={12} />
-                <span>Примеры:</span>
-              </span>
-              {SHOWCASE_IDS.map((sc) => (
-                <button
-                  key={sc.id}
-                  type="button"
-                  className="v2-chip"
-                  onClick={() => handleOpenShowcase(sc.id)}
-                  style={{ fontSize: 11.5 }}
-                >
-                  {sc.label}
-                </button>
+        </header>
+        <div className="syn-filters">
+          <div className="syn-tools">
+            <label className="syn-query">
+              <Search size={16} />
+              <input ref={searchRef} aria-label="Поиск по каталогу" placeholder="Реакция, молекула, автор, год или DOI"
+                value={query} onChange={(e) => setQuery(e.target.value)} />
+              {query && <button type="button" onClick={() => setQuery('')} aria-label="Очистить"><X size={16} /></button>}
+            </label>
+            <select className="syn-select" aria-label="Именные реакции ВсОШ" value={reaction}
+              onChange={(e) => setReaction(e.target.value)}>
+              <option value="">Именные реакции · Топ-15 ВсОШ</option>
+              {TOP_15_NAMED_REACTIONS.map((r, i) => (
+                <option key={r.id} value={r.id}>{i + 1}. {r.ru} · {counts[r.id] ?? 0}</option>
+              ))}
+            </select>
+          </div>
+          <div className="syn-tools">
+            {(Object.keys(filters) as Filter[]).map((id) => (
+              <button key={id} type="button" className={`v2-chip ${filter === id ? 'active' : ''}`}
+                onClick={() => setFilter(id)}>{filters[id]}</button>
+            ))}
+            {subset && <button type="button" className="syn-reset" onClick={reset}>Сбросить</button>}
+            <span className="syn-count" aria-live="polite">Найдено {filtered.length.toLocaleString('ru-RU')}</span>
+          </div>
+          {focus.length > 0 ? (
+            <div className="syn-help">
+              {focus.map((id) => TOP_15_MAP[id].ru).join(' · ')}. Числа в списке показывают количество маршрутов CbyD.
+              Знак ≈ означает совпадение по структуре и условиям.
+            </div>
+          ) : !subset && index && (
+            <div className="syn-tools syn-examples">
+              {examples.map(([id, name]) => (
+                <button key={id} type="button" onClick={() => setSelected(index.items.find((i) => i.id === id) ?? null)}>{name}</button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Results */}
-        {loadingIdx ? (
-          <div className="v2-empty" style={{ padding: '64px 16px', fontSize: 14 }}>
-            Загрузка каталога CbyD…
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="v2-empty" style={{ padding: '48px 16px' }}>
-            <Search size={28} style={{ opacity: 0.35 }} />
-            <div style={{ fontSize: 15, fontWeight: 600 }}>Ничего не найдено</div>
-          </div>
-        ) : (
-          <div style={{ paddingTop: topPad, paddingBottom: bottomPad }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${gridMetrics.cols}, minmax(0, 1fr))`,
-                gap: gridMetrics.gap,
-              }}
-            >
-              {visibleSlice.map((item) => {
-                const sub = [
-                  [item.a, item.y].filter(Boolean).join(' '),
-                  item.d ? `${item.d}${item.m ? ` (${item.m})` : ''}` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ');
-
-                if (layout === 'list') {
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="syn-card"
-                      onClick={() => openRoute(item)}
-                      style={{ flexDirection: 'row', alignItems: 'center', height: 74, padding: '8px 12px' }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            fontSize: 14,
-                            color: 'var(--v2-ink)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.n}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: 'var(--v2-ink-muted)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {sub || item.c}
-                        </div>
-                      </div>
-                      <span
-                        className="v2-stage-badge"
-                        style={{ fontSize: 11, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
-                      >
-                        {item.s} шагов
-                      </span>
-                    </button>
-                  );
-                }
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="syn-card"
-                    onClick={() => openRoute(item)}
-                    style={{ height: 200 }}
-                  >
-                    <TargetPreviewSvg smiles={item.t} darkAdapt={darkAdapt} />
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontFamily: "Georgia, 'Times New Roman', serif",
-                            fontWeight: 700,
-                            fontSize: 14,
-                            lineHeight: 1.2,
-                            color: 'var(--v2-ink)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {item.n}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11.5,
-                            color: 'var(--v2-ink-muted)',
-                            marginTop: 2,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {sub || item.c}
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: 600,
-                          padding: '2px 7px',
-                          borderRadius: 999,
-                          background: 'var(--v2-surface-2)',
-                          color: 'var(--v2-ink-2)',
-                          flexShrink: 0,
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        {item.s}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <div ref={grid} className="syn-grid" style={{
+          paddingTop: from * pitch, paddingBottom: (total - to) * pitch,
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap,
+        }}>
+          {filtered.slice(from * cols, to * cols).map((item) => {
+            const tags = (focus.length ? focus : Object.keys(item.rx)).filter((id) => item.rx[id])
+              .map((id) => `${TOP_15_MAP[id].short} · ${item.rx[id].join(', ')}`).join('   /   ');
+            return (
+              <button key={item.id} type="button" className={`syn-card ${gallery ? '' : 'is-list'}`} onClick={() => setSelected(item)}>
+                {gallery && (
+                  <div className={`syn-card-plate ${isDark && adaptiveDark ? 'dark-adapt' : ''}`}>
+                    {targets ? <CbydStructure drawing={targets[item.t]} label={item.n} scale={1.3} /> : '…'}
+                  </div>
+                )}
+                <div className="syn-card-text">
+                  <strong>{item.n}</strong>
+                  <span>{[item.a, item.y, item.d].filter(Boolean).join(' · ') || item.c}</span>
+                  {tags && <span className="syn-tags" title={tags} aria-label={`Реакции и номера шагов: ${tags}`}>{tags}</span>}
+                </div>
+                <span className="syn-size" title="Количество шагов">{item.s}</span>
+              </button>
+            );
+          })}
+        </div>
+        {index && !filtered.length && <div className="v2-empty">Ничего не найдено</div>}
       </div>
     </div>
   );

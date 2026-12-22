@@ -17,8 +17,8 @@ export const TOP_15_NAMED_REACTIONS: Top15ReactionMeta[] = [
   { id: 'Sonogashira Coupling', short: 'Sonogashira', ru: 'Сочетание Соногаширы', statsCount: 13 },
   { id: 'Brown Hydroboration', short: 'Brown', ru: 'Гидроборирование–окисление по Брауну', statsCount: 12 },
   { id: 'Swern Oxidation', short: 'Swern', ru: 'Окисление по Сверну', statsCount: 12 },
-  { id: 'Ozonolysis', short: 'Ozonolysis', ru: 'Озонолиз (по Гарриесу)', statsCount: 11 },
   { id: 'Friedel-Crafts Alkylation', short: 'Friedel–Crafts', ru: 'Алкилирование по Фриделю–Крафтсу', statsCount: 11 },
+  { id: 'Ozonolysis', short: 'Ozonolysis', ru: 'Озонолиз (по Гарриесу)', statsCount: 11 },
   { id: 'Prilezhaev Reaction', short: 'Prilezhaev', ru: 'Эпоксидирование по Прилежаеву', statsCount: 10 },
   { id: 'Horner-Wadsworth-Emmons Reaction', short: 'HWE', ru: 'Реакция Хорнера–Уодсворта–Эммонса', statsCount: 10 },
 ];

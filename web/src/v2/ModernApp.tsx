@@ -115,7 +115,7 @@ export const ModernApp: React.FC = () => {
   const [allItems, setAllItems] = useState<CatalogItem[]>([]);
   const [inorganicItems, setInorganicItems] = useState<InorganicChainMeta[]>([]);
 
-  const [section, setSection] = useState<AppSection>('overview');
+  const [section, setSection] = useState<AppSection>(() => window.location.hash === '#test' ? 'test' : 'overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
     localStorage.getItem('aufstieg_v2_sidebar_collapsed') === 'true',
   );
@@ -137,6 +137,15 @@ export const ModernApp: React.FC = () => {
   const [collectionQuery, setCollectionQuery] = useState('');
   const [statsQuery, setStatsQuery] = useState('');
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const testSearchRef = useRef<HTMLInputElement | null>(null);
+  const focusTestSearch = () => {
+    const input = testSearchRef.current;
+    if (!input) return false;
+    input.scrollIntoView({ block: 'center' });
+    input.focus();
+    input.select();
+    return true;
+  };
   const topSearchRef = useRef<HTMLInputElement | null>(null);
   const topSearchWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -354,6 +363,7 @@ export const ModernApp: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (focusTestSearch()) return;
         if (isSearchableSection && !activeItem && !activeChainId) {
           topSearchRef.current?.focus();
           topSearchRef.current?.select();
@@ -1300,13 +1310,14 @@ export const ModernApp: React.FC = () => {
                 type="button"
                 className="v2-cmd-trigger"
                 onClick={() => {
+                  if (focusTestSearch()) return;
                   setQuickSearchOpen(true);
                   setCmdIndex(0);
                 }}
                 aria-label="Глобальный поиск"
               >
                 <Search size={15} color="var(--v2-ink-muted)" />
-                <span className="v2-cmd-trigger-text">{activeSearchPlaceholder}</span>
+                <span className="v2-cmd-trigger-text">{section === 'test' ? 'Поиск реакции или синтеза' : activeSearchPlaceholder}</span>
                 <span className="v2-kbd">Ctrl K</span>
               </button>
             )}
@@ -1730,6 +1741,7 @@ export const ModernApp: React.FC = () => {
 
           {section === 'test' && (
             <TestScreenV2
+              searchRef={testSearchRef}
               allItems={allItems}
               favorites={favorites}
               completed={completed}

@@ -15,7 +15,9 @@ export interface CbydGhIndexItem {
   c: string;
   doi: string;
   s: number;
-  /** Target molecule canonical SMILES (last step product) */
+  /** Target and matched steps use one-based positions in the source route. */
+  target: number;
+  rx: Record<string, number[]>;
   t: string;
   sh: number;
 }
@@ -35,9 +37,12 @@ export type ConditionPair = [string] | [string, string];
 
 export interface CbydGhStep {
   k: string;
+  smiles: string;
   r: string[];
   p: string;
   desc?: string;
+  explicit?: string[];
+  reviewed?: Record<string, string>;
   reag?: ConditionPair[];
   cat?: ConditionPair[];
   lig?: ConditionPair[];
@@ -60,6 +65,37 @@ export interface CbydGhRoute {
   steps: CbydGhStep[];
 }
 
+export type Drawing = [
+  width: number, height: number, strokes: string, solids: string,
+  labels: [x: number, y: number, size: number, glyph: string][],
+];
+export type DrawingMap = Record<string, Drawing>;
+
+const drawingCache = new Map<string, Promise<DrawingMap>>();
+const fileName = (n: number) => String(n).padStart(2, '0');
+
+export function loadDrawings(group: 'targets' | 'conditions' | number): Promise<DrawingMap> {
+  const key = typeof group === 'number' ? fileName(group) : group;
+  const cached = drawingCache.get(key);
+  if (cached) return cached;
+  const pending = fetch(`./data/cbyd_gh/drawings/${key}.json`)
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json() as Promise<DrawingMap>;
+    })
+    .catch(() => {
+      drawingCache.delete(key);
+      return {};
+    });
+  // Keep the gallery and popover data, plus a few recently opened route sets.
+  if (drawingCache.size >= 6) {
+    const oldest = [...drawingCache.keys()].find((k) => /^\d+$/.test(k));
+    if (oldest) drawingCache.delete(oldest);
+  }
+  drawingCache.set(key, pending);
+  return pending;
+}
+
 type ShardMap = Record<string, CbydGhRoute>;
 
 let indexPromise: Promise<CbydGhIndex | null> | null = null;
@@ -67,7 +103,7 @@ const shardCache = new Map<number, Promise<ShardMap>>();
 
 export function loadCbydGhIndex(): Promise<CbydGhIndex | null> {
   if (!indexPromise) {
-    indexPromise = fetch('./data/cbyd_gh/index.json')
+    indexPromise = fetch('./data/cbyd_gh/index.json?v=2')
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   }
@@ -77,7 +113,7 @@ export function loadCbydGhIndex(): Promise<CbydGhIndex | null> {
 export function loadCbydGhRoute(item: Pick<CbydGhIndexItem, 'id' | 'sh'>): Promise<CbydGhRoute | null> {
   let prom = shardCache.get(item.sh);
   if (!prom) {
-    const file = `./data/cbyd_gh/shards/${String(item.sh).padStart(2, '0')}.json`;
+    const file = `./data/cbyd_gh/shards/${fileName(item.sh)}.json?v=2`;
     prom = fetch(file)
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}));
@@ -142,7 +178,7 @@ export function formatTemp(raw: string): string {
   if (/^-?\d+(\.\d+)?(\s*(to|[-–])\s*-?\d+(\.\d+)?)?$/.test(s)) {
     return `${s} °C`;
   }
-  if (/^rt$/i.test(s) || /^r\.t\.$/i.test(s)) return 'rt';
+  if (/^rt$/i.test(s) || /^r\.t\.$/i.test(s)) return 'RT';
   return s.replace(/\s*oC\b/g, ' °C');
 }
 
@@ -154,13 +190,11 @@ export function formatYield(raw: string): string {
   return s;
 }
 
-/**
- * Splits a multi-step raw_description like "1) DIBAL-H; CH2Cl2; 2) TFA" or extracts
- * any trailing named-reaction hint if present.
- */
+/** Group the structured reagents and conditions around the arrow. */
 export function buildStepGroups(step: CbydGhStep): {
   above: Array<{ label: string; smiles?: string; kind: 'reag' | 'cat' | 'lig' }>;
   below: Array<{ label: string; smiles?: string; kind: 'solv' | 'mod' | 'temp' }>;
+  duration: string;
   yieldText: string;
 } {
   const above: Array<{ label: string; smiles?: string; kind: 'reag' | 'cat' | 'lig' }> = [];
@@ -186,6 +220,18 @@ export function buildStepGroups(step: CbydGhStep): {
     below.push({ label: formatTemp(t), kind: 'temp' });
   }
 
+  // Match the source order, including multi-part reagent sequences.
+  const text = step.desc?.toLowerCase() ?? '';
+  const position = (tok: { label: string }) => {
+    const raw = tok.label.toLowerCase().replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080));
+    const i = text.indexOf(raw);
+    return i < 0 ? text.length : i;
+  };
+  above.sort((a, b) => position(a) - position(b));
+  if (text.includes('reflux') && !below.some((t) => t.label.toLowerCase() === 'reflux')) {
+    below.push({ label: 'Reflux', kind: 'temp' });
+  }
+
   // Fallback if structured fields are empty but raw_description exists
   if (above.length === 0 && below.length === 0 && step.desc) {
     const parts = step.desc.split(';').map((x) => x.trim()).filter(Boolean);
@@ -196,5 +242,7 @@ export function buildStepGroups(step: CbydGhStep): {
   }
 
   const yieldText = (step.yld ?? []).map(formatYield).filter(Boolean).join(', ');
-  return { above, below, yieldText };
+  const times = text.match(/(?:^|[\s;,])\d+(?:\.\d+)?\s*(?:h|min|hr|hrs|hours?|days?|d)\b/g) ?? [];
+  const duration = step.cat || step.lig || step.reag || step.solv || step.temp ? times.map((value) => value.replace(/^[\s;,]+/, '').replace(/(\d)([a-z])/, '$1 $2')).join(', ') : '';
+  return { above, below, duration, yieldText };
 }

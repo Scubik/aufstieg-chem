@@ -1,183 +1,81 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, ExternalLink, FileText, Moon, Sun, X } from 'lucide-react';
 import {
-  ArrowLeft,
-  Check,
-  Copy,
-  CornerDownRight,
-  ExternalLink,
-  FileText,
-  Moon,
-  Sun,
-  X,
-} from 'lucide-react';
-import {
-  buildStepGroups,
-  type CbydGhIndexItem,
-  type CbydGhRoute,
-  type CbydGhStep,
+  buildStepGroups, loadDrawings,
+  type CbydGhIndexItem, type CbydGhRoute, type CbydGhStep, type DrawingMap,
 } from '../../data/cbydGhRepo';
-import { renderSmilesToAcs1996Svg } from '../utils/acs1996Renderer';
+import { TOP_15_MAP } from '../../data/top15Reactions';
+import { CbydStructure } from './CbydStructure';
 import './synarchive.css';
 
 type Density = 's' | 'm' | 'l';
 
-const DENSITY_SPEC: Record<
-  Density,
-  { molW: number; molH: number; partnerW: number; partnerH: number; arrowW: number; perRowMin: number }
-> = {
-  s: { molW: 136, molH: 98, partnerW: 86, partnerH: 64, arrowW: 128, perRowMin: 270 },
-  m: { molW: 172, molH: 124, partnerW: 104, partnerH: 76, arrowW: 158, perRowMin: 336 },
-  l: { molW: 214, molH: 152, partnerW: 124, partnerH: 90, arrowW: 184, perRowMin: 406 },
-};
-
-interface AcsSvgBoxProps {
-  smiles: string;
-  width: number;
-  height: number;
-}
-
-export const AcsSvgBox: React.FC<AcsSvgBoxProps> = React.memo(({ smiles, width, height }) => {
-  const svg = useMemo(() => renderSmilesToAcs1996Svg(smiles, width, height), [smiles, width, height]);
-
-  if (!svg) {
-    return (
-      <div
-        style={{
-          width,
-          height: Math.min(height, 64),
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 10,
-          color: 'var(--syn-ink-muted)',
-          textAlign: 'center',
-          padding: 4,
-          wordBreak: 'break-all',
-          overflow: 'hidden',
-        }}
-      >
-        {smiles ? smiles.slice(0, 42) : '—'}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="syn-mol-svg"
-      style={{ width, maxHeight: height }}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
-  );
-});
-
 type PopoverState =
-  | {
-      kind: 'mol';
-      title: string;
-      subtitle?: string;
-      smiles: string;
-      x: number;
-      y: number;
-    }
-  | {
-      kind: 'step';
-      stepNumber: number;
-      step: CbydGhStep;
-      x: number;
-      y: number;
-    };
+  | { kind: 'mol'; title: string; subtitle?: string; smiles: string; x: number; y: number }
+  | { kind: 'step'; stepNumber: number; step: CbydGhStep; x: number; y: number };
 
-interface RenderNode {
-  stepIdx: number;
-  step: CbydGhStep;
-  chained: boolean;
-  startSmiles: string | null; // null if chained from prev step
-  partners: string[]; // extra convergent co-reactants
-}
-
-function buildLinearSequence(steps: CbydGhStep[]): RenderNode[] {
-  const nodes: RenderNode[] = [];
-  let prevProd: string | null = null;
-  for (let i = 0; i < steps.length; i++) {
-    const st = steps[i];
-    const reactants = st.r || [];
-    const chained = Boolean(prevProd && reactants.includes(prevProd));
-    if (chained && prevProd) {
-      const partners = reactants.filter((r) => r !== prevProd).slice(0, 1);
-      nodes.push({
-        stepIdx: i,
-        step: st,
-        chained: true,
-        startSmiles: null,
-        partners,
-      });
-    } else {
-      const startSmiles = reactants[0] ?? null;
-      const partners = reactants.slice(1, 2);
-      nodes.push({
-        stepIdx: i,
-        step: st,
-        chained: false,
-        startSmiles,
-        partners,
-      });
-    }
-    prevProd = st.p || null;
-  }
-  return nodes;
-}
-
-interface SynArchiveSchemeProps {
+interface Props {
   meta: CbydGhIndexItem;
   route: CbydGhRoute | null;
+  drawings: DrawingMap;
+  focus: string[];
   loading: boolean;
   isDark: boolean;
   onBack: () => void;
 }
 
-export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
-  meta,
-  route,
-  loading,
-  isDark,
-  onBack,
+function partsOf(steps: CbydGhStep[]) {
+  const parts: number[][] = [];
+  steps.forEach((step, i) => {
+    if (!i || !step.r.includes(steps[i - 1].p)) parts.push([]);
+    parts[parts.length - 1].push(i);
+  });
+  return parts;
+}
+
+export const SynArchiveScheme: React.FC<Props> = ({
+  meta, route, drawings, focus, loading, isDark, onBack,
 }) => {
   const [density, setDensity] = useState<Density>(() => {
     const saved = localStorage.getItem('aufstieg_syn_density');
     return saved === 's' || saved === 'l' ? saved : 'm';
   });
-  const [paperLightOverride, setPaperLightOverride] = useState<boolean>(() => {
-    const saved = localStorage.getItem('aufstieg_syn_paper');
-    return saved === 'light';
-  });
+  const [paperLightOverride, setPaperLightOverride] = useState(
+    () => localStorage.getItem('aufstieg_syn_paper') !== 'auto',
+  );
   const [popover, setPopover] = useState<PopoverState | null>(null);
+  const [conditions, setConditions] = useState<DrawingMap>();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const sheetRef = useRef<HTMLDivElement | null>(null);
-  const [sheetWidth, setSheetWidth] = useState<number>(1100);
-
+  const [hit, setHit] = useState(0);
+  const sheet = useRef<HTMLDivElement>(null);
+  const scale = { s: 0.8, m: 1, l: 1.35 }[density];
   const effectiveDark = isDark && !paperLightOverride;
-  const spec = DENSITY_SPEC[density];
+  const parts = useMemo(() => partsOf(route?.steps ?? []), [route]);
+  const hits = useMemo(
+    () => [...new Set(focus.flatMap((id) => meta.rx[id] ?? []))].sort((a, b) => a - b),
+    [focus, meta],
+  );
+  const stepNames = (num: number) => Object.keys(meta.rx).filter((id) => meta.rx[id].includes(num));
+  const current = hits[hit];
+  useEffect(() => {
+    if (!route || !current) return;
+    const center = () => {
+      sheet.current?.querySelector(`[data-step="${current}"]`)?.scrollIntoView({ block: 'center', inline: 'center' });
+    };
+    const frame = requestAnimationFrame(center);
+    window.addEventListener('resize', center);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', center);
+    };
+  }, [route, current, density]);
 
   useEffect(() => {
-    const el = sheetRef.current;
-    if (!el) return;
-    const measure = () => {
-      const cs = window.getComputedStyle(el);
-      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      setSheetWidth(Math.max(280, el.clientWidth - pad));
-    };
-    measure();
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(measure);
-      ro.observe(el);
-    }
-    window.addEventListener('resize', measure);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [loading]);
+    if (popover?.kind !== 'mol' || drawings[popover.smiles] || conditions) return;
+    let live = true;
+    loadDrawings('conditions').then((data) => { if (live) setConditions(data); });
+    return () => { live = false; };
+  }, [popover, drawings, conditions]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -218,39 +116,6 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
       return next;
     });
   };
-
-  // Chunk sequence into SynArchive rows, splitting cleanly on branch breaks
-  const rows = useMemo(() => {
-    const steps = route?.steps ?? [];
-    if (steps.length === 0) return [];
-    const nodes = buildLinearSequence(steps);
-    const maxCols = Math.max(1, Math.floor((sheetWidth - spec.molW - 12) / spec.perRowMin));
-    const out: Array<{ items: RenderNode[]; isNewBranch: boolean; continuesPrev: boolean }> = [];
-    let cur: RenderNode[] = [];
-    let curIsBranch = false;
-    let curContinues = false;
-
-    for (let i = 0; i < nodes.length; i++) {
-      const nd = nodes[i];
-      if (!nd.chained && cur.length > 0) {
-        out.push({ items: cur, isNewBranch: curIsBranch, continuesPrev: curContinues });
-        cur = [nd];
-        curIsBranch = true;
-        curContinues = false;
-      } else if (cur.length >= maxCols) {
-        out.push({ items: cur, isNewBranch: curIsBranch, continuesPrev: curContinues });
-        cur = [nd];
-        curIsBranch = false;
-        curContinues = nd.chained;
-      } else {
-        cur.push(nd);
-      }
-    }
-    if (cur.length > 0) {
-      out.push({ items: cur, isNewBranch: curIsBranch, continuesPrev: curContinues });
-    }
-    return out;
-  }, [route, sheetWidth, spec.molW, spec.perRowMin]);
 
   const bg = route?.bg;
   const title = bg?.n || meta.n;
@@ -293,9 +158,9 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
 
   const popStyle = useMemo<React.CSSProperties>(() => {
     if (!popover) return {};
-    const maxW = 360;
+    const maxW = Math.min(window.innerWidth - 24, 380);
     const left = Math.max(12, Math.min(window.innerWidth - maxW - 12, popover.x - maxW / 2));
-    const estH = popover.kind === 'step' ? 300 : 260;
+    const estH = Math.min(window.innerHeight - 24, popover.kind === 'step' ? 450 : 380);
     const top =
       popover.y + 10 + estH <= window.innerHeight - 12
         ? popover.y + 10
@@ -312,9 +177,15 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
             <ArrowLeft size={15} />
             <span>Назад к списку</span>
           </button>
-          <span className="v2-stage-badge" style={{ fontSize: 11.5 }}>
-            SynArchive · ACS 1996
-          </span>
+          {hits.length > 0 && (
+            <div className="syn-jump">
+              <button type="button" aria-label="Предыдущее совпадение" disabled={hits.length === 1}
+                onClick={() => setHit((hit + hits.length - 1) % hits.length)}><ChevronUp size={16} /></button>
+              <span>Шаг {current} · {hit + 1} из {hits.length}</span>
+              <button type="button" aria-label="Следующее совпадение" disabled={hits.length === 1}
+                onClick={() => setHit((hit + 1) % hits.length)}><ChevronDown size={16} /></button>
+            </div>
+          )}
         </div>
 
         <div className="syn-topbar-group">
@@ -351,7 +222,7 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
               onClick={() =>
                 copyText(
                   route.steps
-                    .map((st, i) => `${i + 1}. ${st.r.join('.')}>>${st.p}  // ${st.desc ?? ''}`)
+                    .map((st, i) => `${i + 1}. ${st.smiles}  // ${st.desc ?? ''}`)
                     .join('\n'),
                   'all',
                 )
@@ -365,276 +236,106 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
         </div>
       </div>
 
-      {/* Paper Sheet */}
-      <div className="syn-paper-sheet" ref={sheetRef}>
+      <div className="syn-paper-sheet" ref={sheet}>
         <header className="syn-header">
-          <div className="syn-title-block">
-            <h1 className="syn-title">{title}</h1>
-            <div className="syn-meta-line">
-              {(author || year) && (
-                <span className="syn-author-year">
-                  {[author, year].filter(Boolean).join(' ')}
-                </span>
-              )}
-              {drug && (
+          <h1 className="syn-title">Синтез · {title}</h1>
+          {route && (
+            <button type="button" className="syn-hero syn-mol-btn" onClick={(e) => openMolPop(e, title, meta.t)}>
+              <CbydStructure drawing={drawings[meta.t]} label={title} scale={2} />
+            </button>
+          )}
+          <div className="syn-info">
+            <dl>
+              {author && <><dt>Автор</dt><dd>{author}</dd></>}
+              {year && <><dt>Год публикации</dt><dd>{year}</dd></>}
+              {drug && <><dt>Препарат</dt><dd>{[drug, manu].filter(Boolean).join(' · ')}</dd></>}
+              <dt>Число стадий</dt><dd>{meta.s}</dd>
+              {(citation || doi) && (
                 <>
-                  {(author || year) && <span className="syn-sep">•</span>}
-                  <span>
-                    {drug}
-                    {manu ? ` (${manu})` : ''}
-                  </span>
+                  <dt>Публикация</dt>
+                  <dd>{doi ? <a href={`https://doi.org/${doi}`} target="_blank" rel="noreferrer">
+                    {citation || doi} <ExternalLink size={13} />
+                  </a> : citation}</dd>
                 </>
               )}
-              {citation && (
-                <>
-                  <span className="syn-sep">•</span>
-                  <span>{citation}</span>
-                </>
-              )}
-              {doi && (
-                <>
-                  <span className="syn-sep">•</span>
-                  <a
-                    className="syn-doi-link"
-                    href={`https://doi.org/${doi}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <span>DOI</span>
-                    <ExternalLink size={12} />
-                  </a>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="syn-target-summary">
-            <span className="syn-step-pill">{meta.s} шагов</span>
+            </dl>
           </div>
         </header>
-
         {loading ? (
-          <div style={{ padding: '64px 0', textAlign: 'center', color: 'var(--syn-ink-muted)', fontSize: 14 }}>
-            Загрузка маршрута из CbyD…
-          </div>
-        ) : !route || route.steps.length === 0 ? (
-          <div style={{ padding: '64px 0', textAlign: 'center', color: 'var(--syn-ink-muted)', fontSize: 14 }}>
-            Не удалось загрузить шаги маршрута.
-          </div>
-        ) : (
-          <div className="syn-scheme">
-            {rows.map((row, rIdx) => {
-              const lastStepIdx = route.steps.length - 1;
-              return (
-                <React.Fragment key={rIdx}>
-                  {row.isNewBranch && (
-                    <div className="syn-branch-divider">
-                      <span>Параллельный фрагмент / новая стадия</span>
-                    </div>
-                  )}
-                  <div className="syn-row">
-                    {row.continuesPrev && (
-                      <div className="syn-row-turn" title="Продолжение предыдущей строки">
-                        <CornerDownRight size={18} />
+          <div className="syn-empty">Загрузка маршрута…</div>
+        ) : !route?.steps.length ? (
+          <div className="syn-empty">Не удалось загрузить маршрут.</div>
+        ) : parts.map((part, partIndex) => (
+          <section key={partIndex} className="syn-part">
+            <h2>Часть {partIndex + 1} из {parts.length}</h2>
+            <div className="syn-scheme">
+              {part.map((i, index) => {
+                const step = route.steps[i];
+                const num = i + 1;
+                const reactants = step.r.filter((r) => index === 0 || r !== route.steps[i - 1].p);
+                const { above, below, duration, yieldText } = buildStepGroups(step);
+                const temperatures = below.filter((t) => t.kind === 'temp').map((t) => t.label)
+                  .filter((temp, j, list) => j === 0 || list[j - 1] !== temp);
+                const info = [temperatures.join(' → '), duration, yieldText]
+                  .filter(Boolean).join(', ');
+                const names = stepNames(num);
+                const tokens = (values: Array<{ label: string; smiles?: string }>) =>
+                  values.map((tok, j) => (
+                    <React.Fragment key={j}>
+                      {j > 0 && ', '}
+                      {tok.smiles ? (
+                        <button type="button" className="syn-tok" onClick={(e) => openMolPop(e, tok.label, tok.smiles!)}
+                          title={`Показать структуру ${tok.label}`}>{tok.label}</button>
+                      ) : tok.label}
+                    </React.Fragment>
+                  ));
+                const width = Math.max(174, Math.round(200 * scale));
+                return (
+                  <React.Fragment key={i}>
+                    {reactants.length > 0 && (
+                      <div className="syn-start">
+                        {reactants.map((s, j) => (
+                          <React.Fragment key={s}>
+                            {(j > 0 || index > 0) && <span>+</span>}
+                            <button type="button" className="syn-mol-btn" onClick={(e) => openMolPop(e, `Исходное соединение · шаг ${num}`, s)}>
+                              <CbydStructure drawing={drawings[s]} label={`Исходное соединение, шаг ${num}`} scale={scale} />
+                            </button>
+                          </React.Fragment>
+                        ))}
                       </div>
                     )}
-
-                    {row.items.map((nd, idxInRow) => {
-                      const isTarget = nd.stepIdx === lastStepIdx;
-                      const stepNum = nd.stepIdx + 1;
-                      const { above, below, yieldText } = buildStepGroups(nd.step);
-
-                      return (
-                        <React.Fragment key={nd.step.k || nd.stepIdx}>
-                          {/* Starting material box for first node of a branch */}
-                          {idxInRow === 0 && nd.startSmiles && (
-                            <button
-                              type="button"
-                              className="syn-mol-btn"
-                              onClick={(e) =>
-                                openMolPop(e, `Исходное соединение (шаг ${stepNum})`, nd.startSmiles!)
-                              }
-                              title="Нажмите, чтобы посмотреть SMILES"
-                            >
-                              <AcsSvgBox
-                                smiles={nd.startSmiles}
-                                width={spec.molW}
-                                height={spec.molH}
-                              />
-                            </button>
-                          )}
-
-                          {/* Optional convergent co-reactant */}
-                          {nd.partners.length > 0 && (
-                            <div className="syn-partner-wrap">
-                              <span className="syn-plus">+</span>
-                              <button
-                                type="button"
-                                className="syn-mol-btn"
-                                onClick={(e) =>
-                                  openMolPop(
-                                    e,
-                                    `Со-реагент (шаг ${stepNum})`,
-                                    nd.partners[0],
-                                  )
-                                }
-                                title="Со-реагент (нажмите для SMILES)"
-                              >
-                                <AcsSvgBox
-                                  smiles={nd.partners[0]}
-                                  width={spec.partnerW}
-                                  height={spec.partnerH}
-                                />
-                              </button>
-                            </div>
-                          )}
-
-                          {/* Classic SynArchive reaction arrow + conditions */}
-                          <div
-                            className="syn-arrow-block"
-                            style={{ minWidth: spec.arrowW }}
-                          >
-                            <div className="syn-arrow-head-row">
-                              <button
-                                type="button"
-                                className="syn-step-num"
-                                onClick={(e) => openStepPop(e, stepNum, nd.step)}
-                                title="Открыть описание шага"
-                              >
-                                {stepNum}
-                              </button>
-                            </div>
-
-                            <div className="syn-cond-above">
-                              {above.map((tok, ti) => {
-                                const isLast = ti === above.length - 1;
-                                const cls = [
-                                  'syn-tok',
-                                  tok.kind,
-                                  tok.smiles ? 'clickable' : '',
-                                  !isLast ? 'sep' : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ');
-                                return tok.smiles ? (
-                                  <button
-                                    key={ti}
-                                    type="button"
-                                    className={cls}
-                                    onClick={(e) =>
-                                      openMolPop(
-                                        e,
-                                        tok.label,
-                                        tok.smiles!,
-                                        tok.kind === 'cat'
-                                          ? 'Катализатор'
-                                          : tok.kind === 'lig'
-                                            ? 'Лиганд'
-                                            : 'Реагент',
-                                      )
-                                    }
-                                    title={`Показать 2D-структуру: ${tok.label}`}
-                                  >
-                                    {tok.label}
-                                  </button>
-                                ) : (
-                                  <span key={ti} className={cls}>
-                                    {tok.label}
-                                  </span>
-                                );
-                              })}
-                            </div>
-
-                            <div
-                              className="syn-arrow-svg-wrap"
-                              onClick={(e) => openStepPop(e, stepNum, nd.step)}
-                              title="Нажмите, чтобы раскрыть все условия шага"
-                            >
-                              <svg viewBox="0 0 120 12" preserveAspectRatio="none">
-                                <line
-                                  x1="0"
-                                  y1="6"
-                                  x2="112"
-                                  y2="6"
-                                  stroke="var(--syn-ink)"
-                                  strokeWidth="1.25"
-                                />
-                                <polygon
-                                  points="110,2.5 119,6 110,9.5"
-                                  fill="var(--syn-ink)"
-                                />
-                              </svg>
-                            </div>
-
-                            <div className="syn-cond-below">
-                              {below.map((tok, ti) => {
-                                const isLast = ti === below.length - 1;
-                                const cls = [
-                                  'syn-tok',
-                                  tok.kind,
-                                  tok.smiles ? 'clickable' : '',
-                                  !isLast ? 'sep' : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ');
-                                return tok.smiles ? (
-                                  <button
-                                    key={ti}
-                                    type="button"
-                                    className={cls}
-                                    onClick={(e) =>
-                                      openMolPop(e, tok.label, tok.smiles!, 'Растворитель')
-                                    }
-                                    title={`Показать 2D-структуру: ${tok.label}`}
-                                  >
-                                    {tok.label}
-                                  </button>
-                                ) : (
-                                  <span key={ti} className={cls}>
-                                    {tok.label}
-                                  </span>
-                                );
-                              })}
-                            </div>
-
-                            {yieldText && <div className="syn-yield">{yieldText}</div>}
-                          </div>
-
-                          {/* Product molecule */}
-                          {nd.step.p && (
-                            <button
-                              type="button"
-                              className={`syn-mol-btn ${isTarget ? 'target' : ''}`}
-                              onClick={(e) =>
-                                openMolPop(
-                                  e,
-                                  isTarget ? `${title} (продукт)` : `Интермедиат ${stepNum}`,
-                                  nd.step.p,
-                                )
-                              }
-                              title="Нажмите, чтобы посмотреть SMILES"
-                            >
-                              <AcsSvgBox
-                                smiles={nd.step.p}
-                                width={spec.molW}
-                                height={spec.molH}
-                              />
-                              {isTarget && <span className="syn-mol-caption">Target</span>}
-                            </button>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
+                    <div className={`syn-arrow-block ${current === num ? 'syn-match' : ''}`} data-step={num} style={{ width }}>
+                      <div>{tokens(above)}</div>
+                      <button type="button" className="syn-arrow" aria-label={`Шаг ${num}, показать условия`}
+                        title={`Шаг ${num} · Показать условия`} onClick={(e) => openStepPop(e, num, step)}>
+                        <svg viewBox={`0 0 ${width} 12`} preserveAspectRatio="none" aria-hidden="true">
+                          <line x1="0" y1="6" x2={width - 10} y2="6" stroke="currentColor" strokeWidth="2" />
+                          <polygon points={`${width - 10},0 ${width},6 ${width - 10},11`} fill="currentColor" />
+                        </svg>
+                      </button>
+                      <div>{tokens(below.filter((t) => t.kind !== 'temp'))}</div>
+                      {info && <div>{info}</div>}
+                      {names.map((id) => (
+                        <button type="button" key={id} className="syn-name" title={TOP_15_MAP[id].ru}
+                          onClick={(e) => openStepPop(e, num, step)}>
+                          {step.explicit?.includes(id) || step.reviewed?.[id] ? '' : '≈ '}{TOP_15_MAP[id].short}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="syn-mol-btn"
+                      onClick={(e) => openMolPop(e, num === meta.target ? title : `Продукт · шаг ${num}`, step.p)}>
+                      <CbydStructure drawing={drawings[step.p]} label={`Продукт, шаг ${num}`} scale={scale} />
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </section>
+        ))}
 
         <footer className="syn-footer">
           <span>
-            Данные:{' '}
+            Структуры и автоматическая разметка по данным{' '}
             <a
               href="https://github.com/chemistry-by-design/cbyd"
               target="_blank"
@@ -667,7 +368,8 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
       {popover && (
         <div
           className="syn-popover"
-          style={popStyle}
+          role="dialog"
+          style={{ ...popStyle, maxHeight: Math.min(window.innerHeight - Number(popStyle.top) - 12, 500) }}
           onMouseDown={(e) => e.stopPropagation()}
         >
           {popover.kind === 'mol' ? (
@@ -702,12 +404,10 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
                   border: '1px solid var(--v2-border)',
                 }}
               >
-                <div
-                  style={{ lineHeight: 0 }}
-                  dangerouslySetInnerHTML={{
-                    __html: renderSmilesToAcs1996Svg(popover.smiles, 310, 170) ?? '',
-                  }}
-                />
+                {!drawings[popover.smiles] && !conditions ? '…' : (
+                  <CbydStructure label={popover.title} scale={2.2}
+                    drawing={drawings[popover.smiles] ?? conditions?.[popover.smiles]} />
+                )}
               </div>
               <div className="syn-popover-smiles">{popover.smiles}</div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
@@ -746,6 +446,15 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
                 </button>
               </div>
 
+              {stepNames(popover.stepNumber).map((id) => (
+                <div className="syn-evidence" key={id}>
+                  <strong>{TOP_15_MAP[id].ru}</strong>
+                  <span>{popover.step.reviewed?.[id] ? (
+                    <a href={popover.step.reviewed[id]} target="_blank" rel="noreferrer">Проверено по публикации ↗</a>
+                  ) : popover.step.explicit?.includes(id) ? 'Название указано в CbyD' :
+                    '≈ Автоматическое совпадение по изменениям связей и условиям'}</span>
+                </div>
+              ))}
               {popover.step.desc && (
                 <div
                   style={{
@@ -834,14 +543,14 @@ export const SynArchiveScheme: React.FC<SynArchiveSchemeProps> = ({
               )}
 
               <div className="syn-popover-smiles">
-                {`${popover.step.r.join('.')}>>${popover.step.p}`}
+                {popover.step.smiles}
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
                 <button
                   type="button"
                   className="v2-pill-btn"
                   onClick={() =>
-                    copyText(`${popover.step.r.join('.')}>>${popover.step.p}`, 'step')
+                    copyText(popover.step.smiles, 'step')
                   }
                 >
                   {copiedKey === 'step' ? <Check size={13} /> : <Copy size={13} />}
