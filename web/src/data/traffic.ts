@@ -202,3 +202,19 @@ export function startReporting(user: User | null) {
   }, 0);
   return () => { clearTimeout(timer); end?.(); };
 }
+
+export type HistoryData = {
+  current: string;
+  rows: {period:string;reach:number;visits:number;seconds:number;organic:number;inorganic:number;solved:number;pdf:number}[];
+};
+
+export async function fetchHistory(user: User, audience: Audience, signal: AbortSignal): Promise<HistoryData> {
+  while (!signal.aborted) {
+    const response = await post('report',{audience,history:true},user,signal);
+    const data = await response.json();
+    if (data.pending) continue;
+    if (!data.current || !Array.isArray(data.rows)) throw new Error('Invalid archive');
+    return data;
+  }
+  throw new Error('Aborted');
+}

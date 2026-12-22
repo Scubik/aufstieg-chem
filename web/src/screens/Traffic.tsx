@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { incrementUserStat } from '../data/cloudSync';
 import { auth } from '../firebase';
-import { choice, fetchReport, startReporting, type Audience, type TrafficRow } from '../data/traffic';
+import { choice, fetchHistory, type HistoryData, fetchReport, startReporting, type Audience, type TrafficRow } from '../data/traffic';
 import type { AdminUserStatsRow } from '../types/models';
 import '../styles/traffic.css';
 
@@ -80,15 +80,90 @@ export function summarize(rows: TrafficRow[], ticks: number[], now: number) {
     bars: buckets.map(s => s.size), chains: rank(rows,'chains'), elements: rank(rows,'elements') };
 }
 
-export function TrafficReport({ accounts, audience }: { accounts: AdminUserStatsRow[]; audience: Audience }) {
-  const [days, setDays] = useState(7);
+const series = {
+  reach: 'Охват', visits: 'Визиты', seconds: 'Время активности', organic: 'Синтезы',
+  inorganic: 'Цепочки', openings: 'Всего открытий', solved: 'Решено', pdf: 'Экспорт PDF',
+};
+type Metric = keyof typeof series;
+const months = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+const periodName = (key: string) => key.length === 4 ? key : months[Number(key.slice(5))-1]+' '+key.slice(0,4);
+const show = (metric: Metric, value: number) => metric==='seconds' ? time(value) : value.toLocaleString('ru');
+
+function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boolean}) {
+  const [metric,setMetric]=useState<Metric>('reach');
+  const [selected,setSelected]=useState('');
+  const [monthly,setMonthly]=useState(false);
+  const [focus,setFocus]=useState('');
+  const chart=React.useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const el=chart.current;
+    const target=el?.querySelectorAll('button:not(:disabled)');
+    if (!el || !target?.length) return;
+    const last=target[target.length-1];
+    el.scrollLeft+=last.getBoundingClientRect().right-el.getBoundingClientRect().right;
+  },[selected,all,monthly,data.current]);
+  const index=new Map(data.rows.map(row=>[row.period,{...row,openings:row.organic+row.inorganic}]));
+  const first=data.rows.find(row=>row.period.length===7)?.period;
+  if (!first) return <p>Пока нет данных за этот период.</p>;
+  const lastYear=Number(data.current.slice(0,4));
+  const years=Array.from({length:lastYear-Number(first.slice(0,4))+1},(_,i)=>String(lastYear-i));
+  const year=selected || years[0];
+  const byMonth=!all || monthly;
+  const total=index.get(all?'all':year);
+  const periods=(all?[...years].reverse():[year]).flatMap(y=>byMonth?
+    months.map((_,i)=>y+'-'+String(i+1).padStart(2,'0')):[y])
+    .filter(p=>!all || !monthly || (p>=first && p<=data.current));
+  const points=periods.map(period=>{
+    const missing=byMonth && (period<first || period>data.current);
+    return {period, value:missing?null:index.get(period)?.[metric]??0};
+  });
+  const peak=points.reduce((a,b)=>(b.value??-1)>(a.value??-1)?b:a);
+  const active=points.find(p=>p.period===focus && p.value!==null)??peak;
+
+  return <>
+    <div className="traffic-row">
+      {all?<div className="traffic-toggle">{['По годам','По месяцам'].map((l,i)=>
+        <button key={l} aria-pressed={monthly===!!i} onClick={()=>{setMonthly(!!i);setFocus('')}}>{l}</button>)}</div>:
+        <label>Год <select value={year} onChange={e=>{setSelected(e.target.value);setFocus('')}}>{years.map(y=><option key={y}>{y}</option>)}</select></label>}
+      <p>Начало учёта · {periodName(first)} · МСК · Текущий период ещё идёт</p>
+    </div>
+    <div className="traffic-metrics archive-metrics">{(Object.keys(series) as Metric[]).map(k=>
+      <button key={k} aria-pressed={metric===k} onClick={()=>{setMetric(k);setFocus('')}}>
+        <span>{series[k]}</span><b>{show(k,total?.[k]??0)}</b>
+      </button>)}</div>
+    <div className="traffic-panel archive-panel">
+      <div className="traffic-row"><h3>{series[metric]} {byMonth?'по месяцам':'по годам'}</h3>
+        {!!peak.value && <strong>Пик · {periodName(peak.period)} · {show(metric,peak.value)}</strong>}
+      </div>
+      <p aria-live="polite">{periodName(active.period)} · {show(metric,active.value??0)}</p>
+      <div ref={chart} className="archive-chart">{points.map(({period,value})=>{
+        const title=periodName(period);
+        const label=value===null?'Нет данных':show(metric,value);
+        return <button key={period} disabled={value===null} title={title+' · '+label}
+          aria-label={title+' · '+label} aria-pressed={active.period===period}
+          onClick={()=>setFocus(period)} onFocus={()=>setFocus(period)} onPointerEnter={e=>e.pointerType==='mouse' && value!==null && setFocus(period)}>
+          <small>{value===null?'—':metric==='seconds'||value>9999?'':label}</small>
+          <i style={{height: (value?Math.max(4,value*145/(peak.value||1)):2)+'px'}}/>
+          <span>{byMonth&&!all?title.slice(0,3):title}</span>
+        </button>
+      })}</div>
+      <p>Выберите показатель и столбец для просмотра значения. Охват учитывает {guests?'каждый браузер':'каждый аккаунт'} один раз за период. Прочерк означает, что данных нет.</p>
+    </div>
+  </>;
+}
+
+
+export function TrafficReport({ accounts, audience, reload, days, setDays }: { reload:number; days:number; setDays:(n:number)=>void; accounts: AdminUserStatsRow[]; audience: Audience }) {
+
   const [now, setNow] = useState(Date.now);
   const [records, setRecords] = useState<TrafficRow[]>([]);
   const [status, setStatus] = useState<'loading'|'ready'|'error'|'blocked'>('loading');
   const [search, setSearch] = useState('');
   const [retry, setRetry] = useState(0);
-  const ticks = useMemo(() => timeline(days,now), [days,now]);
-  const start = ticks[0];
+  const [history,setHistory]=useState<HistoryData>();
+  const archive=days>30;
+  const ticks = useMemo(() => timeline(days>30?1:days,now), [days,now]);
+  const start = archive ? 0 : ticks[0];
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
@@ -102,21 +177,26 @@ export function TrafficReport({ accounts, audience }: { accounts: AdminUserStats
       if (!user || running || controller.signal.aborted) return;
       running = true;
       try {
-        const data = await fetchReport(user, audience, start, controller.signal);
+        if (archive) {
+          const result = await fetchHistory(user,audience,controller.signal);
+          if (!controller.signal.aborted) setHistory(result);
+        } else {
+          const data = await fetchReport(user, audience, start, controller.signal);
+          if (!controller.signal.aborted) setRecords(data);
+        }
         if (!controller.signal.aborted) {
-          setRecords(data);
           setStatus('ready');
         }
       } catch (error) {
         if (!controller.signal.aborted) setStatus(error instanceof Error && error.message === 'blocked' ? 'blocked' : 'error');
       } finally { running = false; }
     }
-    setStatus('loading');
+    if (!archive) setStatus('loading');
     void refresh();
-    const id = window.setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
+    const id = window.setInterval(() => { if (!document.hidden) void refresh(); }, archive?120000:30000);
     return () => { controller.abort(); clearInterval(id); };
-  }, [start,retry,audience]);
-  const stats = useMemo(() => summarize(records.filter(r => r.audience === audience && r.seen >= start),ticks,now), [records,audience,ticks,now,start]);
+  }, [start,retry,audience,archive,reload]);
+  const stats = useMemo(() => summarize(archive?[]:records.filter(r => r.audience === audience && r.seen >= start),ticks,now), [records,audience,ticks,now,start,archive]);
   const guests = audience === 'guest';
   const names = new Map(accounts.map(a => [a.uid, a]));
   const label = (uid: string) => (guests ? 'Гость #' : names.get(uid)?.displayName || names.get(uid)?.email || 'Аккаунт #') + (guests || !names.get(uid) ? uid.slice(0,8) : '');
@@ -125,10 +205,10 @@ export function TrafficReport({ accounts, audience }: { accounts: AdminUserStats
   const metrics = [['Посетители',stats.people.length],['Визиты',stats.visits],['Онлайн · 2 мин',stats.online],['Время активности',time(stats.seconds)],['Открыто синтезов',stats.organic],['Открыто цепочек',stats.inorganic],['Отмечено решёнными',stats.solved],['Экспорт PDF',stats.pdf]];
   return <section className="traffic">
     <div className="traffic-row"><h2>{guests ? 'Активность гостей' : 'Активность аккаунтов'}</h2>
-      <div className="traffic-toggle">{[1,7,30].map((n,i)=><button key={n} aria-pressed={days===n} onClick={()=>setDays(n)}>{['24 часа','7 дней','30 дней'][i]}</button>)}</div>
+      <div className="traffic-toggle">{[1,7,30,365,999].map((n,i)=><button key={n} aria-pressed={days===n} onClick={()=>{if((n>30)!==archive)setStatus('loading');setDays(n)}}>{['24 часа','7 дней','30 дней','Год','Всё время'][i]}</button>)}</div>
     </div>
-    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : <>
-      <p>Только с согласия на аналитику. Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
+    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : archive ? history && <ArchiveChart data={history} all={days===999} guests={guests}/> : <>
+      <p>Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
       <div className="traffic-metrics">{metrics.map(([title,value])=><div key={title}><span>{title}</span><b>{value}</b></div>)}</div>
       {guests && <p className="traffic-conversion">Гости, создавшие аккаунт в той же вкладке ·  <strong>{stats.converted} из {stats.people.length} · {stats.people.length ? (100*stats.converted/stats.people.length).toLocaleString('ru',{maximumFractionDigits:1})+'%' : '—'}</strong></p>}
       <div className="traffic-panel"><h3>Уникальные посетители {days===1?'по часам':'по дням'}</h3>

@@ -25,6 +25,7 @@ function formatDateTime(ms: number): string {
 }
 
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
+  const [days,setDays]=useState(7);
   const [refresh, setRefresh] = useState(0);
   const [audience, setAudience] = useState<'member' | 'guest'>('guest');
   const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
@@ -46,7 +47,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
     } finally {
       setLoading(false);
     }
-  }, [onShowMessage]);
+  }, []);
 
   useEffect(() => {
     if (audience === 'member') void loadStats();
@@ -112,7 +113,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             className="btn-cta-secondary"
             style={{ width: 'auto', height: 38, padding: '0 14px' }}
             onClick={() => { setRefresh(n => n + 1); if (audience === 'member') void loadStats(); }}
-            disabled={loading}
+            disabled={loading && audience==='member'}
           >
             <RefreshCw size={15} />
             Обновить
@@ -123,7 +124,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
         </div>
-        <TrafficReport key={audience + refresh} accounts={rows} audience={audience} />
+        <TrafficReport key={audience} reload={refresh} days={days} setDays={setDays} accounts={rows} audience={audience} />
         {audience === 'member' && <>
         <h2 className="traffic-all">Все аккаунты · за всё время</h2>
         {!error && <div className="admin-kpi-grid">
