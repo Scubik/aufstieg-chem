@@ -106,3 +106,8 @@
   .account-sort {width:100%}
   .account-sort>* {flex:1 1 auto}
 }
+
+.status-expiry {margin-left:6px;vertical-align:middle;font-size:12px;color:var(--v2-ink-muted);font-variant-numeric:tabular-nums}
+.account-sort select.status-filter-active {border-color:var(--v2-accent);color:var(--v2-accent-text);background:var(--v2-accent-soft)}
+.status-summary,.traffic .status-summary {color:var(--v2-ink-muted);font-size:13px;margin:0 0 10px}
+.admin-table tr[hidden],.traffic-scroll tr[hidden] {display:none}

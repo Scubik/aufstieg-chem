@@ -229,8 +229,9 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>
       <div className="traffic-row"><h3>Посетители за период</h3>{sort.controls}<input type="search" value={search} aria-label="Найти посетителя" placeholder={guests?'Номер гостя':'Имя или почта'} onChange={e=>setSearch(e.target.value)}/></div>
+      {sort.summary(list.map(([uid])=>uid))}
       <div className="traffic-scroll"><table><thead><tr>{[guests?'Гость':'Аккаунт','Заметка','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-        <tbody>{list.map(([uid,v])=><tr key={uid}><td><b>{label(uid)}</b> {!guests&&<AccountStatus uid={uid} rank={sort.rank} identity={names.get(uid)?.email||uid}/>}
+        <tbody>{list.map(([uid,v])=><tr key={uid} hidden={!sort.matches(uid)}><td><b>{label(uid)}</b> {!guests&&<AccountStatus uid={uid} rank={sort.rank} identity={names.get(uid)?.email||uid}/>}
         {!guests&&names.get(uid)?.displayName&&<div>{names.get(uid)?.email}</div>}
         <ProfileDates guest={guests} profile={directory.profiles?.get(uid)} created={names.get(uid)?.createdAtMs}/>
         </td><td>{directory.note(uid,label(uid))}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{stamp(v.seen)}</td></tr>)}</tbody></table>

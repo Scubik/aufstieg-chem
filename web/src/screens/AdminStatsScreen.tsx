@@ -184,6 +184,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
         </div>
 
         {sort.controls}</div>
+        {sort.summary(filteredRows.map(row=>row.uid))}
         {error && rows.length>0 && <p role="alert">{error}</p>}
         {loading && !rows.length ? (
           <div className="section-card resources-empty-card">
@@ -226,7 +227,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                   const seconds=directory.profiles?.get(u.uid)?.seconds;
                   const initials = (u.displayName || u.email || '?').slice(0, 2).toUpperCase();
                   return (
-                    <tr key={u.uid}>
+                    <tr key={u.uid} hidden={!sort.matches(u.uid)}>
                       <td>
                         <div className="admin-user-cell">
                           {u.photoURL ? (

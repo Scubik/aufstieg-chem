@@ -96,12 +96,13 @@ type SortKey='recent'|'registered'|'duration'|'status'|'first';
 type SortInput={uid:string;recent:number|null;registered?:number|null;duration?:number|null;first?:number|null};
 const titles:Record<SortKey,string>={recent:'Последний заход',registered:'Дата регистрации',duration:'Время на сайте',status:'Статус',first:'Первый визит'};
 const levels=['Бесплатно','Поддержал','Pro','Pro+'];
-type Rank=(uid:string,rank:number|null)=>void;
+type Rank=(uid:string,rank:number|null|undefined)=>void;
 
 export function useUserSort(guests=false){
   const [key,setKey]=useState<SortKey>('recent');
   const [desc,setDesc]=useState(true);
-  const [ranks,setRanks]=useState(new Map<string,number|null>());
+  const [filter,setFilter]=useState('');
+  const [ranks,setRanks]=useState(new Map<string,number|null|undefined>());
   const update=React.useCallback<Rank>((uid,rank)=>{
     setRanks(old=>old.get(uid)===rank?old:new Map(old).set(uid,rank));
   },[]);
@@ -116,6 +117,11 @@ export function useUserSort(guests=false){
   const direction=key==='duration'?(desc?'Сначала дольше':'Сначала меньше'):
     key==='status'?(desc?'Сначала Pro+':'Сначала бесплатные'):(desc?'Сначала новые':'Сначала старые');
   const controls=<div className="account-sort">
+    {!guests&&<select aria-label="Фильтр по статусу" className={filter?'status-filter-active':''}
+      value={filter} onChange={e=>setFilter(e.target.value)}>
+      <option value="">Все статусы</option>
+      {[...levels].reverse().map(level=><option key={level}>{level}</option>)}
+    </select>}
     <select aria-label="Сортировка пользователей" value={key} onChange={e=>{setKey(e.target.value as SortKey);setDesc(true)}}>
       {options.map(k=><option key={k} value={k}>{titles[k]}</option>)}
     </select>
@@ -123,7 +129,20 @@ export function useUserSort(guests=false){
       {desc?'↓':'↑'} {direction}
     </button>
   </div>;
-  return {compare,controls,rank:key==='status'?update:undefined};
+  const matches=(uid:string)=>!filter||ranks.get(uid)===levels.indexOf(filter);
+  function summary(ids:string[]){
+    if(!filter||!ids.length)return null;
+    const pending=ids.filter(id=>ranks.get(id)===undefined).length;
+    const failed=ids.filter(id=>ranks.get(id)===null).length;
+    const count=ids.filter(matches).length;
+    return <p className="status-summary" role="status">
+      {filter} · {count} из {ids.length}
+      {pending>0&&(' · Проверяем статусы: '+pending)}
+      {failed>0&&(' · Статус недоступен: '+failed)}
+      {!count&&!pending&&!failed&&' · Нет пользователей с таким статусом'}
+    </p>;
+  }
+  return {compare,controls,matches,summary,rank:key==='status'||filter?update:undefined};
 }
 
 
@@ -139,9 +158,7 @@ export function AccountStatus({uid,rank,identity}:{uid:string;rank?:Rank;identit
   },[]);
   const enabled=visible||!!rank||busy;
   const status=useRecord(enabled?uid:undefined);
-  useEffect(()=>{
-    if(rank)rank(uid,status.error||status.loading?null:levels.indexOf(status.label||'Бесплатно'));
-  },[rank,uid,status.error,status.loading,status.label]);
+
   async function revoke(){
     if(!status.label||!status.record||busy)return;
     const message='Снять статус «'+status.label+'» у '+(identity||uid)+'?'+
@@ -160,9 +177,17 @@ export function AccountStatus({uid,rank,identity}:{uid:string;rank?:Rank;identit
     const timeout=setTimeout(()=>setDelayed(true),12000);
     return ()=>clearTimeout(timeout);
   },[enabled,status.loading,uid]);
+  useEffect(()=>{
+    if(rank)rank(uid,status.error?null:status.loading?(delayed?null:undefined):levels.indexOf(status.label||'Бесплатно'));
+  },[rank,uid,status.error,status.loading,status.label,delayed]);
+  const expires=status.until?status.record?.expires?.toDate():undefined;
   const label=status.error||(status.loading&&delayed)?'Статус недоступен':
     !enabled||status.loading?'…':status.label||'Бесплатно';
-  return <><span ref={el} className="membership-badge" data-tier={status.label??'free'} title={status.until||label}>{label}</span>
+  return <><span ref={el} className="membership-badge" data-tier={status.label??'free'} title={expires?label+' до '+stamp(expires.getTime())+' МСК':label}>{label}</span>
+    {expires&&<time className="status-expiry" dateTime={expires.toISOString()}
+      title={'Окончание подписки · '+stamp(expires.getTime())+' МСК'}>
+      до {expires.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'})}
+    </time>}
     {status.label&&!status.error&&<button type="button" className="remove-status" disabled={busy} onClick={revoke}>{busy?'Снимаю…':'Снять статус'}</button>}</>;
 }
 
