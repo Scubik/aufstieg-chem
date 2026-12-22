@@ -103,25 +103,10 @@ def parse_formula(f: str) -> dict[str, int]:
 
 
 def smi_formula(smi: str) -> dict[str, int]:
-    if not smi:
-        return {}
-    out: dict[str, int] = {}
-
-    def repl_br(m: re.Match[str]) -> str:
-        em = re.match(r"\d*([A-Z][a-z]?)", m.group(1))
-        if em and em.group(1) != "H":
-            el = em.group(1)
-            out[el] = out.get(el, 0) + 1
-        return ""
-
-    s = re.sub(r"\[([^\]]+)\]", repl_br, smi)
-    for tok in re.findall(
-        r"Cl|Br|Si|Se|Sn|Li|Na|Mg|Al|Cu|Pd|Pt|Rh|Ru|Ir|Os|Cr|Mn|Fe|Co|Ni|Zn|Ag|Au|Hg|Pb|Ti|Zr|Ce|Sm|Yb|Bi|Sb|Te|[BCNOPSFIbcnops]",
-        s,
-    ):
-        el = tok.upper() if len(tok) == 1 else tok
-        out[el] = out.get(el, 0) + 1
-    return out
+    # Bracketed aromatic atoms and C followed by aromatic c/o are not metals.
+    from rdkit import Chem
+    mol = Chem.MolFromSmiles(smi)
+    return dict(collections.Counter(a.GetSymbol() for a in mol.GetAtoms() if a.GetAtomicNum() > 1)) if mol else {}
 
 
 def fdist(a: dict[str, int], b: dict[str, int]) -> int | None:
@@ -287,7 +272,7 @@ def align_gh_to_our_dp(
 
 
 def load_our_db() -> list[dict]:
-    con = sqlite3.connect(str(DB_PATH))
+    con = sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)
     cur = con.cursor()
     cur.execute(
         """
@@ -602,7 +587,6 @@ def main() -> None:
 
         # Project named reactions onto verified main-chain steps ONLY
         step_hits: dict[str, list[str]] = {}
-        all_rxns_route = sorted((g["rx"] or {}).keys())
         for rxn_name, step_nums in (g["rx"] or {}).items():
             for sn in step_nums:
                 total_rxn_instances += 1
@@ -629,6 +613,8 @@ def main() -> None:
                 else:
                     skipped_unaligned += 1
 
+        # Only offer filters for annotations that can actually be displayed.
+        all_rxns_route = sorted({name for names in step_hits.values() for name in names})
         if all_rxns_route:
             for r in all_rxns_route:
                 rxn_chain_counts[r] += 1
@@ -664,7 +650,7 @@ def main() -> None:
             print(f"  {gid:32s}: steps={v['steps']} (all rxns={v['rxns']})")
 
     out = {
-        "version": 2,
+        "version": 3,
         "source": "chemistry-by-design/cbyd (CC-BY-4.0, arXiv:2611.24996)",
         "status": "ready",
         "totalDb": len(ours),

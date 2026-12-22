@@ -14,9 +14,9 @@ import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
 import {
-  TOP_15_MAP,
-  TOP_15_NAMED_REACTIONS,
-} from '../../data/top15Reactions';
+  TOP_45_MAP,
+  TOP_45_NAMED_REACTIONS,
+} from '../../data/top45Reactions';
 import { hapticLight } from '../../utils/telegram';
 
 type Test2Layout = 'gallery' | 'list';
@@ -46,7 +46,30 @@ interface Test2NamedReactionsIndex {
 }
 
 const RXN_ALIASES: Record<string, string[]> = {
-  'Diels-Alder Reaction': ['дильс', 'альдер', 'imda', 'diels'],
+  'Dess-Martin Oxidation': ['dmp', 'десс мартин', 'десс мартина'],
+  'Friedel-Crafts Acylation': ['фридел', 'крафтс', 'friedel', 'фридель крафтс', 'фриделя крафтса'],
+  'Appel Reaction': ['аппель'],
+  'Dieckmann Condensation': ['дикман', 'дикманн'],
+  'Claisen Condensation': ['клайзен'],
+  'Vilsmeier-Haack Formylation': ['вильсмайер хаак', 'вильсмейер'],
+  'Suzuki-Miyaura Coupling': ['сузуки мияура'],
+  'Mitsunobu Reaction': ['митсунобу'],
+  'Riley Oxidation': ['райли', 'seo2'],
+  'Haloform Reaction': ['йодоформ', 'иодоформ'],
+  'Corey-Suggs Oxidation': ['кори саггс', 'pcc'],
+  'Wacker Tsuji Oxidation': ['вакер', 'вакер цудзи', 'wacker oxidation'],
+  'Corey-Fuchs Reaction': ['кори фукс'],
+  'Favorskii Reaction': ['фаворский', 'favorsky', 'реппе'],
+  'Hell-Volhard-Zelinsky Reaction': ['гелль фольгард зелинский', 'гфз'],
+  'Knoevenagel Condensation': ['кневенагель', 'кноевенагель'],
+  'Buchwald-Hartwig Coupling': ['бухвальд хартвиг'],
+  'McMurry Coupling': ['макмурри', 'мак мурри'],
+  'Hofmann Rearrangement': ['гофман', 'hoffmann rearrangement'],
+  'Tollens Oxidation': ['серебряное зеркало', 'толленс'],
+  'Mizoroki-Heck Reaction': ['хек', 'хека', 'heck reaction'],
+  'Wolff-Kishner Reduction': ['вольф кижнер', 'кижнер вольф', 'вольфа кижнера'],
+  'Hock Rearrangement': ['хок', 'кумольный метод'],
+  'Diels-Alder Reaction': ['дильс альдер', 'дильс', 'альдер', 'imda', 'diels'],
   'Grignard Reaction': ['гриньяр', 'grignard'],
   'Aldol Condensation': ['альдол', 'aldol'],
   'Wittig Reaction': ['виттиг', 'wittig'],
@@ -57,13 +80,32 @@ const RXN_ALIASES: Record<string, string[]> = {
   'Sonogashira Coupling': ['соногашир', 'соногасир', 'sonogashira'],
   'Brown Hydroboration': ['браун', 'гидроборирован', 'brown'],
   'Swern Oxidation': ['сверн', 'свёрн', 'swern'],
-  'Friedel-Crafts Alkylation': ['фридел', 'крафтс', 'friedel'],
+  'Friedel-Crafts Alkylation': ['фридел', 'крафтс', 'friedel', 'фридель крафтс', 'фриделя крафтса'],
   'Ozonolysis': ['озонолиз', 'гарриес', 'ozon'],
   'Prilezhaev Reaction': ['прилежаев', 'прилежаева', 'prilezhaev'],
   'Horner-Wadsworth-Emmons Reaction': ['хорнер', 'эммонс', 'уодсворт', 'hwe', 'хуэ', 'хвэ'],
 };
 
+function normalizeReaction(text: string) {
+  return text.toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
+}
+
+const searchNames = TOP_45_NAMED_REACTIONS.map(({ id, short, ru }) => ({
+  id,
+  forms: [id, short, ru, ...(RXN_ALIASES[id] ?? [])].map(normalizeReaction),
+}));
+
+function reactionIds(query: string) {
+  const q = normalizeReaction(query);
+  if (q.length < 2) return [];
+  const exact = searchNames.filter(({ forms }) => forms.includes(q));
+  const matches = exact.length ? exact : searchNames.filter(({ forms }) =>
+    q.length >= 3 && forms.some((form) => form.includes(q)));
+  return matches.map(({ id }) => id);
+}
+
 interface Test2ScreenV2Props {
+  searchRef: React.RefObject<HTMLInputElement>;
   allItems: CatalogItem[];
   favorites: Set<string>;
   completed: Set<string>;
@@ -85,6 +127,7 @@ let cachedTest2Index: Test2NamedReactionsIndex | null = null;
 
 export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
   allItems,
+  searchRef,
   favorites,
   completed,
   defaultViewMode,
@@ -125,7 +168,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       return;
     }
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json')
+    fetch('./data/test2_named_reactions_index.json?v=3')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Test2NamedReactionsIndex | null) => {
         if (!cancelled) {
@@ -146,7 +189,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
 
   const dbCountsByRxn = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const r of TOP_15_NAMED_REACTIONS) counts[r.id] = 0;
+    for (const r of TOP_45_NAMED_REACTIONS) counts[r.id] = 0;
     if (!rxnIndex) return counts;
     for (const entry of Object.values(rxnIndex.chains)) {
       for (const rxn of entry.rxns) {
@@ -162,6 +205,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
     return Object.values(rxnIndex.chains).filter((e) => e.rxns.length > 0).length;
   }, [rxnIndex]);
 
+  const searchedReactions = useMemo(() => reactionIds(query), [query]);
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     return allItems.filter((item) => {
@@ -174,24 +218,12 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       }
 
       if (!q) return true;
-      if (item.searchBlob.includes(q)) return true;
-      if (entry && entry.ghId.toLowerCase().includes(q)) return true;
-      if (entry && entry.rxns.length > 0) {
-        for (const rId of entry.rxns) {
-          if (rId.toLowerCase().includes(q)) return true;
-          const meta = TOP_15_MAP[rId];
-          if (meta && (meta.short.toLowerCase().includes(q) || meta.ru.toLowerCase().includes(q))) {
-            return true;
-          }
-          const aliases = RXN_ALIASES[rId];
-          if (aliases && aliases.some((al) => al.includes(q) || q.includes(al))) {
-            return true;
-          }
-        }
+      if (searchedReactions.length) {
+        return entry?.rxns.some((name) => searchedReactions.includes(name)) ?? false;
       }
-      return false;
+      return item.searchBlob.includes(q) || Boolean(entry?.ghId.toLowerCase().includes(q));
     });
-  }, [allItems, rxnIndex, query, selectedRxn, onlyMatched, onlyWithNamed]);
+  }, [allItems, rxnIndex, query, searchedReactions, selectedRxn, onlyMatched, onlyWithNamed]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -298,7 +330,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
         onPushSubsequence={onPushSubsequence}
         onStepChanged={() => {}}
         highlightedSteps={chainEntry?.steps}
-        activeHighlightReaction={selectedRxn === 'all' ? null : selectedRxn}
+        activeHighlightReaction={selectedRxn === 'all' ? (searchedReactions.length === 1 ? searchedReactions[0] : null) : selectedRxn}
       />
     );
   }
@@ -378,7 +410,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
           </div>
         </div>
 
-        {/* Search + Top 15 Named Reactions filter bar */}
+        {/* Search + Top 45 Named Reactions filter bar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div
@@ -399,6 +431,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
               <Search size={15} style={{ color: 'var(--v2-ink-muted)', flexShrink: 0 }} />
               <input
                 type="text"
+                ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск по названию, автору, году или именной реакции…"
@@ -477,7 +510,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             )}
           </div>
 
-          {/* Top 15 Named Reactions from vsosh_organic_stats.json (counts from CbyD dataset) */}
+          {/* Top 45 Named Reactions from vsosh_organic_stats.json (counts from CbyD dataset) */}
           <div
             style={{
               display: 'flex',
@@ -498,7 +531,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             >
               Все реакции
             </button>
-            {TOP_15_NAMED_REACTIONS.map((rxn) => {
+            {TOP_45_NAMED_REACTIONS.map((rxn) => {
               const active = selectedRxn === rxn.id;
               const dbCnt = dbCountsByRxn[rxn.id] ?? 0;
               return (
@@ -576,14 +609,14 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 let badge: string | null = null;
                 if (hasNamed && entry) {
                   if (selectedRxn !== 'all' && entry.rxns.includes(selectedRxn)) {
-                    const m = TOP_15_MAP[selectedRxn];
+                    const m = TOP_45_MAP[selectedRxn];
                     const stepCnt = Object.values(entry.steps).filter((arr) =>
                       arr.includes(selectedRxn),
                     ).length;
                     badge = `${m ? m.short : selectedRxn}${stepCnt > 1 ? ` ×${stepCnt}` : ''}`;
                   } else if (entry.rxns.length === 1) {
                     const r0 = entry.rxns[0];
-                    badge = TOP_15_MAP[r0]?.short ?? r0;
+                    badge = TOP_45_MAP[r0]?.short ?? r0;
                   } else {
                     badge = `${entry.rxns.length} именных`;
                   }

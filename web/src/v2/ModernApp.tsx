@@ -78,7 +78,6 @@ import { InorganicChainScreenV2 } from './screens/InorganicChainScreenV2';
 import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
-import { TestScreenV2 } from './screens/TestScreenV2';
 import { Test2ScreenV2 } from './screens/Test2ScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
@@ -100,7 +99,6 @@ const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
   inorganic: 'Неорганические цепочки',
-  test: 'Тест',
   test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
@@ -118,7 +116,6 @@ export const ModernApp: React.FC = () => {
   const [inorganicItems, setInorganicItems] = useState<InorganicChainMeta[]>([]);
 
   const [section, setSection] = useState<AppSection>(() => {
-    if (window.location.hash === '#test') return 'test';
     if (window.location.hash === '#test2') return 'test2';
     return 'overview';
   });
@@ -862,7 +859,7 @@ export const ModernApp: React.FC = () => {
       activePath: activeItem?.path ?? null,
       seqDepth: seqStack.length,
       test2Path: test2Item?.path ?? null,
-      test2Depth: test2SeqStack.length,
+      test2Depth: test2Item ? Math.max(1, test2SeqStack.length) : 0,
       activeChainId: activeChainId ?? null,
       quickSearchOpen,
       mobileMoreOpen,
@@ -889,7 +886,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'test' || section === 'test2' ? `#${section}` : '#';
+    const urlHash = section === 'test2' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1332,18 +1329,6 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
-              className={`v2-nav-item ${section === 'test' ? 'active' : ''}`}
-              onClick={() => setSection('test')}
-              title="Тест"
-            >
-              <span className="v2-nav-item-left">
-                <FlaskConical size={17} />
-                <span className="v2-nav-label">Тест</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
               className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
               onClick={() => setSection('test2')}
               title="Тест 2 (наша база + поиск по CbyD)"
@@ -1489,7 +1474,7 @@ export const ModernApp: React.FC = () => {
                 aria-label="Глобальный поиск"
               >
                 <Search size={15} color="var(--v2-ink-muted)" />
-                <span className="v2-cmd-trigger-text">{section === 'test' ? 'Поиск реакции или синтеза' : activeSearchPlaceholder}</span>
+                <span className="v2-cmd-trigger-text">{section === 'test2' ? 'Поиск реакции или синтеза' : activeSearchPlaceholder}</span>
                 <span className="v2-kbd">Ctrl K</span>
               </button>
             )}
@@ -1911,22 +1896,9 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'test' && (
-            <TestScreenV2
-              searchRef={testSearchRef}
-              allItems={allItems}
-              favorites={favorites}
-              completed={completed}
-              defaultViewMode={defaultViewMode}
-              isDark={isDark}
-              adaptiveDark={adaptiveDark}
-              onToggleFavorite={toggleFavorite}
-              onToggleCompleted={toggleCompleted}
-            />
-          )}
-
           {section === 'test2' && (
             <Test2ScreenV2
+              searchRef={testSearchRef}
               allItems={allItems}
               favorites={favorites}
               completed={completed}
@@ -2089,20 +2061,6 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <BarChart3 size={17} />
                   <span>Статистика ВсОШ</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`v2-nav-item ${section === 'test' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('test');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <FlaskConical size={17} />
-                  <span>Тест</span>
                 </span>
               </button>
 

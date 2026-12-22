@@ -244,9 +244,9 @@ def main():
     stats = json.loads((out_dir.parent / "vsosh_organic_stats.json").read_text(encoding="utf-8"))
     counts = Counter(s["reaction"] for s in stats["steps"])
     tasks = {n: {s["taskKey"] for s in stats["steps"] if s["reaction"] == n} for n in counts}
-    ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:15]
+    ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:45]
     if set(ranking) != set(NAMES):
-        raise ValueError(f"Update rules for the current top 15: {ranking}")
+        raise ValueError(f"Update rules for the current top 45: {ranking}")
 
     shards = [{} for _ in range(NUM_SHARDS)]
     index_items = []

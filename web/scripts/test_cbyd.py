@@ -19,11 +19,16 @@ class ReactionTests(unittest.TestCase):
         for text in [
             "Fischer indole synthesis",
             "Brown allylation",
-            "Friedel-Crafts acylation",
+            "Favorskii rearrangement",
+            "Claisen rearrangement",
             "Wittig-Still; rearrangement",
             "retro-Diels-Alder",
         ]:
             self.assertFalse(rx.classify(None, None, text)[0], text)
+
+    def test_different_friedel_crafts_reactions(self):
+        for label, expected in [("acylation", rx.FA), ("alkylation", rx.FC)]:
+            self.assertEqual(rx.classify(None, None, "Friedel-Crafts " + label)[0], {expected})
 
     def test_reagent_alone_is_not_evidence(self):
         alcohol = Chem.MolFromSmiles("[CH3:1][CH2:2][OH:3]")
@@ -49,11 +54,11 @@ class CatalogTests(unittest.TestCase):
         steps = read(DATA.parent / "vsosh_organic_stats.json")["steps"]
         counts = Counter(s["reaction"] for s in steps)
         tasks = {n: {s["taskKey"] for s in steps if s["reaction"] == n} for n in counts}
-        ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:15]
-        meta = (DATA.parents[2] / "src/data/top15Reactions.ts").read_text(encoding="utf-8")
+        ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:45]
+        meta = (DATA.parents[2] / "src/data/top45Reactions.ts").read_text(encoding="utf-8")
         options = re.findall(r"\{ id: '([^']+)'.*?statsCount: (\d+)", meta)
         self.assertEqual(options, [(name, str(counts[name])) for name in ranking])
-        self.assertEqual(set(ranking), {name for item in self.items.values() for name in item["rx"]})
+        self.assertEqual(set(ranking), set(rx.NAMES))
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)
@@ -63,6 +68,14 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["rx"][rx.HW], [3])
         self.assertEqual(self.items["Taxol_1994_Nicolaou"]["rx"][rx.DA], [5, 45])
         self.assertNotIn(30, self.items["Pre-schisanartanin_C_2020_Yang"]["rx"].get(rx.WI, []))
+
+    def test_test2_projection(self):
+        index = read(DATA.parent / "test2_named_reactions_index.json")
+        for chain in index["chains"].values():
+            visible = {name for names in chain["steps"].values() for name in names}
+            self.assertEqual(sorted(visible), chain["rxns"])
+            self.assertTrue(visible <= self.items[chain["ghId"]]["rx"].keys())
+            self.assertTrue(all(0 <= int(k) < chain["ourSteps"] for k in chain["steps"]))
 
     def test_all_shards(self):
         self.assertEqual(self.index["count"], len(self.items))
