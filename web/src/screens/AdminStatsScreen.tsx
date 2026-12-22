@@ -1,3 +1,4 @@
+import {AccountStatus,ProfileDates,useDirectory,stamp} from './AdminDirectory';
 import { TrafficReport } from './Traffic';
 import { MembershipEditor } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -9,26 +10,12 @@ interface AdminStatsScreenProps {
   onShowMessage: (msg: string) => void;
 }
 
-function formatDateTime(ms: number): string {
-  if (!ms) return '—';
-  try {
-    return new Date(ms).toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '—';
-  }
-}
-
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
   const [days,setDays]=useState(7);
   const [refresh, setRefresh] = useState(0);
   const [audience, setAudience] = useState<'member' | 'guest'>('guest');
-  const [rows, setRows] = useState<AdminUserStatsRow[]>([]);
+  const directory=useDirectory(audience,refresh);
+  const [stored, setRows] = useState<AdminUserStatsRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string>();
@@ -53,6 +40,21 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
     if (audience === 'member') void loadStats();
   }, [loadStats, audience]);
 
+  const rows=useMemo(()=>{
+    const map=new Map(stored.map(row=>[row.uid,row]));
+    if(audience==='member')directory.profiles?.forEach(p=>{
+      const row=map.get(p.uid);
+      if(!row&&!p.lastSeen)return;
+      map.set(p.uid,{
+        sessionsCount:0,organicOpenedCount:0,inorganicOpenedCount:0,inorganicRevealsCount:0,pdfExportsCount:0,
+        favoritesCount:0,completedCount:0,inorganicFavoritesCount:0,inorganicCompletedCount:0,historyCount:0,
+        photoURL:'',createdAtMs:0,...row,uid:p.uid,email:p.email||row?.email||'',
+        displayName:p.name||row?.displayName||'',lastSeenAtMs:Math.max(p.lastSeen||0,row?.lastSeenAtMs||0)
+      });
+    });
+    return [...map.values()].sort((a,b)=>b.lastSeenAtMs-a.lastSeenAtMs);
+  },[stored,directory.profiles,audience]);
+  const legacyIds=useMemo(()=>new Set(stored.map(r=>r.uid)),[stored]);
   const summary = useMemo(() => {
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     let active7d = 0;
@@ -92,9 +94,9 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
       (r) =>
         r.email.toLowerCase().includes(q) ||
         r.displayName.toLowerCase().includes(q) ||
-        r.uid.toLowerCase().includes(q),
+        r.uid.toLowerCase().includes(q) || !!directory.profiles?.get(r.uid)?.note.toLowerCase().includes(q),
     );
-  }, [rows, query]);
+  }, [rows, query,directory.profiles]);
 
   return (
     <div className="page-scroll">
@@ -124,7 +126,9 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
         </div>
-        <TrafficReport key={audience} reload={refresh} days={days} setDays={setDays} accounts={rows} audience={audience} />
+        {directory.panel}
+        <p className="directory-hint">Время московское. Первый визит — самое раннее сохранённое посещение. Для старых аккаунтов дата создания профиля может отличаться от регистрации.</p>
+        <TrafficReport directory={directory} key={audience} reload={refresh} days={days} setDays={setDays} accounts={rows} audience={audience} />
         {audience === 'member' && <>
         <h2 className="traffic-all">Все аккаунты · за всё время</h2>
         {!error && <div className="admin-kpi-grid">
@@ -168,16 +172,17 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Поиск по имени или email…"
+            placeholder="Имя, почта или текст заметки…"
           />
         </div>
 
-        {loading ? (
+        {error && rows.length>0 && <p role="alert">{error}</p>}
+        {loading && !rows.length ? (
           <div className="section-card resources-empty-card">
             <div className="spinner" />
             <div className="resources-empty-desc">Загрузка статистики пользователей…</div>
           </div>
-        ) : error ? (
+        ) : error && !rows.length ? (
           <div className="section-card resources-empty-card">
             <div className="resources-empty-title">Ошибка загрузки</div>
             <div className="resources-empty-desc" style={{ color: 'var(--error)' }}>
@@ -200,7 +205,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
               <thead>
                 <tr>
                   <th>Пользователь</th>
-                  <th>Поддержка</th>
+                  <th>Заметка</th><th>Поддержка</th>
                   <th>Последний визит</th>
                   <th>Сессии</th>
                   <th>Органика (откр / изуч / избр)</th>
@@ -227,7 +232,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                           )}
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-                              {u.displayName || 'Без имени'}
+                              {u.displayName || 'Без имени'} <AccountStatus uid={u.uid}/>
                             </div>
                             <div
                               style={{
@@ -239,18 +244,20 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                             >
                               {u.email || u.uid}
                             </div>
+                            <ProfileDates profile={directory.profiles?.get(u.uid)} created={u.createdAtMs}/>
                           </div>
                         </div>
                       </td>
+                      <td>{directory.note(u.uid,u.displayName||u.email||u.uid)}</td>
                       <td>
                         {editing === u.uid
                           ? <MembershipEditor uid={u.uid} close={() => setEditing(undefined)} />
                           : <button type="button" className="membership-manage" onClick={() => setEditing(u.uid)}>Статус</button>}
                       </td>
                       <td className="mono" style={{ fontSize: 12 }}>
-                        {formatDateTime(u.lastSeenAtMs)}
+                        {stamp(u.lastSeenAtMs)}
                       </td>
-                      <td className="mono">{u.sessionsCount}</td>
+                      {legacyIds.has(u.uid)?<><td className="mono">{u.sessionsCount}</td>
                       <td className="mono">
                         {u.organicOpenedCount} / {u.completedCount} / {u.favoritesCount}
                       </td>
@@ -258,7 +265,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                         {u.inorganicOpenedCount} / {u.inorganicCompletedCount} /{' '}
                         {u.inorganicFavoritesCount} / {u.inorganicRevealsCount}
                       </td>
-                      <td className="mono">{u.pdfExportsCount}</td>
+                      <td className="mono">{u.pdfExportsCount}</td></>:<td colSpan={4}>Нет данных профиля</td>}
                     </tr>
                   );
                 })}

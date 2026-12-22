@@ -1,3 +1,4 @@
+import {AccountStatus,ProfileDates,stamp,type Directory} from './AdminDirectory';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { incrementUserStat } from '../data/cloudSync';
@@ -153,7 +154,7 @@ function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boo
 }
 
 
-export function TrafficReport({ accounts, audience, reload, days, setDays }: { reload:number; days:number; setDays:(n:number)=>void; accounts: AdminUserStatsRow[]; audience: Audience }) {
+export function TrafficReport({ directory, accounts, audience, reload, days, setDays }: { directory:Directory; reload:number; days:number; setDays:(n:number)=>void; accounts: AdminUserStatsRow[]; audience: Audience }) {
 
   const [now, setNow] = useState(Date.now);
   const [records, setRecords] = useState<TrafficRow[]>([]);
@@ -199,8 +200,9 @@ export function TrafficReport({ accounts, audience, reload, days, setDays }: { r
   const stats = useMemo(() => summarize(archive?[]:records.filter(r => r.audience === audience && r.seen >= start),ticks,now), [records,audience,ticks,now,start,archive]);
   const guests = audience === 'guest';
   const names = new Map(accounts.map(a => [a.uid, a]));
-  const label = (uid: string) => (guests ? 'Гость #' : names.get(uid)?.displayName || names.get(uid)?.email || 'Аккаунт #') + (guests || !names.get(uid) ? uid.slice(0,8) : '');
-  const list = stats.people.filter(([uid]) => (label(uid) + ' ' + (names.get(uid)?.email || '')).toLowerCase().includes(search.trim().toLowerCase()));
+  const label = (uid: string) => guests ? 'Гость #'+uid.slice(0,8) :
+    names.get(uid)?.displayName || names.get(uid)?.email || 'Аккаунт #'+uid.slice(0,8);
+  const list = stats.people.filter(([uid]) => (label(uid) + ' ' + (names.get(uid)?.email || '') + ' ' + (directory.profiles?.get(uid)?.note||'')).toLowerCase().includes(search.trim().toLowerCase()));
   const max = Math.max(1,...stats.bars);
   const metrics = [['Посетители',stats.people.length],['Визиты',stats.visits],['Онлайн · 2 мин',stats.online],['Время активности',time(stats.seconds)],['Открыто синтезов',stats.organic],['Открыто цепочек',stats.inorganic],['Отмечено решёнными',stats.solved],['Экспорт PDF',stats.pdf]];
   return <section className="traffic">
@@ -222,8 +224,11 @@ export function TrafficReport({ accounts, audience, reload, days, setDays }: { r
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>
       <div className="traffic-row"><h3>Посетители за период</h3><input type="search" value={search} aria-label="Найти посетителя" placeholder={guests?'Номер гостя':'Имя или почта'} onChange={e=>setSearch(e.target.value)}/></div>
-      <div className="traffic-scroll"><table><thead><tr>{[guests?'Гость':'Аккаунт','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-        <tbody>{list.map(([uid,v])=><tr key={uid}><td>{label(uid)}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{new Date(v.seen).toLocaleString('ru')}</td></tr>)}</tbody></table>
+      <div className="traffic-scroll"><table><thead><tr>{[guests?'Гость':'Аккаунт','Заметка','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+        <tbody>{list.map(([uid,v])=><tr key={uid}><td><b>{label(uid)}</b> {!guests&&<AccountStatus uid={uid}/>}
+        {!guests&&names.get(uid)?.displayName&&<div>{names.get(uid)?.email}</div>}
+        <ProfileDates guest={guests} profile={directory.profiles?.get(uid)} created={names.get(uid)?.createdAtMs}/>
+        </td><td>{directory.note(uid,label(uid))}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{stamp(v.seen)}</td></tr>)}</tbody></table>
         {!list.length && <p>{search?'Никого не найдено':'За этот период данных пока нет.'}</p>}</div>
     </>}
   </section>;

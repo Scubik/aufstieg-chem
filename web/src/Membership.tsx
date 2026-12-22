@@ -6,7 +6,7 @@ import { auth, db } from './firebase';
 import { activeLabel, confirmMembership, type Grant, type Membership } from './data/membership';
 import './styles/membership.css';
 
-function useRecord(uid?: string) {
+export function useRecord(uid?: string) {
   const [result, setResult] = useState<{ uid: string; record: Membership | null; error?: boolean }>();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

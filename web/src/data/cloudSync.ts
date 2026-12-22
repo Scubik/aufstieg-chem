@@ -292,7 +292,7 @@ export function subscribeUserSync(
           const local = getLocalData();
           const profileFields: Record<string, unknown> = {
             email: (user.email ?? '').slice(0, 256),
-            displayName: (user.displayName ?? '').slice(0, 128),
+            displayName: (user.providerData?.find(p=>p.providerId==='google.com')?.displayName || user.displayName || '').slice(0, 128),
             photoURL: (user.photoURL ?? '').slice(0, 512),
             lastSeenAt: serverTimestamp(),
             updatedAt: serverTimestamp(),

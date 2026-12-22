@@ -7,12 +7,13 @@ let memoryId = '';
 async function post(path: string, payload: object, user?: User | null, signal?: AbortSignal) {
   const headers: Record<string,string> = { 'Content-Type': 'text/plain;charset=UTF-8' };
   if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
-  if (path !== 'report' && choice() !== 'yes') throw new Error('No consent');
+  if (path !== 'report' && path !== 'note' && choice() !== 'yes') throw new Error('No consent');
   const response = await fetch(api + '/' + path, {
     method: 'POST', headers, body: JSON.stringify(payload), signal,
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
     keepalive: path !== 'report',
   });
+  if (path==='note' && response.status===409) return response;
   if (!response.ok) throw new Error([401,403].includes(response.status) ? 'blocked' : 'error');
   return response;
 }
@@ -114,7 +115,7 @@ function startVisit(user: User | null, uid: string, audience: Audience) {
     const target = id;
     // Absolute snapshots prevent retrying a request from doubling counts.
     void post(user ? 'member' : 'visit', {
-      ...metrics, id, revision: ++revision, guest: user ? undefined : visitor,
+      ...metrics, id, registered: user ? Date.parse(user.metadata.creationTime||'') || undefined : undefined, revision: ++revision, guest: user ? undefined : visitor,
     }, user)
       .catch(() => { if (id === target) dirty = true; });
   };
@@ -217,4 +218,25 @@ export async function fetchHistory(user: User, audience: Audience, signal: Abort
     return data;
   }
   throw new Error('Aborted');
+}
+
+export type Profile = {
+  uid:string; name:string; email:string; registered:number|null; firstSeen:number|null; lastSeen:number|null;
+  note:string; author:string; edited:number; version:number;
+};
+export async function getDirectory(user:User,audience:Audience,signal:AbortSignal){
+  let cursor=0;
+  const rows:Profile[]=[];
+  do {
+    const response=await post('report',{audience,directory:true,cursor},user,signal);
+    const page=await response.json() as {rows:Profile[];next:number};
+    rows.push(...page.rows);
+    if(!page.next || page.next<=cursor)break;
+    cursor=page.next;
+  }while(!signal.aborted);
+  return rows;
+}
+export async function saveNote(user:User,audience:Audience,uid:string,note:string,version:number):Promise<Profile|{current:Profile}>{
+  const result=await post('note',{audience,uid,note,version},user);
+  return result.json();
 }
