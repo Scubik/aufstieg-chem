@@ -12,6 +12,7 @@ interface SnakeCanvasViewProps {
   onRevealedNodesChange: (next: Set<number>) => void;
   highlightedSteps?: Record<number, string[]>;
   activeHighlightReaction?: string | null;
+  onNodeContextMenu?: (slotKey: string, clientX: number, clientY: number) => void;
 }
 
 function shortRxnLabel(name: string): string {
@@ -52,6 +53,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
   onRevealedNodesChange,
   highlightedSteps,
   activeHighlightReaction = null,
+  onNodeContextMenu,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -181,7 +183,13 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         const pillH = fontSize * 1.48;
         const pillW = tw + padX * 2;
         const mx = (a.x1 + a.x2) / 2;
-        const my = (a.y1 + a.y2) / 2 + Math.max(46, fontSize * 1.35);
+        // Place pill strictly ABOVE the arrow AND any reagent/conditions labels for this step
+        const stepLabels = board.labels.filter((l) => l.stepIndex === a.stepIndex);
+        let topObstacleY = Math.min(a.y1, a.y2) - 18;
+        for (const sl of stepLabels) {
+          if (sl.y < topObstacleY) topObstacleY = sl.y;
+        }
+        const my = topObstacleY - pillH / 2 - 22;
 
         ctx.fillStyle = isFocused
           ? useDarkBoard ? 'rgba(245, 158, 11, 0.95)' : '#D97706'
@@ -390,7 +398,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     const wasSingleTap = pointersRef.current.size === 1 && !gestureRef.current.moved;
     pointersRef.current.delete(e.pointerId);
 
-    if (wasSingleTap) {
+    if (wasSingleTap && e.button === 0) {
       const t = transformRef.current;
       const bx = (x - t.panX) / t.scale;
       const by = (y - t.panY) / t.scale;
@@ -431,6 +439,28 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     zoomAt(x, y, e.deltaY < 0 ? 1.15 : 0.87);
   };
 
+  const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!onNodeContextMenu) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const t = transformRef.current;
+    const bx = (x - t.panX) / t.scale;
+    const by = (y - t.panY) / t.scale;
+    const hit = board.nodes.find(
+      (n) =>
+        bx >= n.x - 16 &&
+        bx <= n.x + n.width + 16 &&
+        by >= n.y - 16 &&
+        by <= n.y + n.height + 16,
+    );
+    if (hit) {
+      e.preventDefault();
+      const slotKey = hit.index === 0 ? 's' : String(hit.index - 1);
+      onNodeContextMenu(slotKey, e.clientX, e.clientY);
+    }
+  };
+
   return (
     <div ref={containerRef} className="snake-container">
       <canvas
@@ -440,6 +470,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onContextMenu={onContextMenu}
         onWheel={onWheel}
       />
 

@@ -45,6 +45,7 @@ interface SynthesisScreenV2Props {
   onStepChanged: (stepIndex: number) => void;
   highlightedSteps?: Record<number, string[]>;
   activeHighlightReaction?: string | null;
+  onMoleculeContextMenu?: (slotKey: string, clientX: number, clientY: number, title: string) => void;
 }
 
 export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
@@ -67,6 +68,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   onStepChanged,
   highlightedSteps,
   activeHighlightReaction = null,
+  onMoleculeContextMenu,
 }) => {
   const [viewMode, setViewMode] = useState<ViewMode>(defaultViewMode);
   const [revealedSchemeNodes, setRevealedSchemeNodes] = useState<Set<number>>(new Set());
@@ -232,6 +234,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               onStepChanged={onStepChanged}
               highlightedSteps={highlightedSteps}
               activeHighlightReaction={activeHighlightReaction}
+              onMoleculeContextMenu={onMoleculeContextMenu}
             />
           ) : (
             <SnakeCanvasView
@@ -242,6 +245,17 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               onRevealedNodesChange={setRevealedSchemeNodes}
               highlightedSteps={highlightedSteps}
               activeHighlightReaction={activeHighlightReaction}
+              onNodeContextMenu={
+                onMoleculeContextMenu
+                  ? (slotKey, cx, cy) =>
+                      onMoleculeContextMenu(
+                        slotKey,
+                        cx,
+                        cy,
+                        slotKey === 's' ? 'Исходный субстрат' : `Продукт стадии ${Number(slotKey) + 1}`,
+                      )
+                  : undefined
+              }
             />
           )
         ) : null}
@@ -439,6 +453,7 @@ interface ReactionTimelineFeedProps {
   onStepChanged: (stepIndex: number) => void;
   highlightedSteps?: Record<number, string[]>;
   activeHighlightReaction?: string | null;
+  onMoleculeContextMenu?: (slotKey: string, clientX: number, clientY: number, title: string) => void;
 }
 
 const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
@@ -451,6 +466,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
   onStepChanged,
   highlightedSteps,
   activeHighlightReaction = null,
+  onMoleculeContextMenu,
 }) => {
   const steps = sequence.steps;
   const [revealedReagents, setRevealedReagents] = useState<Set<number>>(new Set());
@@ -545,7 +561,14 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
       <div className="v2-timeline-scroll">
         <div className="v2-timeline">
           {sequence.start && (
-            <div className="v2-mol-stage-card">
+            <div
+              className="v2-mol-stage-card"
+              onContextMenu={(e) => {
+                if (!onMoleculeContextMenu) return;
+                e.preventDefault();
+                onMoleculeContextMenu('s', e.clientX, e.clientY, 'Исходный субстрат');
+              }}
+            >
               <div className="v2-stage-card-head">
                 <span className="v2-stage-badge">Исходный субстрат</span>
                 <button
@@ -736,6 +759,16 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                         return next;
                       });
                     }
+                  }}
+                  onContextMenu={(e) => {
+                    if (!onMoleculeContextMenu) return;
+                    e.preventDefault();
+                    onMoleculeContextMenu(
+                      String(idx),
+                      e.clientX,
+                      e.clientY,
+                      isLast ? 'Целевая молекула' : `Продукт стадии ${idx + 1}`,
+                    );
                   }}
                   className={`v2-mol-stage-card ${isLast ? 'target-card' : 'clickable'} ${productRevealed ? '' : 'hidden-card'}`}
                 >

@@ -10,8 +10,10 @@ import {
 import type { CatalogItem, SequenceModel, ViewMode } from '../../types/models';
 import { repository } from '../../data/cbydRepository';
 import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
+import { OcsrComparePopover } from '../components/OcsrComparePopover';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
+import { loadSynthesisOcsr, type SlotModelsMap } from '../../data/ocsrShards';
 import {
   TOP_15_MAP,
   TOP_15_NAMED_REACTIONS,
@@ -58,6 +60,13 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
   const [seqLoading, setSeqLoading] = useState(false);
   const [seqError, setSeqError] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [popover, setPopover] = useState<{
+    models: SlotModelsMap | null;
+    loading: boolean;
+    x: number;
+    y: number;
+    title: string;
+  } | null>(null);
 
   // Virtualization state (exact same metrics as CatalogScreenV2)
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -256,27 +265,59 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
     const chainEntry = !isInSub ? rxnIndex?.chains[selectedItem.path] : undefined;
 
     return (
-      <SynthesisScreenV2
-        item={selectedItem}
-        activeSeq={activeSeq}
-        isInSubsequence={isInSub}
-        isLoading={seqLoading}
-        error={seqError}
-        isExportingPdf={isExportingPdf}
-        defaultViewMode={defaultViewMode}
-        isFavorite={favorites.has(selectedItem.path)}
-        isCompleted={completed.has(selectedItem.path)}
-        isDark={isDark}
-        adaptiveDark={adaptiveDark}
-        onBack={handleBack}
-        onToggleFavorite={() => onToggleFavorite(selectedItem.path)}
-        onToggleCompleted={() => onToggleCompleted(selectedItem.path)}
-        onExportPdf={handleExportPdf}
-        onPushSubsequence={(sub) => setSeqStack((prev) => [...prev, sub])}
-        onStepChanged={() => {}}
-        highlightedSteps={chainEntry?.steps}
-        activeHighlightReaction={selectedRxn === 'all' ? null : selectedRxn}
-      />
+      <>
+        <SynthesisScreenV2
+          item={selectedItem}
+          activeSeq={activeSeq}
+          isInSubsequence={isInSub}
+          isLoading={seqLoading}
+          error={seqError}
+          isExportingPdf={isExportingPdf}
+          defaultViewMode={defaultViewMode}
+          isFavorite={favorites.has(selectedItem.path)}
+          isCompleted={completed.has(selectedItem.path)}
+          isDark={isDark}
+          adaptiveDark={adaptiveDark}
+          onBack={() => {
+            setPopover(null);
+            handleBack();
+          }}
+          onToggleFavorite={() => onToggleFavorite(selectedItem.path)}
+          onToggleCompleted={() => onToggleCompleted(selectedItem.path)}
+          onExportPdf={handleExportPdf}
+          onPushSubsequence={(sub) => {
+            setPopover(null);
+            setSeqStack((prev) => [...prev, sub]);
+          }}
+          onStepChanged={() => {}}
+          highlightedSteps={chainEntry?.steps}
+          activeHighlightReaction={selectedRxn === 'all' ? null : selectedRxn}
+          onMoleculeContextMenu={
+            !isInSub
+              ? (slotKey, cx, cy, title) => {
+                  setPopover({ models: null, loading: true, x: cx, y: cy, title });
+                  loadSynthesisOcsr(selectedItem.path).then((slots) => {
+                    setPopover((prev) =>
+                      prev && prev.x === cx && prev.y === cy
+                        ? { ...prev, models: slots?.[slotKey] ?? null, loading: false }
+                        : prev,
+                    );
+                  });
+                }
+              : undefined
+          }
+        />
+        {popover && (
+          <OcsrComparePopover
+            models={popover.models}
+            loading={popover.loading}
+            anchorX={popover.x}
+            anchorY={popover.y}
+            title={popover.title}
+            onClose={() => setPopover(null)}
+          />
+        )}
+      </>
     );
   }
 
