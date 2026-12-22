@@ -14,9 +14,9 @@ import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
 import {
-  TOP_45_MAP,
-  TOP_45_NAMED_REACTIONS,
-} from '../../data/top45Reactions';
+  TOP_75_MAP,
+  TOP_75_NAMED_REACTIONS,
+} from '../../data/top75Reactions';
 import { hapticLight } from '../../utils/telegram';
 
 type Test2Layout = 'gallery' | 'list';
@@ -81,16 +81,24 @@ const RXN_ALIASES: Record<string, string[]> = {
   'Brown Hydroboration': ['браун', 'гидроборирован', 'brown'],
   'Swern Oxidation': ['сверн', 'свёрн', 'swern'],
   'Friedel-Crafts Alkylation': ['фридел', 'крафтс', 'friedel', 'фридель крафтс', 'фриделя крафтса'],
+  'Nozaki-Hiyama-Kishi Reaction': ['nhk', 'нозаки', 'киши'],
+  'Huisgen 1,3-Dipolar Cycloaddition': ['cuaac', 'клик-реакция', 'хюисген', 'хюсген'],
+  'Pauson-Khand Reaction': ['посона-канда', 'паусон'],
+  'Dakin Oxidation': ['дэйкин', 'дейкин'],
+  'Upjohn Dihydroxylation': ['апджон', 'упджон'],
+  'Tsuji-Trost Reaction': ['цудзи трост', 'тсуджи'],
+  'Strecker Synthesis': ['штрекер'],
+  '[NEW] Bönnemann Cyclization': ['bonnemann', 'boennemann', 'бённеман'],
   'Ozonolysis': ['озонолиз', 'гарриес', 'ozon'],
   'Prilezhaev Reaction': ['прилежаев', 'прилежаева', 'prilezhaev'],
   'Horner-Wadsworth-Emmons Reaction': ['хорнер', 'эммонс', 'уодсворт', 'hwe', 'хуэ', 'хвэ'],
 };
 
 function normalizeReaction(text: string) {
-  return text.toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
+  return text.toLowerCase().replace(/ö/g, 'o').replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
 }
 
-const searchNames = TOP_45_NAMED_REACTIONS.map(({ id, short, ru }) => ({
+const searchNames = TOP_75_NAMED_REACTIONS.map(({ id, short, ru }) => ({
   id,
   forms: [id, short, ru, ...(RXN_ALIASES[id] ?? [])].map(normalizeReaction),
 }));
@@ -168,7 +176,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       return;
     }
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json?v=3')
+    fetch('./data/test2_named_reactions_index.json?v=4')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Test2NamedReactionsIndex | null) => {
         if (!cancelled) {
@@ -189,7 +197,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
 
   const dbCountsByRxn = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const r of TOP_45_NAMED_REACTIONS) counts[r.id] = 0;
+    for (const r of TOP_75_NAMED_REACTIONS) counts[r.id] = 0;
     if (!rxnIndex) return counts;
     for (const entry of Object.values(rxnIndex.chains)) {
       for (const rxn of entry.rxns) {
@@ -410,7 +418,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
           </div>
         </div>
 
-        {/* Search + Top 45 Named Reactions filter bar */}
+        {/* Search + Top 75 Named Reactions filter bar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div
@@ -510,7 +518,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             )}
           </div>
 
-          {/* Top 45 Named Reactions from vsosh_organic_stats.json (counts from CbyD dataset) */}
+          {/* Top 75 Named Reactions from vsosh_organic_stats.json (counts from CbyD dataset) */}
           <div
             style={{
               display: 'flex',
@@ -531,7 +539,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             >
               Все реакции
             </button>
-            {TOP_45_NAMED_REACTIONS.map((rxn) => {
+            {TOP_75_NAMED_REACTIONS.map((rxn) => {
               const active = selectedRxn === rxn.id;
               const dbCnt = dbCountsByRxn[rxn.id] ?? 0;
               return (
@@ -609,14 +617,14 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 let badge: string | null = null;
                 if (hasNamed && entry) {
                   if (selectedRxn !== 'all' && entry.rxns.includes(selectedRxn)) {
-                    const m = TOP_45_MAP[selectedRxn];
+                    const m = TOP_75_MAP[selectedRxn];
                     const stepCnt = Object.values(entry.steps).filter((arr) =>
                       arr.includes(selectedRxn),
                     ).length;
                     badge = `${m ? m.short : selectedRxn}${stepCnt > 1 ? ` ×${stepCnt}` : ''}`;
                   } else if (entry.rxns.length === 1) {
                     const r0 = entry.rxns[0];
-                    badge = TOP_45_MAP[r0]?.short ?? r0;
+                    badge = TOP_75_MAP[r0]?.short ?? r0;
                   } else {
                     badge = `${entry.rxns.length} именных`;
                   }

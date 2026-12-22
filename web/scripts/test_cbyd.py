@@ -19,12 +19,41 @@ class ReactionTests(unittest.TestCase):
         for text in [
             "Fischer indole synthesis",
             "Brown allylation",
-            "Favorskii rearrangement",
-            "Claisen rearrangement",
             "Wittig-Still; rearrangement",
-            "retro-Diels-Alder",
         ]:
             self.assertFalse(rx.classify(None, None, text)[0], text)
+
+    def test_related_names(self):
+        for label, expected in [
+            ("Favorskii rearrangement", rx.FR),
+            ("Claisen rearrangement", rx.CR),
+            ("Claisen condensation", rx.CL),
+            ("retro-Diels-Alder", rx.RA),
+            ("Hofmann elimination", rx.EL),
+            ("Hofmann rearrangement", rx.HO),
+            ("Moffatt–Swern oxidation", rx.SW),
+        ]:
+            self.assertEqual(rx.classify(None, None, label)[0], {expected})
+        for label in ["Trost ligand", "pinacol borane", "Pinner reaction", "Takai-Lombardo"]:
+            self.assertFalse(rx.classify(None, None, label)[0])
+
+    def test_new_reactions_without_labels(self):
+        def detect(left, right, reagents):
+            return rx.classify(Chem.MolFromSmiles(left), Chem.MolFromSmiles(right), reagents)[0]
+
+        olefin = "[CH2:1]=[CH2:2]"
+        diol = "O[CH2:1][CH2:2]O"
+        self.assertIn(rx.UP, detect(olefin, diol, "OsO4, NMO"))
+        self.assertNotIn(rx.UP, detect(olefin, diol, "OsO4, NMO, (DHQ)2PHAL"))
+        self.assertIn(rx.SS, detect(olefin, "[CH2:1]1[CH2:2]C1", "Et2Zn, CH2I2"))
+        self.assertIn(rx.FK, detect("[CH3:1]Br", "[CH3:1]I", "NaI, acetone"))
+        self.assertNotIn(rx.FK, detect("[CH3:1]Br", "[CH3:1]Br", "NaI, acetone"))
+        bromide = "[CH2:1]=[CH:2][CH2:3]Br"
+        self.assertIn(rx.WZ, detect("[CH2:1]=[CH:2][CH3:3]", bromide, "NBS, AIBN"))
+        self.assertNotIn(rx.WZ, detect("[CH2:1]=[CH:2][CH2:3]O", bromide, "NBS, PPh3"))
+        diene = "[CH2:1]=[CH:2][CH:3]=[CH2:4]"
+        ring = "[CH2:1]1[CH:2]=[CH:3][CH2:4]CC1"
+        self.assertIn(rx.RA, detect(ring, diene, "heat"))
 
     def test_different_friedel_crafts_reactions(self):
         for label, expected in [("acylation", rx.FA), ("alkylation", rx.FC)]:
@@ -36,7 +65,8 @@ class ReactionTests(unittest.TestCase):
         reagents = "(COCl)2; DMSO; Et3N"
         self.assertFalse(rx.classify(alcohol, alcohol, reagents)[0])
         self.assertEqual(rx.classify(alcohol, carbonyl, reagents), ({rx.SW}, set()))
-        self.assertFalse(rx.classify(alcohol, carbonyl, "DMSO; SO3·py")[0])
+        self.assertEqual(rx.classify(alcohol, carbonyl, "DMSO; SO3·py")[0], {rx.PD})
+        self.assertEqual(rx.classify(alcohol, carbonyl, "DMSO; DCC")[0], {rx.PM})
 
     def test_geometry_retains_stereo(self):
         a, b = [depict(s) for s in ["C[C@H](O)C1CCCCC1", "C[C@@H](O)C1CCCCC1"]]
@@ -54,8 +84,8 @@ class CatalogTests(unittest.TestCase):
         steps = read(DATA.parent / "vsosh_organic_stats.json")["steps"]
         counts = Counter(s["reaction"] for s in steps)
         tasks = {n: {s["taskKey"] for s in steps if s["reaction"] == n} for n in counts}
-        ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:45]
-        meta = (DATA.parents[2] / "src/data/top45Reactions.ts").read_text(encoding="utf-8")
+        ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:75]
+        meta = (DATA.parents[2] / "src/data/top75Reactions.ts").read_text(encoding="utf-8")
         options = re.findall(r"\{ id: '([^']+)'.*?statsCount: (\d+)", meta)
         self.assertEqual(options, [(name, str(counts[name])) for name in ranking])
         self.assertEqual(set(ranking), set(rx.NAMES))
@@ -68,6 +98,14 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["rx"][rx.HW], [3])
         self.assertEqual(self.items["Taxol_1994_Nicolaou"]["rx"][rx.DA], [5, 45])
         self.assertNotIn(30, self.items["Pre-schisanartanin_C_2020_Yang"]["rx"].get(rx.WI, []))
+
+    def test_mapped_examples(self):
+        for route, number, name in [
+            ("Serotobenine_2008_Kan", 5, rx.CR),
+            ("Silphinene_1986_Crimmins", 16, rx.WZ),
+        ]:
+            self.assertIn(number, self.items[route]["rx"][name])
+        self.assertNotIn(11, self.items["SNF4435_D_2004_Parker"]["rx"].get(rx.SL, []))
 
     def test_test2_projection(self):
         index = read(DATA.parent / "test2_named_reactions_index.json")

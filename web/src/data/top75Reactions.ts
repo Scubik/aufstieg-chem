@@ -1,11 +1,11 @@
-export interface Top45ReactionMeta {
+export interface Top75ReactionMeta {
   id: string;
   short: string;
   ru: string;
   statsCount: number;
 }
 
-export const TOP_45_NAMED_REACTIONS: Top45ReactionMeta[] = [
+export const TOP_75_NAMED_REACTIONS: Top75ReactionMeta[] = [
   { id: 'Diels-Alder Reaction', short: 'Diels–Alder', ru: 'Реакция Дильса–Альдера', statsCount: 35 },
   { id: 'Grignard Reaction', short: 'Grignard', ru: 'Реакция Гриньяра', statsCount: 32 },
   { id: 'Aldol Condensation', short: 'Aldol', ru: 'Альдольная конденсация', statsCount: 29 },
@@ -51,8 +51,38 @@ export const TOP_45_NAMED_REACTIONS: Top45ReactionMeta[] = [
   { id: 'Mizoroki-Heck Reaction', short: 'Mizoroki–Heck', ru: 'Реакция Мидзороки–Хека', statsCount: 3 },
   { id: 'Wolff-Kishner Reduction', short: 'Wolff–Kishner', ru: 'Восстановление по Кижнеру–Вольфу', statsCount: 3 },
   { id: 'Hock Rearrangement', short: 'Hock', ru: 'Перегруппировка Хока (кумольный метод)', statsCount: 3 },
+  { id: 'Simmons-Smith Reaction', short: 'Simmons–Smith', ru: 'Реакция Симмонса–Смита', statsCount: 3 },
+  { id: 'Claisen Rearrangement', short: 'Claisen rearr.', ru: 'Перегруппировка Кляйзена', statsCount: 3 },
+  { id: 'Upjohn Dihydroxylation', short: 'Upjohn', ru: 'Дигидроксилирование по Апджону', statsCount: 3 },
+  { id: 'Corey-House Synthesis', short: 'Corey–House', ru: 'Синтез Кори–Хауса', statsCount: 3 },
+  { id: 'Pauson-Khand Reaction', short: 'Pauson–Khand', ru: 'Реакция Посона–Кханда', statsCount: 3 },
+  { id: 'Dakin Oxidation', short: 'Dakin', ru: 'Окисление по Дакину', statsCount: 2 },
+  { id: '[NEW] Pinner Pyrimidine Synthesis', short: 'Pinner', ru: 'Синтез пиримидинов по Пиннеру', statsCount: 2 },
+  { id: 'Schotten-Baumann Reaction', short: 'Schotten–Baumann', ru: 'Реакция Шоттена–Баумана', statsCount: 2 },
+  { id: 'Curtius Rearrangement', short: 'Curtius', ru: 'Перегруппировка Курциуса', statsCount: 2 },
+  { id: 'Strecker Synthesis', short: 'Strecker', ru: 'Синтез Штреккера', statsCount: 2 },
+  { id: 'Wohl-Ziegler Reaction', short: 'Wohl–Ziegler', ru: 'Реакция Воля–Циглера', statsCount: 2 },
+  { id: 'Paal-Knorr Pyrrole Synthesis', short: 'Paal–Knorr', ru: 'Синтез пирролов по Паалю–Кнорру', statsCount: 2 },
+  { id: 'Parikh-Doering Oxidation', short: 'Parikh–Doering', ru: 'Окисление по Париху–Дёрингу', statsCount: 2 },
+  { id: 'Glaser Coupling', short: 'Glaser', ru: 'Сочетание по Глазеру', statsCount: 2 },
+  { id: 'Tsuji-Trost Reaction', short: 'Tsuji–Trost', ru: 'Реакция Цудзи–Троста', statsCount: 2 },
+  { id: 'Hofmann Elimination', short: 'Hofmann elim.', ru: 'Элиминирование по Гофману', statsCount: 2 },
+  { id: 'Retro-Diels-Alder Reaction', short: 'Retro-Diels–Alder', ru: 'Ретро-реакция Дильса–Альдера', statsCount: 2 },
+  { id: 'Nozaki-Hiyama-Kishi Reaction', short: 'Nozaki–Hiyama–Kishi', ru: 'Реакция Нодзаки–Хиямы–Киси', statsCount: 2 },
+  { id: 'Fleming-Tamao Oxidation', short: 'Fleming–Tamao', ru: 'Окисление по Флемингу–Тамао', statsCount: 2 },
+  { id: 'Rosenmund Reduction', short: 'Rosenmund', ru: 'Восстановление по Розенмунду', statsCount: 2 },
+  { id: 'Finkelstein Reaction', short: 'Finkelstein', ru: 'Реакция Финкельштейна', statsCount: 2 },
+  { id: 'Huisgen 1,3-Dipolar Cycloaddition', short: 'Huisgen', ru: '1,3-диполярное циклоприсоединение Хьюсгена', statsCount: 2 },
+  { id: 'Pfitzner-Moffatt Oxidation', short: 'Pfitzner–Moffatt', ru: 'Окисление по Пфицнеру–Моффатту', statsCount: 2 },
+  { id: 'Pinacol Rearrangement', short: 'Pinacol', ru: 'Пинаколиновая перегруппировка', statsCount: 2 },
+  { id: 'Schwartz Hydrozirconation', short: 'Schwartz', ru: 'Гидроцирконирование по Шварцу', statsCount: 2 },
+  { id: 'Takai Olefination', short: 'Takai', ru: 'Олефинирование по Такаи', statsCount: 2 },
+  { id: 'Stille Coupling', short: 'Stille', ru: 'Сочетание по Стилле', statsCount: 2 },
+  { id: 'Favorskii Rearrangement', short: 'Favorskii rearr.', ru: 'Перегруппировка Фаворского', statsCount: 2 },
+  { id: 'Kucherov Reaction', short: 'Kucherov', ru: 'Реакция Кучерова', statsCount: 2 },
+  { id: '[NEW] Bönnemann Cyclization', short: 'Bönnemann', ru: 'Циклизация Бённемана', statsCount: 2 },
 ];
 
-export const TOP_45_MAP: Record<string, Top45ReactionMeta> = Object.fromEntries(
-  TOP_45_NAMED_REACTIONS.map((r) => [r.id, r]),
+export const TOP_75_MAP: Record<string, Top75ReactionMeta> = Object.fromEntries(
+  TOP_75_NAMED_REACTIONS.map((r) => [r.id, r]),
 );
