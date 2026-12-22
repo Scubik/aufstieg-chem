@@ -12,6 +12,7 @@ import { repository } from '../../data/cbydRepository';
 import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 import { OcsrComparePopover } from '../components/OcsrComparePopover';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
+import { SynArchiveTestView } from './SynArchiveTestView';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
 import { loadSynthesisOcsr, type SlotModelsMap } from '../../data/ocsrShards';
 import {
@@ -22,6 +23,7 @@ import {
 import { hapticLight } from '../../utils/telegram';
 
 type TestLayout = 'gallery' | 'list';
+type TestEngine = 'synarchive' | 'legacy';
 
 interface TestScreenV2Props {
   allItems: CatalogItem[];
@@ -46,6 +48,9 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
   onToggleFavorite,
   onToggleCompleted,
 }) => {
+  const [engine, setEngine] = useState<TestEngine>(() =>
+    localStorage.getItem('aufstieg_v2_test_engine') === 'legacy' ? 'legacy' : 'synarchive',
+  );
   const [rxnIndex, setRxnIndex] = useState<TestNamedReactionsIndex | null>(cachedIndex);
   const [query, setQuery] = useState('');
   const [selectedRxn, setSelectedRxn] = useState<string>('all');
@@ -258,6 +263,43 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
     localStorage.setItem('aufstieg_v2_test_layout', next);
   };
 
+  const switchEngine = (next: TestEngine) => {
+    hapticLight();
+    setEngine(next);
+    localStorage.setItem('aufstieg_v2_test_engine', next);
+  };
+
+  const modeSwitch = (
+    <div className="v2-segmented" style={{ marginLeft: 4 }}>
+      <button
+        type="button"
+        className={`v2-seg-item ${engine === 'synarchive' ? 'active' : ''}`}
+        onClick={() => switchEngine('synarchive')}
+        style={{ fontSize: 11.5, padding: '3px 10px' }}
+      >
+        SynArchive (3 502)
+      </button>
+      <button
+        type="button"
+        className={`v2-seg-item ${engine === 'legacy' ? 'active' : ''}`}
+        onClick={() => switchEngine('legacy')}
+        style={{ fontSize: 11.5, padding: '3px 10px' }}
+      >
+        OCSR база
+      </button>
+    </div>
+  );
+
+  if (engine === 'synarchive') {
+    return (
+      <SynArchiveTestView
+        isDark={isDark}
+        adaptiveDark={adaptiveDark}
+        modeSwitch={modeSwitch}
+      />
+    );
+  }
+
   // Detail view: exact same SynthesisScreenV2 as regular chains, with named-reaction highlights on feed + scheme
   if (selectedItem) {
     const activeSeq = seqStack.length > 0 ? seqStack[seqStack.length - 1] : null;
@@ -351,6 +393,7 @@ export const TestScreenV2: React.FC<TestScreenV2Props> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <h1 className="v2-page-title">Тест · Все цепочки</h1>
+              {modeSwitch}
               <span className="v2-stage-badge amber" style={{ fontSize: 11.5 }}>
                 <BookOpen size={12} />
                 <span>MolScribe + IDEA-OCSR</span>
