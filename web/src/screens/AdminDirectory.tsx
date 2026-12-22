@@ -1,3 +1,4 @@
+import {confirmMembership} from '../data/membership';
 import React, { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
 import { getDirectory, saveNote, type Audience, type Profile } from '../data/traffic';
@@ -45,7 +46,7 @@ export function useDirectory(audience:Audience,reload:number){
   const stale=!!editor && (current?.version??0)!==editor.version;
   function merge(p:Profile){
     setData(old=>old?.audience===audience && (old.profiles.get(p.uid)?.version??0)<=p.version?
-      {audience,profiles:new Map(old.profiles).set(p.uid,p)}:old);
+      {audience,profiles:new Map(old.profiles).set(p.uid,{...old.profiles.get(p.uid),...p})}:old);
   }
   async function save(){
     const user=auth?.currentUser;
@@ -91,7 +92,43 @@ export function useDirectory(audience:Audience,reload:number){
 }
 export type Directory=ReturnType<typeof useDirectory>;
 
-export function AccountStatus({uid}:{uid:string}){
+type SortKey='recent'|'registered'|'duration'|'status'|'first';
+type SortInput={uid:string;recent:number|null;registered?:number|null;duration?:number|null;first?:number|null};
+const titles:Record<SortKey,string>={recent:'Последний заход',registered:'Дата регистрации',duration:'Время на сайте',status:'Статус',first:'Первый визит'};
+const levels=['Бесплатно','Поддержал','Pro','Pro+'];
+type Rank=(uid:string,rank:number|null)=>void;
+
+export function useUserSort(guests=false){
+  const [key,setKey]=useState<SortKey>('recent');
+  const [desc,setDesc]=useState(true);
+  const [ranks,setRanks]=useState(new Map<string,number|null>());
+  const update=React.useCallback<Rank>((uid,rank)=>{
+    setRanks(old=>old.get(uid)===rank?old:new Map(old).set(uid,rank));
+  },[]);
+  const options:SortKey[]=guests?['recent','first','duration']:['recent','registered','duration','status'];
+  function compare(a:SortInput,b:SortInput){
+    const value=(r:SortInput)=>key==='status'?ranks.get(r.uid):r[key];
+    const x=value(a),y=value(b);
+    if(x==null&&y!=null)return 1;
+    if(y==null&&x!=null)return -1;
+    return ((x??0)-(y??0))*(desc?-1:1)||(b.recent??0)-(a.recent??0)||a.uid.localeCompare(b.uid);
+  }
+  const direction=key==='duration'?(desc?'Сначала дольше':'Сначала меньше'):
+    key==='status'?(desc?'Сначала Pro+':'Сначала бесплатные'):(desc?'Сначала новые':'Сначала старые');
+  const controls=<div className="account-sort">
+    <select aria-label="Сортировка пользователей" value={key} onChange={e=>{setKey(e.target.value as SortKey);setDesc(true)}}>
+      {options.map(k=><option key={k} value={k}>{titles[k]}</option>)}
+    </select>
+    <button type="button" onClick={()=>setDesc(v=>!v)} title="Изменить направление сортировки">
+      {desc?'↓':'↑'} {direction}
+    </button>
+  </div>;
+  return {compare,controls,rank:key==='status'?update:undefined};
+}
+
+
+export function AccountStatus({uid,rank,identity}:{uid:string;rank?:Rank;identity:string}){
+  const [busy,setBusy]=useState(false);
   const el=useRef<HTMLSpanElement>(null);
   const [visible,setVisible]=useState(false);
   useEffect(()=>{
@@ -100,17 +137,33 @@ export function AccountStatus({uid}:{uid:string}){
     observer.observe(el.current);
     return ()=>observer.disconnect();
   },[]);
-  const status=useRecord(visible?uid:undefined);
+  const enabled=visible||!!rank||busy;
+  const status=useRecord(enabled?uid:undefined);
+  useEffect(()=>{
+    if(rank)rank(uid,status.error||status.loading?null:levels.indexOf(status.label||'Бесплатно'));
+  },[rank,uid,status.error,status.loading,status.label]);
+  async function revoke(){
+    if(!status.label||!status.record||busy)return;
+    const message='Снять статус «'+status.label+'» у '+(identity||uid)+'?'+
+      '\n\nДоступ станет бесплатным. Если есть отметка поддержки, она тоже исчезнет. Аккаунт, прогресс и заметки сохранятся.';
+    if(!window.confirm(message))return;
+    setBusy(true);
+    try{await confirmMembership(uid,status.record,'Снять статус',1)}
+    catch(error){window.alert(error instanceof Error&&error.message==='changed'?
+      'Статус уже изменился. Проверьте его и повторите действие.':'Не удалось снять статус. Проверьте соединение и права администратора.')}
+    finally{setBusy(false)}
+  }
   const [delayed,setDelayed]=useState(false);
   useEffect(()=>{
     setDelayed(false);
-    if(!visible||!status.loading)return;
+    if(!enabled||!status.loading)return;
     const timeout=setTimeout(()=>setDelayed(true),12000);
     return ()=>clearTimeout(timeout);
-  },[visible,status.loading,uid]);
+  },[enabled,status.loading,uid]);
   const label=status.error||(status.loading&&delayed)?'Статус недоступен':
-    !visible||status.loading?'…':status.label||'Бесплатно';
-  return <span ref={el} className="membership-badge" data-tier={status.label??'free'} title={status.until||label}>{label}</span>;
+    !enabled||status.loading?'…':status.label||'Бесплатно';
+  return <><span ref={el} className="membership-badge" data-tier={status.label??'free'} title={status.until||label}>{label}</span>
+    {status.label&&!status.error&&<button type="button" className="remove-status" disabled={busy} onClick={revoke}>{busy?'Снимаю…':'Снять статус'}</button>}</>;
 }
 
 export function ProfileDates({profile,created,guest=false}:{profile?:Profile;created?:number;guest?:boolean}){

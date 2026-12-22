@@ -222,7 +222,7 @@ export async function fetchHistory(user: User, audience: Audience, signal: Abort
 
 export type Profile = {
   uid:string; name:string; email:string; registered:number|null; firstSeen:number|null; lastSeen:number|null;
-  note:string; author:string; edited:number; version:number;
+  seconds?:number|null; note:string; author:string; edited:number; version:number;
 };
 export async function getDirectory(user:User,audience:Audience,signal:AbortSignal){
   let cursor=0;

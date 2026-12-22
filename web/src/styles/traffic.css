@@ -91,3 +91,18 @@
 .note-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:15px}
 .note-actions button:last-child {color:white;background:var(--v2-btn-primary-bg)}
 .note-dialog button:disabled,.admin-note:disabled {opacity:.55;cursor:default}
+
+.account-toolbar,.account-sort {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-toolbar {justify-content:space-between;margin:10px 0 16px}
+.account-toolbar .search-box {margin:0;flex:1 1 260px;min-height:40px}
+.account-sort select,.account-sort button,.remove-status {
+  border:1px solid var(--v2-border);border-radius:11px;background:var(--v2-surface-2);
+  font:inherit;font-size:13px;font-weight:600;color:var(--v2-ink);padding:10px;cursor:pointer;min-height:40px
+}
+.account-sort button:hover,.account-sort select:hover {border-color:var(--v2-accent)}
+.remove-status {font-size:12px;min-height:30px;margin-left:8px;padding:5px 9px;color:var(--error,#c43737)}
+.remove-status:hover {border-color:currentColor}
+@media(max-width:540px){
+  .account-sort {width:100%}
+  .account-sort>* {flex:1 1 auto}
+}

@@ -1,5 +1,5 @@
-import {AccountStatus,ProfileDates,useDirectory,stamp} from './AdminDirectory';
-import { TrafficReport } from './Traffic';
+import {AccountStatus,useUserSort,ProfileDates,useDirectory,stamp} from './AdminDirectory';
+import { TrafficReport, time } from './Traffic';
 import { MembershipEditor } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
@@ -87,7 +87,8 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
     };
   }, [rows]);
 
-  const filteredRows = useMemo(() => {
+  const sort=useUserSort();
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter(
@@ -98,6 +99,11 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
     );
   }, [rows, query,directory.profiles]);
 
+  const sortFields=(row:AdminUserStatsRow)=>{
+    const p=directory.profiles?.get(row.uid);
+    return {uid:row.uid,registered:p?.registered||row.createdAtMs||null,recent:row.lastSeenAtMs||null,duration:p?.seconds};
+  };
+  const filteredRows=[...matches].sort((a,b)=>sort.compare(sortFields(a),sortFields(b)));
   return (
     <div className="page-scroll">
       <div className="page-container">
@@ -166,6 +172,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           </div>
         </div>}
 
+        <div className="account-toolbar">
         <div className="search-box" style={{ maxWidth: 420 }}>
           <Search size={17} color="var(--on-surface-variant)" />
           <input
@@ -176,6 +183,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           />
         </div>
 
+        {sort.controls}</div>
         {error && rows.length>0 && <p role="alert">{error}</p>}
         {loading && !rows.length ? (
           <div className="section-card resources-empty-card">
@@ -206,7 +214,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                 <tr>
                   <th>Пользователь</th>
                   <th>Заметка</th><th>Поддержка</th>
-                  <th>Последний визит</th>
+                  <th>Последний визит</th><th>Время на сайте</th>
                   <th>Сессии</th>
                   <th>Органика (откр / изуч / избр)</th>
                   <th>Неорганика (откр / изуч / избр / X)</th>
@@ -215,6 +223,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
               </thead>
               <tbody>
                 {filteredRows.map((u) => {
+                  const seconds=directory.profiles?.get(u.uid)?.seconds;
                   const initials = (u.displayName || u.email || '?').slice(0, 2).toUpperCase();
                   return (
                     <tr key={u.uid}>
@@ -232,7 +241,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                           )}
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-                              {u.displayName || 'Без имени'} <AccountStatus uid={u.uid}/>
+                              {u.displayName || 'Без имени'} <AccountStatus uid={u.uid} rank={sort.rank} identity={u.email||u.uid}/>
                             </div>
                             <div
                               style={{
@@ -257,6 +266,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                       <td className="mono" style={{ fontSize: 12 }}>
                         {stamp(u.lastSeenAtMs)}
                       </td>
+                      <td className="mono">{seconds==null?'—':time(seconds)}</td>
                       {legacyIds.has(u.uid)?<><td className="mono">{u.sessionsCount}</td>
                       <td className="mono">
                         {u.organicOpenedCount} / {u.completedCount} / {u.favoritesCount}
