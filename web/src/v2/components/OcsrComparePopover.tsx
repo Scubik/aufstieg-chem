@@ -1,88 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
-import SmilesDrawer from 'smiles-drawer';
 import { MODEL_LABELS, type ModelCode, type SlotModelsMap } from '../../data/ocsrShards';
+import { renderSmilesToAcs1996Svg } from '../utils/acs1996Renderer';
 
-interface SmilesCanvasProps {
+interface AcsMoleculeProps {
   smiles: string;
   width?: number;
   height?: number;
 }
 
-const SmilesChemCanvas: React.FC<SmilesCanvasProps> = ({ smiles, width = 148, height = 104 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [failed, setFailed] = useState(false);
+const AcsMoleculeSvg: React.FC<AcsMoleculeProps> = ({ smiles, width = 156, height = 112 }) => {
+  const svg = useMemo(() => renderSmilesToAcs1996Svg(smiles, width, height), [smiles, width, height]);
 
-  useEffect(() => {
-    setFailed(false);
-    const canvas = canvasRef.current;
-    if (!canvas || !smiles) {
-      setFailed(true);
-      return;
-    }
-
-    try {
-      const DrawerCtor = (SmilesDrawer as unknown as { Drawer?: new (opts: Record<string, unknown>) => { draw: (tree: unknown, target: HTMLCanvasElement, theme: string, infoOnly: boolean) => void }; parse?: (s: string, ok: (t: unknown) => void, err: () => void) => void }).Drawer;
-      const parseFn = (SmilesDrawer as unknown as { parse?: (s: string, ok: (t: unknown) => void, err: () => void) => void }).parse;
-      if (!DrawerCtor || !parseFn) {
-        setFailed(true);
-        return;
-      }
-
-      const drawer = new DrawerCtor({
-        width,
-        height,
-        bondThickness: 1.35,
-        bondLength: 16,
-        shortBondLength: 0.82,
-        bondSpacing: 3.6,
-        atomVisualization: 'default',
-        isomeric: true,
-        debug: false,
-        terminalCarbons: false,
-        explicitHydrogens: false,
-        overlapSensitivity: 0.42,
-        fontSizeLarge: 7.2,
-        fontSizeSmall: 4.5,
-        padding: 10,
-        themes: {
-          cbyd: {
-            C: '#0f172a',
-            O: '#0f172a',
-            N: '#0f172a',
-            F: '#0f172a',
-            CL: '#0f172a',
-            BR: '#0f172a',
-            I: '#0f172a',
-            P: '#0f172a',
-            S: '#0f172a',
-            B: '#0f172a',
-            SI: '#0f172a',
-            H: '#0f172a',
-            BACKGROUND: '#ffffff',
-          },
-        },
-      });
-
-      parseFn(
-        smiles,
-        (tree: unknown) => {
-          try {
-            drawer.draw(tree, canvas, 'cbyd', false);
-          } catch {
-            setFailed(true);
-          }
-        },
-        () => {
-          setFailed(true);
-        },
-      );
-    } catch {
-      setFailed(true);
-    }
-  }, [smiles, width, height]);
-
-  if (failed) {
+  if (!svg) {
     return (
       <div
         style={{
@@ -107,17 +37,16 @@ const SmilesChemCanvas: React.FC<SmilesCanvasProps> = ({ smiles, width = 148, he
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={width}
-      height={height}
+    <div
       style={{
         width,
         height,
         display: 'block',
         background: '#ffffff',
         borderRadius: 6,
+        overflow: 'hidden',
       }}
+      dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
 };
@@ -156,10 +85,10 @@ export const OcsrComparePopover: React.FC<OcsrComparePopoverProps> = ({
     };
   }, [onClose]);
 
-  const popW = Math.min(680, Math.max(320, window.innerWidth - 24));
+  const popW = Math.min(720, Math.max(320, window.innerWidth - 24));
   const left = Math.max(12, Math.min(window.innerWidth - popW - 12, anchorX - popW / 2));
   // Place strictly ABOVE anchorY when possible
-  const estimatedH = 212;
+  const estimatedH = 224;
   const top =
     anchorY - estimatedH - 14 >= 12
       ? anchorY - estimatedH - 14
@@ -278,7 +207,7 @@ export const OcsrComparePopover: React.FC<OcsrComparePopoverProps> = ({
                     overflow: 'hidden',
                   }}
                 >
-                  <SmilesChemCanvas smiles={smi} width={144} height={100} />
+                  <AcsMoleculeSvg smiles={smi} width={156} height={112} />
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, minWidth: 0 }}>
