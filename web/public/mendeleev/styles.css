@@ -1663,14 +1663,30 @@ input {
   line-height: 1;
 }
 
-.cell-ox {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-size: clamp(7.2px, 0.58vw, 8.8px);
-  font-weight: 600;
-  color: var(--ox-ink);
-  line-height: 1.05;
+.cell-progress { margin: 3px 0 auto; }
+.cell-progress, .ct-progress {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+.chain-check, .chain-pending {
+  display: block;
+  box-sizing: border-box;
+  border-radius: 28%;
+}
+.chain-check {
+  width: 100%;
+  height: 100%;
+  background: #08754b;
+  color: white;
+  box-shadow: 0 0 0 1px #ffffffcc;
+}
+.chain-pending {
+  width: 75%;
+  height: 75%;
+  border: 1.4px solid var(--text-main);
+  opacity: .48;
 }
 
 .cell-radius-dot {
@@ -1842,14 +1858,7 @@ input {
   color: var(--text-main);
 }
 
-.callout-tile .ct-ox {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ox-ink);
-}
+.callout-tile .ct-progress { width: 19px; height: 19px; }
 
 .callout-tile .ct-dot {
   width: 18px;
@@ -2429,7 +2438,6 @@ input {
 }
 .ox-mark.ox-observed { border-width: 2px; border-style: dotted; }
 .ox-mark.ox-unrated { border-style: dashed; }
-.ox-mini { border-radius: 4px; padding: 1px 2px; }
 .ox-key { display: flex; gap: 6px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
 .ox-key span { display: inline-flex; gap: 5px; align-items: center; }
 .ox-key i { width: 11px; height: 11px; border-radius: 50%; }

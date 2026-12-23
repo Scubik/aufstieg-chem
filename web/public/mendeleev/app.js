@@ -358,6 +358,7 @@
       }
       chains.clear();
       catalog.chains.forEach(chain => chains.set(chain.id, chain));
+      syncChainProgress();
       updateCellsVisualState();
       renderBook();
       if (state.modalZ !== null) renderElementModal();
@@ -512,7 +513,7 @@
     const el = BY_Z.get(state.hoveredZ || state.animSpotlightZ || 85);
     const active = matchesFilters(el);
     const colorCls = getCellColorClass(el);
-    const primaryOx = primaryOxidation(el);
+    const progress = chainProgress(el.z);
 
     const legendItemsHtml = (META.familyLegend || []).map((fam) => {
       const isAct = state.familyFilter === fam.id;
@@ -550,14 +551,14 @@
             </div>
             <div class="ct-extra">
               <div class="ct-z">${el.z}</div>
-              <div class="ct-ox">${primaryOx}</div>
+              <div class="ct-progress">${progress.icon}</div>
               <div class="ct-dot ${el.radioactive ? "radioactive" : ""}"></div>
             </div>
           </div>
 
           <div class="callout-labels-right">
             <div class="callout-label-row"><span class="callout-line" style="width: 28px"></span><span>Номер</span></div>
-            <div class="callout-label-row"><span class="callout-line" style="width: 20px"></span><span>Степень<br>окисления</span></div>
+            <div class="callout-label-row"><span class="callout-line" style="width: 20px"></span><span>${progress.label}</span></div>
             <div class="callout-label-row"><span class="callout-line" style="width: 22px"></span><span>Атомный<br>радиус</span></div>
             <div class="callout-label-row" style="visibility:${el.radioactive ? "visible" : "hidden"}"><span class="callout-line" style="width: 22px"></span><span>Радиоактивен</span></div>
           </div>
@@ -623,7 +624,6 @@
         active ? "" : "filter-disabled"
       ].filter(Boolean).join(" ");
 
-      const primaryOx = primaryOxidation(el);
       const dotSize = dotSizeForRadius(el.radius);
 
       parts.push(`
@@ -641,7 +641,7 @@
           </div>
           <div class="cell-extra">
             <div class="cell-z">${el.z}</div>
-            <div class="cell-ox">${primaryOx}</div>
+            <div class="cell-progress" aria-hidden="true"></div>
             <div class="cell-radius-dot ${el.radioactive ? "radioactive" : ""}" style="--dot-size:${dotSize}px"></div>
           </div>
         </button>
@@ -649,6 +649,7 @@
     }
 
     dom.periodicGrid.innerHTML = parts.join("");
+    syncChainProgress();
   }
 
   const SUBSCRIPT_DIGITS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
@@ -1423,9 +1424,26 @@
     return `<span class="${cls} ox-mark ox-${kind}" title="${hint}" aria-label="${hint}">${value}</span>`;
   }
 
-  function primaryOxidation(el) {
-    const n = el.stableOxidation[0] ?? (el.z >= 109 ? null : 0);
-    return n === null ? "" : oxidationBadge(el, n, "ox-mini");
+  function chainProgress(z) {
+    const chain = chainFor(z);
+    if (!chain) return { label: "Нет цепочки", icon: "" };
+    const label = chain.done ? "Решено" : "Не решено";
+    const icon = chain.done
+      ? '<svg class="chain-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.2 6.7 11 12 5.3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<span class="chain-pending"></span>';
+    return { label, icon };
+  }
+
+  function syncChainProgress() {
+    for (const cell of dom.periodicGrid.querySelectorAll(".element-cell")) {
+      const el = BY_Z.get(Number(cell.dataset.z));
+      const mark = cell.querySelector(".cell-progress");
+      const { label, icon } = chainProgress(el.z);
+      if (mark.title === label) continue;
+      mark.title = label;
+      mark.innerHTML = icon;
+      cell.setAttribute("aria-label", el.ruName + ", номер " + el.z + ", " + label);
+    }
   }
 
   function oxidationLegend(el) {
