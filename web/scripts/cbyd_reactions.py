@@ -147,7 +147,7 @@ NAMES.update(
         SS: r"simmons?\W*smith",
         CR: r"claisen\W*rearr|(?:johnson|ireland|eschenmoser|heat)\W*claisen",
         UP: r"\bupjohn\b",
-        CH: r"corey\W*house",
+        CH: r"corey\W*(?:house|posner\W*whitesides\W*house)",
         PK: r"pauson\W*khand",
         DK: r"dakin\W*oxid",
         PI: r"pinner\W*pyrimidine",
@@ -444,7 +444,7 @@ NAMES.update(
         E338: r"rosenmund\W*von\W*braun",
         E356: r"seyferth\W*gilbert",
         E369: r"staudinger\W*reduc",
-        E386: r"tebbe\W*(?:olefin|methylen)",
+        E386: r"tebbe\W*(?:petasis\W*)?(?:olefin|methylen)",
         E431: r"\b[ée]tard\b",
     }
 )
@@ -669,7 +669,7 @@ NAMES.update(
         L409: r"weinreb\W*(?:nahm\W*)?ketone",
         L64: r"cadiot\W*chodkiewicz",
         L78: r"chugaev",
-        L109: r"darzens\W*(?:condensation|epoxidation)",
+        L109: r"darzens\W*(?:condensation|epoxidation|reaction)",
         L183: r"henry\W*reaction|nitroaldol",
         L222: r"kornblum\W*oxid",
         L225: r"krapcho",
@@ -928,6 +928,495 @@ def simple(a, b, t, common, new, lost_pi, found):
                         and a.bond(l, m)
                     ):
                         found.add(L294)
+
+
+S8 = "Acyloin Condensation"
+S16 = "Azide-Alkyne 1,3-Dipolar Cycloaddition"
+S17 = "Azo Coupling"
+S28 = "Barton Vinyl Iodide Synthesis"
+S45 = "Blanc Halomethylation"
+S68 = "Casnati-Skattebøl Formylation"
+S69 = "Castro-Stephens Coupling"
+S74 = "Chan-Lam Coupling"
+S76 = "Chichibabin Amination"
+S87 = "Cope Elimination"
+S92 = "Corey-Gilman-Ganem Oxidation"
+S94 = "Corey-Nicolaou Macrolactonization"
+S98 = "Corey-Winter Olefin Synthesis"
+S101 = "Criegee Reaction"
+S125 = "Duff Reaction"
+S126 = "Eglinton Reaction"
+S127 = "Elbs Persulfate Oxidation"
+S157 = "Fukuyama Coupling"
+S161 = "Ganem Oxidation"
+S164 = "Gattermann-Koch Formylation"
+S167 = "Glaser-Hay Coupling"
+S168 = "Goldberg Reaction"
+S178 = "Hass-Bender Oxidation"
+S184 = "Hiyama Coupling"
+S185 = "Hiyama-Denmark Coupling"
+S193 = "Houben-Hoesch Reaction"
+S210 = "Kabachnik-Fields Reaction"
+S217 = "Kochi Reaction"
+S218 = "Kolbe Electrolysis"
+S220 = "Kolbe-Schmitt Reaction"
+S221 = "Konovalov Nitration"
+S223 = "Kornblum-DeLaMare Rearrangement"
+S228 = "Kulinkovich-de Meijere Reaction"
+S229 = "Kulinkovich-Szymoniak Reaction"
+S239 = "Liebeskind-Srogl Coupling"
+S281 = "Nierenstein Reaction"
+S290 = "Oppenauer Oxidation"
+S296 = "Paal-Knorr Thiophene Synthesis"
+S299 = "Paterno-Büchi Reaction"
+S301 = "Payne Epoxidation"
+S316 = "Pinner Reaction"
+S328 = "Reimer-Tiemann Formylation"
+S346 = "Sarett Oxidation"
+S365 = "Sommelet Reaction"
+S370 = "Staudinger Synthesis"
+S372 = "Stephen Aldehyde Synthesis"
+S398 = "Ullmann Condensation"
+S399 = "Ullmann Coupling"
+S412 = "Wenker Synthesis"
+S425 = "Wurtz Reaction"
+S426 = "Wurtz-Fittig Reaction"
+S428 = "Zelinsky Trimerization"
+S430 = "Zinin Reduction"
+
+NAMES.update(
+    {
+        S8: r"\bacyloin\W*condensation",
+        S16: r"\bcuaac\b|azide\W*alkyne\W*(?:1,3\W*dipolar\W*)?cyclo",
+        S17: r"\bazo\W*coupling",
+        S28: r"\bbarton\W*vinyl\W*iodide\W*synthesis",
+        S45: r"\bblanc\W*(?:reaction|halomethyl|chloromethyl)",
+        S68: r"\bcasnati\W*skattebøl\W*formylation",
+        S69: r"\bcastro\W*stephens\W*coupling",
+        S74: r"\bchan\W*(?:evans\W*)?lam\b",
+        S76: r"\bchichibabin\W*amination",
+        S87: r"\bcope\W*elimination",
+        S92: r"\bcorey\W*gilman\W*ganem\W*oxidation",
+        S94: r"\bcorey\W*nicolaou\W*macrolactonization",
+        S98: r"\bcorey\W*winter\W*olefin\W*synthesis",
+        S101: r"\bcriegee\W*reaction",
+        S125: r"\bduff\W*reaction",
+        S126: r"\beglinton\W*reaction",
+        S127: r"\belbs\W*persulfate\W*oxidation",
+        S157: r"\bfukuyama\W*coupling",
+        S161: r"\bganem\W*oxidation",
+        S164: r"\bgattermann\W*koch\W*formylation",
+        S167: r"\b(?:glaser\W*)?\bhay\W*coupling",
+        S168: r"\bgoldberg\W*reaction",
+        S178: r"\bhass\W*bender\W*oxidation",
+        S184: r"\bhiyama\W*coupling",
+        S185: r"\bhiyama\W*denmark\W*coupling",
+        S193: r"\bhouben\W*hoesch\W*reaction",
+        S210: r"\bkabachnik\W*fields\W*reaction",
+        S217: r"\bkochi\W*reaction",
+        S218: r"\bkolbe\W*electrolysis",
+        S220: r"\bkolbe\W*schmitt\W*reaction",
+        S221: r"\bkonovalov\W*nitration",
+        S223: r"\bkornblum\W*delamare\W*rearrangement",
+        S228: r"\bkulinkovich\W*de\W*meijere\W*reaction",
+        S229: r"\bkulinkovich\W*szymoniak\W*reaction",
+        S239: r"\bliebeskind\W*srogl\W*coupling",
+        S281: r"\bnierenstein\W*reaction",
+        S290: r"\boppenauer\W*oxidation",
+        S296: r"\bpaal\W*knorr\W*thiophene\W*synthesis",
+        S299: r"\bpatern[oò]\W*b[uü]chi",
+        S301: r"\bpayne\W*epoxidation",
+        S316: r"\bpinner\W*reaction",
+        S328: r"\breimer\W*tiemann\W*formylation",
+        S346: r"\bsarett\W*oxidation",
+        S365: r"\bsommelet\W*reaction",
+        S370: r"\bstaudinger\W*(?:cycloaddition|synthesis)",
+        S372: r"\bstephen\W*aldehyde\W*synthesis",
+        S398: r"\bullmann\W*condensation",
+        S399: r"\bullmann\W*coupling",
+        S412: r"\bwenker\W*synthesis",
+        S425: r"\bwurtz\W*reaction",
+        S426: r"\bwurtz\W*fittig\W*reaction",
+        S428: r"\bzelinsky\W*trimerization",
+        S430: r"\bzinin\W*reduction",
+    }
+)
+
+
+def remaining_simple(a, b, t, common, new, lost_pi, found):
+    def has(pattern):
+        return re.search(pattern, t) is not None
+
+    def halide(i):
+        return any(a.near(i, x) for x in ("Cl", "Br", "I"))
+
+    def acid(i):
+        return a.carbonyl(i) and a.alcohol(i)
+
+    def ester(i):
+        return a.carbonyl(i) and any(a.near(o, "C") - {i} for o in a.near(i, "O"))
+
+    def unsaturated(i):
+        return i in a.arom or a.near(i, "C", 2)
+
+    def phenolic(i):
+        return i in a.arom and any(a.alcohol(c) for c in a.near(i, "C", 1.5))
+
+    def adjacent_acid(i):
+        return any(acid(c) and not b.bond(c, i) for c in a.near(i, "C"))
+
+    def lead():
+        return has(r"pb\(oac\)4|pboac4|leadtetraacetate|pb\(o2cch3\)4")
+
+    copper = has(r"cu(?:br|cl|i|cn|o|so4|acac|\(|,|;|$)|copper")
+    hmta = has("hmta|hexamine|hexamethylenetetramine|urotropine")
+    titanium = has("titanium|ti\\(o|tioipr|ticl4") and has("mgbr|mgcl|grignard")
+    palladium = has("pd|palladium|nickel|ni\\(|nicl|nibr")
+    for i in common:
+        if a.el[i] != "C":
+            continue
+        if b.carbonyl(i):
+            if a.alcohol(i):
+                if lead() and any(
+                    a.alcohol(j) and not b.bond(i, j) for j in a.near(i, "C")
+                ):
+                    found.add(S101)
+                if has(r"al\(o(?:i-?pr|t-?bu|ph)\)3|aluminumisopropoxide") and has(
+                    "acetone|cyclohexanone|me2co|benzophenone"
+                ):
+                    found.add(S290)
+                if (
+                    has("cro3|chromiumtrioxide")
+                    and has("pyridine|;py;")
+                    and not has("ch2cl2|dcm|h2so4|hcl|acetic")
+                ):
+                    found.add(S346)
+            if (
+                a.carbonyl(i)
+                and a.h[i]
+                and b.near(i, "O")
+                and has("nacn|kcn")
+                and has("mno2|manganese")
+            ):
+                found.add(S92)
+            if (
+                halide(i)
+                and a.h[i] == 2
+                and b.h[i]
+                and any(unsaturated(c) for c in a.near(i, "C"))
+            ):
+                if hmta:
+                    found.add(S365)
+                if has("nmo|n-oxide|me3no|morpholineoxide"):
+                    found.add(S161)
+                if has("2-nitropropane|me2chno2"):
+                    found.add(S178)
+            if a.near(i, "N", 3) and b.h[i] and has("sncl2|stannous") and has("hcl"):
+                found.add(S372)
+            if (
+                any(a.near(o, "O") for o in a.near(i, "O"))
+                and a.h[i]
+                and has("et3n|dbu|koh|naoh|pyridine|base|dmap|tbuok")
+            ):
+                found.add(S223)
+        if (
+            a.near(i, "N", 3)
+            and b.near(i, "N", 2)
+            and b.near(i, "O")
+            and has("hcl|hydrogenchloride")
+        ):
+            found.add(S316)
+        if (
+            a.near(i, "N", 2)
+            and b.near(i, "I")
+            and b.near(i, "C", 2)
+            and has("i2|iodine")
+        ):
+            found.add(S28)
+        if (
+            a.carbonyl(i)
+            and any(b.h[j] == 2 for j in b.near(i, "C", 2))
+            and has("petasis|cp2time2|cp2ti\\(ch3\\)2")
+        ):
+            found.add(E386)
+        if i in a.arom and a.h[i] and not b.h[i]:
+            if (
+                b.alcohol(i)
+                and has("s2o8|persulfate|peroxydisulfate")
+                and any(a.alcohol(k) for k in a.arom)
+            ):
+                found.add(S127)
+            if (
+                any(b.h[n] == 2 for n in b.near(i, "N"))
+                and has("nanh2|sodamide|sodiumamide")
+                and any(a.el[z] == "N" for z in a.arom)
+            ):
+                found.add(S76)
+            for c in b.near(i, "C"):
+                if c in common and a.bond(i, c):
+                    continue
+                if (
+                    b.h[c] == 2
+                    and (b.near(c, "Cl") or b.near(c, "Br"))
+                    and has("ch2o|hcho|formaldehyde|paraform|ch2clome|momcl|clch2ome")
+                ):
+                    found.add(S45)
+                if not b.carbonyl(c):
+                    continue
+                if b.h[c]:
+                    if phenolic(i):
+                        if hmta:
+                            found.add(S125)
+                        if has("chcl3|chloroform") and has("koh|naoh"):
+                            found.add(S328)
+                        if has("mgcl2|mgbr2|magnesium") and has(
+                            "formaldehyde|ch2o|hcho"
+                        ):
+                            found.add(S68)
+                    if has("alcl3") and has("cucl") and has("co;|carbonmonoxide"):
+                        found.add(S164)
+                if phenolic(i) and b.alcohol(c) and has("co2|carbondioxide"):
+                    found.add(S220)
+                if (
+                    c in common
+                    and a.near(c, "N", 3)
+                    and has("hcl")
+                    and has("zncl2|alcl3")
+                ):
+                    found.add(S193)
+        if (
+            i not in a.arom
+            and a.h[i] > b.h[i]
+            and has("hno3|nitricacid")
+            and all(a.el[c] == "C" and not a.carbonyl(c) for c in a.adj[i])
+            and any(
+                b.near(n, "O", 2) and b.near(n, "O")
+                for n in b.near(i, "N")
+                if not a.bond(n, i)
+            )
+        ):
+            found.add(S221)
+        if (
+            i in a.arom
+            and has("na2s(?![0-9o])|nh4\\)2s|nh4sh|nas[h]|ammoniumsulfide")
+            and any(
+                a.near(n, "O", 2) and a.near(n, "O") and b.h.get(n) == 2
+                for n in a.near(i, "N")
+            )
+        ):
+            found.add(S430)
+        if (
+            lead()
+            and has("licl|libr|lii")
+            and adjacent_acid(i)
+            and any(b.near(i, z) for z in ("Cl", "Br", "I"))
+        ):
+            found.add(S217)
+        if (
+            titanium
+            and b.near(i, "N")
+            and any(b.near(i, "C") & b.near(j, "C") for j in b.near(i, "C"))
+        ):
+            if a.carbonyl(i) and a.near(i, "N"):
+                found.add(S228)
+            if a.near(i, "N", 3):
+                found.add(S229)
+        if (
+            b.near(i, "P")
+            and b.near(i, "N")
+            and (a.carbonyl(i) or a.near(i, "N", 2))
+            and any(b.near(p, "O", 2) and not a.bond(i, p) for p in b.near(i, "P"))
+        ):
+            found.add(S210)
+
+    for i, j in lost_pi:
+        if (
+            b.bond(i, j) == 1
+            and b.near(i, "O") & b.near(j, "O")
+            and has("h2o2|hydrogenperoxide")
+            and has("mecn|ch3cn|phcn|acetonitrile|benzonitrile")
+        ):
+            found.add(S301)
+
+    for x, y in new:
+        for i, j in ((x, y), (y, x)):
+            if a.el[i] != "C":
+                continue
+            if a.el[j] in ("N", "O", "S"):
+                if copper and a.near(i, "B"):
+                    found.add(S74)
+                if i in a.arom and halide(i) and copper and not palladium:
+                    if a.el[j] == "N" and any(a.carbonyl(c) for c in a.near(j, "C")):
+                        found.add(S168)
+                    else:
+                        found.add(S398)
+                if a.el[j] == "N":
+                    if (
+                        i in a.arom
+                        and b.near(j, "N", 2)
+                        and any(a.near(n, "N", 3) for n in a.near(j, "N", 3))
+                    ):
+                        found.add(S17)
+                    if (
+                        a.h[i] == 2
+                        and a.near(i, "O")
+                        and b.near(i, "C") & b.near(j, "C")
+                        and has("h2so4|sulfuric")
+                    ):
+                        found.add(S412)
+                if (
+                    a.el[j] == "O"
+                    and acid(i)
+                    and b.carbonyl(i)
+                    and (i, j) in b.ring_edges
+                    and has("pph3|triphenylphosphine")
+                    and has(
+                        "pydisulfide|pyridyl.*disulfide|dipyri.*disulfide|pys\\)2|pysspy"
+                    )
+                ):
+                    found.add(S94)
+                continue
+            if a.el[j] != "C" or b.bond(i, j) != 1:
+                continue
+            if (
+                ester(i)
+                and ester(j)
+                and b.carbonyl(i)
+                and b.alcohol(j)
+                and has("sodium|na;|nak|na/k")
+            ):
+                found.add(S8)
+            if (
+                a.carbonyl(i)
+                and a.near(i, "Cl")
+                and b.carbonyl(i)
+                and b.near(j, "Cl")
+                and has("ch2n2|diazomethane")
+            ):
+                found.add(S281)
+            if (
+                a.carbonyl(i)
+                and a.near(i, "S")
+                and b.carbonyl(i)
+                and palladium
+                and (a.near(j, "Zn") or has("znbr|zncl|zni|et2zn"))
+            ):
+                found.add(S157)
+            if (
+                a.near(i, "S")
+                and (a.carbonyl(i) or i in a.arom)
+                and (a.near(j, "B") or a.near(j, "Sn"))
+                and copper
+                and palladium
+            ):
+                found.add(S239)
+            if (
+                i in a.arom
+                and halide(i)
+                and a.near(j, "C", 3)
+                and (copper or a.near(j, "Cu"))
+                and not palladium
+            ):
+                found.add(S69)
+            if (
+                halide(i)
+                and a.near(j, "Si")
+                and palladium
+                and (unsaturated(i) or unsaturated(j))
+            ):
+                if any(a.near(si, "O") for si in a.near(j, "Si")) and has(
+                    "silanol|naoh|koh|tbuok|k3po4|kotbu"
+                ):
+                    found.add(S185)
+                elif has("tbaf|csf|kf|fluoride|ta[s]?f|naf|agf"):
+                    found.add(S184)
+            if halide(i) and a.near(j, "Cu") and not unsaturated(i) and not palladium:
+                found.add(CH)
+            if halide(i) and halide(j):
+                if i in a.arom and j in a.arom and copper and not palladium:
+                    found.add(S399)
+                if has(r"sodiummetal|^na;|;na;|nasand") and not (
+                    unsaturated(i) and unsaturated(j)
+                ):
+                    found.add(S426 if i in a.arom or j in a.arom else S425)
+            if (
+                has("electrolys|anodic|current|electrochem")
+                and adjacent_acid(i)
+                and adjacent_acid(j)
+            ):
+                found.add(S218)
+            if a.near(i, "C", 3) and a.near(j, "C", 3) and a.h[i] and a.h[j] and copper:
+                if has("tmeda|tetramethylethylenediamine"):
+                    found.add(S167)
+                elif has(r"cu\(oac\)2|cu\(ac\)2|cupricacetate"):
+                    found.add(S126)
+            if a.carbonyl(i) and any(
+                a.bond(k, j) == 2
+                and b.bond(k, j) == 1
+                and not b.carbonyl(k)
+                and not b.carbonyl(j)
+                and b.near(i, "O") & b.near(k, "O")
+                for k in a.near(j, "C", 2)
+            ):
+                found.add(S299)
+            if any(
+                c in common and b.carbonyl(c) and b.bond(n, c) and not a.bond(n, c)
+                and (a.bond(j, c) == 2 or halide(c))
+                for n in a.near(i, "N", 2)
+                for c in b.near(j, "C")
+            ):
+                found.add(S370)
+
+    for i in common:
+        if a.el[i] != "C":
+            continue
+        for j in b.near(i, "C", 2):
+            if j not in common or a.bond(i, j) != 1:
+                continue
+            if (
+                any(a.near(n, "O") and len(a.near(n, "C")) == 3 for n in a.near(i, "N"))
+                and not b.near(i, "N")
+                and a.h[j] > b.h[j]
+            ):
+                found.add(S87)
+            if any(
+                a.near(c, "S", 2) and a.near(c, "O") & a.near(j, "O")
+                for o in a.near(i, "O")
+                for c in a.near(o, "C")
+            ):
+                found.add(S98)
+    for ring in b.fives:
+        if not set(ring) <= b.arom or any(
+            i not in common and b.el[i] != "S" for i in ring
+        ):
+            continue
+        if (
+            sum(b.el[i] == "N" for i in ring) == 3
+            and any(a.near(i, "C", 3) & set(ring) for i in ring)
+            and any(a.near(i, "N", 2) for i in ring)
+        ):
+            found.add(S16)
+        for k, i in enumerate(ring):
+            if (
+                b.el[i] == "S"
+                and ring[k - 1] in common
+                and ring[(k + 1) % 5] in common
+                and a.carbonyl(ring[k - 1])
+                and a.carbonyl(ring[(k + 1) % 5])
+                and has("lawesson|p2s5|p4s10")
+            ):
+                found.add(S296)
+    for ring in b.sixes:
+        if (
+            set(ring) <= b.arom & common
+            and all(b.el[i] == "C" for i in ring)
+            and sum(a.bond(i, ring[k - 1]) == 3 for k, i in enumerate(ring)) == 3
+            and has("carbon|charcoal|zelinsky")
+        ):
+            found.add(S428)
+    for specific, general in [(S16, HU), (S126, GL), (S167, GL)]:
+        if specific in found:
+            found.discard(general)
 
 
 def extended(a, b, t, common, new, lost_pi, found):
@@ -1461,6 +1950,9 @@ def classify(lhs, rhs, description):
         explicit.difference_update((DA, MI, AL))
     if HW in explicit:
         explicit.discard(WI)
+    for specific, general in [(S92, S161), (S16, HU), (S167, GL)]:
+        if specific in explicit:
+            explicit.discard(general)
     found = set(explicit)
     if lhs is None or rhs is None:
         return found, explicit
@@ -1769,4 +2261,5 @@ def classify(lhs, rhs, description):
     extended(a, b, t, common, new, lost_pi, found)
     easy(a,b,t,common,new,found)
     simple(a, b, t, common, new, lost_pi, found)
+    remaining_simple(a, b, t, common, new, lost_pi, found)
     return found | explicit, explicit

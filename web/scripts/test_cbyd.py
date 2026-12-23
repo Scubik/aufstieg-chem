@@ -15,6 +15,36 @@ def read(path):
 
 
 class ReactionTests(unittest.TestCase):
+    def test_simple_name_disambiguation(self):
+        for label, name in [
+            ("Glaser-Hay Coupling", rx.S167),
+            ("Corey-Gilman-; Ganem oxidation", rx.S92),
+            ("Azide-Alkyne 1,3-Dipolar Cycloaddition", rx.S16),
+            ("Tebbe-Petasis Olefination", rx.E386),
+            ("Darzens Reaction", rx.L109),
+        ]:
+            self.assertEqual(rx.classify(None, None, label)[0], {name})
+        nitro = Chem.MolFromSmiles("[c:1]1([N+:2](=O)[O-])ccccc1")
+        amine = Chem.MolFromSmiles("[c:1]1([NH2:2])ccccc1")
+        self.assertIn(rx.S430, rx.classify(nitro, amine, "Na2S")[0])
+        self.assertNotIn(rx.S430, rx.classify(nitro, amine, "Na2S2O4")[0])
+
+    def test_remaining_simple(self):
+        for name, left, right, conditions, control in [
+            (rx.S101, "C[CH:1](O)[CH:2](O)C", "C[CH:1]=O.O=[CH:2]C", "Pb(OAc)4", "NaIO4"),
+            (rx.S161, "c1ccccc1[CH2:1]Br", "c1ccccc1[CH:1]=O", "NMO", "HMTA"),
+            (rx.S365, "c1ccccc1[CH2:1]Br", "c1ccccc1[CH:1]=O", "HMTA", "NMO"),
+            (rx.S301, "[CH2:1]=[CH2:2]", "[CH2:1]1[CH2:2]O1", "H2O2; MeCN", "mCPBA"),
+            (rx.S346, "C[CH2:1]O", "C[CH:1]=O", "CrO3; pyridine", "CrO3; pyridine; DCM"),
+            (rx.S290, "C[CH:1](O)C", "C[C:1](=O)C", "Al(OiPr)3; acetone", "Al(OiPr)3"),
+            (rx.S74, "[c:1]1(B(O)O)ccccc1.[NH2:2]C", "[c:1]1([NH:2]C)ccccc1", "Cu(OAc)2", "PdCl2"),
+        ]:
+            with self.subTest(name=name):
+                a, b = Chem.MolFromSmiles(left), Chem.MolFromSmiles(right)
+                self.assertIn(name, rx.classify(a, b, conditions)[0])
+                self.assertNotIn(name, rx.classify(a, b, control)[0])
+                self.assertNotIn(name, rx.classify(a, a, conditions)[0])
+
     def test_simple_transformations(self):
         for name, left, right, conditions in [
             (rx.L409, "C[C:1](=O)N(OC)C.[CH3:2][Mg]Br", "C[C:1](=O)[CH3:2]", ""),
@@ -58,6 +88,8 @@ class ReactionTests(unittest.TestCase):
 
     def test_related_names(self):
         for label, expected in [
+            ("Pinner reaction", rx.S316),
+            ("Corey-Posner, Whitesides-House Reaction", rx.CH),
             ("Favorskii rearrangement", rx.FR),
             ("Claisen rearrangement", rx.CR),
             ("Claisen condensation", rx.CL),
@@ -67,7 +99,7 @@ class ReactionTests(unittest.TestCase):
             ("Moffatt–Swern oxidation", rx.SW),
         ]:
             self.assertEqual(rx.classify(None, None, label)[0], {expected})
-        for label in ["Trost ligand", "pinacol borane", "Pinner reaction", "Takai-Lombardo"]:
+        for label in ["Trost ligand", "pinacol borane", "Takai-Lombardo"]:
             self.assertFalse(rx.classify(None, None, label)[0])
 
     def test_new_reactions_without_labels(self):
@@ -232,8 +264,8 @@ class CatalogTests(unittest.TestCase):
         levels = json.loads(meta.split("export const LEVELS = ")[1].split(" as Record")[0])
         self.assertEqual(set(levels), set(rx.NAMES))
         self.assertEqual(sum(v == 1 for v in levels.values()), 40)
-        self.assertEqual(sum(v == 2 for v in levels.values()), 58)
-        self.assertEqual(len(levels), 129)
+        self.assertEqual(sum(v == 2 for v in levels.values()), 111)
+        self.assertEqual(len(levels), 182)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)

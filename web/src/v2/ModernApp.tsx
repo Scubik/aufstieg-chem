@@ -4,6 +4,9 @@ import { HeaderMembership } from '../Membership';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpDown,
+  ArrowDown,
+  ArrowUp,
   Atom,
   BarChart3,
   BookOpen,
@@ -78,7 +81,7 @@ import { InorganicChainScreenV2 } from './screens/InorganicChainScreenV2';
 import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
-import { Test2ScreenV2 } from './screens/Test2ScreenV2';
+import { Test2ScreenV2, type NamedSort } from './screens/Test2ScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { AdminStatsScreen } from '../screens/AdminStatsScreen';
@@ -140,15 +143,10 @@ export const ModernApp: React.FC = () => {
   const [collectionQuery, setCollectionQuery] = useState('');
   const [statsQuery, setStatsQuery] = useState('');
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
-  const testSearchRef = useRef<HTMLInputElement | null>(null);
-  const focusTestSearch = () => {
-    const input = testSearchRef.current;
-    if (!input) return false;
-    input.scrollIntoView({ block: 'center' });
-    input.focus();
-    input.select();
-    return true;
-  };
+  const [testQuery, setTestQuery] = useState('');
+  const [onlyNamed, setOnlyNamed] = useState(false);
+  const [namedSort, setNamedSort] = useState<NamedSort>('default');
+  const testRandom = useRef<(() => void) | null>(null);
   const topSearchRef = useRef<HTMLInputElement | null>(null);
   const topSearchWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -337,7 +335,9 @@ export const ModernApp: React.FC = () => {
     }
   }, [authBusy, showToast]);
 
+  const testCatalog = section === 'test2' && !test2Item;
   const isSearchableSection =
+    testCatalog ||
     section === 'organic' ||
     section === 'inorganic' ||
     section === 'ptable' ||
@@ -371,8 +371,7 @@ export const ModernApp: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (focusTestSearch()) return;
-        if (isSearchableSection && !activeItem && !activeChainId) {
+        if (testCatalog || (isSearchableSection && !activeItem && !activeChainId)) {
           topSearchRef.current?.focus();
           topSearchRef.current?.select();
         } else {
@@ -386,7 +385,7 @@ export const ModernApp: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSearchableSection, activeItem, activeChainId]);
+  }, [testCatalog, isSearchableSection, activeItem, activeChainId]);
 
   // Telegram & system theme
   useEffect(() => {
@@ -1134,7 +1133,7 @@ export const ModernApp: React.FC = () => {
   const totalStudied = completed.size + inorganicCompleted.size;
   const totalFavoritesCount = favorites.size + inorganicFavorites.size;
 
-  const activeSearchValue =
+  const activeSearchValue = testCatalog ? testQuery :
     section === 'organic'
       ? query
       : section === 'inorganic' || section === 'ptable'
@@ -1148,14 +1147,15 @@ export const ModernApp: React.FC = () => {
               : '';
 
   const setActiveSearchValue = (val: string) => {
-    if (section === 'organic') setQuery(val);
+    if (testCatalog) setTestQuery(val);
+    else if (section === 'organic') setQuery(val);
     else if (section === 'inorganic' || section === 'ptable') setInorganicQuery(val);
     else if (section === 'resources') setResourcesQuery(val);
     else if (section === 'collection') setCollectionQuery(val);
     else if (section === 'stats') setStatsQuery(val);
   };
 
-  const activeSearchPlaceholder =
+  const activeSearchPlaceholder = testCatalog ? 'Реакция или синтез…' :
     section === 'organic'
       ? 'Поиск синтеза, автора, года или препарата…'
       : section === 'inorganic' || section === 'ptable'
@@ -1399,7 +1399,7 @@ export const ModernApp: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="v2-workspace">
-        <header className={`v2-topbar ${section === 'ptable' ? 'is-inorganic' : ''}`}>
+        <header className={`v2-topbar ${testCatalog ? 'is-test-catalog' : ''} ${section === 'ptable' ? 'is-inorganic' : ''}`}>
           <div className="v2-topbar-left">
             <button
               type="button"
@@ -1433,7 +1433,7 @@ export const ModernApp: React.FC = () => {
                   value={activeSearchValue}
                   onChange={(e) => setActiveSearchValue(e.target.value)}
                   placeholder={activeSearchPlaceholder}
-                  aria-label={activeSearchPlaceholder}
+                  aria-label={testCatalog ? 'Поиск реакции, синтеза, автора или года' : activeSearchPlaceholder}
                   enterKeyHint="search"
                 />
                 {activeSearchValue && (
@@ -1467,7 +1467,6 @@ export const ModernApp: React.FC = () => {
                 type="button"
                 className="v2-cmd-trigger"
                 onClick={() => {
-                  if (focusTestSearch()) return;
                   setQuickSearchOpen(true);
                   setCmdIndex(0);
                 }}
@@ -1477,6 +1476,27 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-cmd-trigger-text">{section === 'test2' ? 'Поиск реакции или синтеза' : activeSearchPlaceholder}</span>
                 <span className="v2-kbd">Ctrl K</span>
               </button>
+            )}
+
+            {testCatalog && (
+              <>
+                <button type="button" className={`v2-chip named-filter ${onlyNamed ? 'active' : ''}`}
+                  aria-pressed={onlyNamed} onClick={() => setOnlyNamed(v => !v)}>
+                  <BookOpen size={15} /> С именными
+                </button>
+                <label className={`v2-chip named-sort ${namedSort === 'default' ? '' : 'active'}`}
+                  title="Сортировка по количеству разных именных реакций">
+                  {namedSort === 'default' ? <ArrowUpDown size={15} /> :
+                    namedSort === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
+                  <span>{namedSort === 'default' ? 'Сортировка' : namedSort === 'desc' ? 'Сначала больше' : 'Сначала меньше'}</span>
+                  <select value={namedSort} aria-label="Сортировка по количеству именных реакций"
+                    onChange={e => setNamedSort(e.target.value as NamedSort)}>
+                    <option value="default">По умолчанию</option>
+                    <option value="desc">Больше именных реакций</option>
+                    <option value="asc">Меньше именных реакций</option>
+                  </select>
+                </label>
+              </>
             )}
 
             {filterPopoverOpen && section === 'organic' && (
@@ -1707,7 +1727,7 @@ export const ModernApp: React.FC = () => {
             <button
               type="button"
               className="v2-icon-btn"
-              onClick={() =>
+              onClick={() => testCatalog ? testRandom.current?.() :
                 section === 'inorganic' || section === 'ptable'
                   ? handleSelectRandomInorganic()
                   : handleSelectRandomOrganic()
@@ -1898,7 +1918,11 @@ export const ModernApp: React.FC = () => {
 
           {section === 'test2' && (
             <Test2ScreenV2
-              searchRef={testSearchRef}
+              query={testQuery}
+              onlyWithNamed={onlyNamed}
+              sort={namedSort}
+              randomRef={testRandom}
+              onClear={() => { setTestQuery(''); setOnlyNamed(false); }}
               allItems={allItems}
               favorites={favorites}
               completed={completed}
