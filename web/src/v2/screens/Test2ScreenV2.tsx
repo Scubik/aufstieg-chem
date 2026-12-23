@@ -178,7 +178,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       return;
     }
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json?v=6')
+    fetch('./data/test2_named_reactions_index.json?v=7')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Test2NamedReactionsIndex | null) => {
         if (!cancelled) {

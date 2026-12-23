@@ -15,6 +15,24 @@ def read(path):
 
 
 class ReactionTests(unittest.TestCase):
+    def test_simple_transformations(self):
+        for name, left, right, conditions in [
+            (rx.L409, "C[C:1](=O)N(OC)C.[CH3:2][Mg]Br", "C[C:1](=O)[CH3:2]", ""),
+            (rx.L236, "[CH2:1]=C", "[CH2:1]=O", "OsO4; NaIO4"),
+            (rx.L19, "[CH3:1][C:2](=O)C", "[CH3:1]O[C:2](=O)C", "mCPBA"),
+            (rx.L408, "[CH2:1]=[CH2:2]", "O[CH2:1][CH2:2]O", "KMnO4"),
+            (rx.L294, "O=[CH:1][CH2:2][CH2:3][CH:4]=O", "o1[cH:1][cH:2][cH:3][cH:4]1", ""),
+            (rx.L294, "O[CH:1]=[CH:2][CH2:3][CH:4]=O", "o1[cH:1][cH:2][cH:3][cH:4]1", ""),
+        ]:
+            with self.subTest(name=name):
+                a, b = Chem.MolFromSmiles(left), Chem.MolFromSmiles(right)
+                self.assertIn(name, rx.classify(a, b, conditions)[0])
+                self.assertNotIn(name, rx.classify(a, a, conditions)[0])
+                self.assertNotIn(name, rx.classify(b, b, conditions)[0])
+        alkene = Chem.MolFromSmiles("[CH2:1]=C")
+        aldehyde = Chem.MolFromSmiles("[CH2:1]=O")
+        self.assertNotIn(rx.L236, rx.classify(alkene, aldehyde, "OsO4; NMO")[0])
+
     def test_easy_transformations(self):
         for name,left,right,conditions in [
             (rx.E21, "[c:1]1([N+]#N)ccccc1", "[c:1]1(F)ccccc1", "BF4"),
@@ -214,6 +232,8 @@ class CatalogTests(unittest.TestCase):
         levels = json.loads(meta.split("export const LEVELS = ")[1].split(" as Record")[0])
         self.assertEqual(set(levels), set(rx.NAMES))
         self.assertEqual(sum(v == 1 for v in levels.values()), 40)
+        self.assertEqual(sum(v == 2 for v in levels.values()), 58)
+        self.assertEqual(len(levels), 129)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)
@@ -262,6 +282,16 @@ class CatalogTests(unittest.TestCase):
         ]:
             with self.subTest(name=name):
                 self.assertNotIn(step, self.items[route]["rx"].get(name, []))
+
+    def test_simple_overlaps(self):
+        for route, step, expected, excluded in [
+            ("Cavicularin_2014_Beaudry", 26, rx.L109, rx.L90),
+            ("Malagashanine_2017_Blakey", 4, rx.L277, rx.L230),
+        ]:
+            with self.subTest(route=route):
+                hits = self.items[route]["rx"]
+                self.assertIn(step, hits[expected])
+                self.assertNotIn(step, hits.get(excluded, []))
 
     def test_test2_projection(self):
         index = read(DATA.parent / "test2_named_reactions_index.json")
