@@ -1,3 +1,4 @@
+import { reactionStyle, reactionColor } from '../../data/namedReactions';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, FlaskConical, Heart, Pill } from 'lucide-react';
 import type { CatalogItem, ChemBitmap } from '../../types/models';
@@ -13,6 +14,7 @@ interface MoleculeGalleryCardProps {
   isDark: boolean;
   adaptiveDark: boolean;
   isHighlighted?: boolean;
+  reactionLevel?: number;
   trailingBadge?: string | null;
   onToggleFavorite: (path: string) => void;
   onToggleCompleted: (path: string) => void;
@@ -28,7 +30,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   isDark,
   adaptiveDark,
   isHighlighted = false,
-  trailingBadge = null,
+  reactionLevel, trailingBadge = null,
   onToggleFavorite,
   onToggleCompleted,
   onOpen,
@@ -79,7 +81,8 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
             onOpen(item);
           }
         }}
-        className={`v2-mol-row ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
+        style={reactionLevel ? {borderColor: reactionColor(reactionLevel, isDark), boxShadow: "none"} : undefined}
+      className={`v2-mol-row ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
       >
         <div className="v2-mol-row-thumb">
           {preview ? (
@@ -103,7 +106,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
               <span style={{ fontSize: 12, color: 'var(--v2-ink-muted)' }}>{subtitle}</span>
             )}
             {trailingBadge && (
-              <span className="v2-stage-badge" style={{ padding: '1px 7px', fontSize: 10.5 }}>
+              <span title={trailingBadge} className="v2-stage-badge rxn-badge" style={{ ...(reactionLevel ? reactionStyle(reactionLevel,isDark) : {}), padding: '1px 7px', fontSize: 10.5 }}>
                 {trailingBadge}
               </span>
             )}
@@ -169,6 +172,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
           onOpen(item);
         }
       }}
+      style={reactionLevel ? {borderColor: reactionColor(reactionLevel, isDark), boxShadow: "none"} : undefined}
       className={`v2-mol-card ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
     >
       <div className="v2-mol-plate">
@@ -180,7 +184,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
             </span>
           )}
           {trailingBadge && (
-            <span className="v2-stage-badge" style={{ padding: '2px 7px', fontSize: 10.5 }}>
+            <span title={trailingBadge} className="v2-stage-badge rxn-badge" style={{ ...(reactionLevel ? reactionStyle(reactionLevel,isDark) : {}), padding: '2px 7px', fontSize: 10.5 }}>
               {trailingBadge}
             </span>
           )}

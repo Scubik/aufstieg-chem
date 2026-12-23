@@ -245,7 +245,7 @@ def main():
     counts = Counter(s["reaction"] for s in stats["steps"])
     tasks = {n: {s["taskKey"] for s in stats["steps"] if s["reaction"] == n} for n in counts}
     ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:75]
-    if set(ranking) != set(NAMES):
+    if not set(ranking) <= set(NAMES):
         raise ValueError(f"Update rules for the current top 75: {ranking}")
 
     shards = [{} for _ in range(NUM_SHARDS)]
@@ -255,7 +255,7 @@ def main():
             index_items.append(item)
             shards[item["sh"]][item["id"]] = entry
     total_steps = sum(i["s"] for i in index_items)
-    for name in ranking:
+    for name in NAMES:
         hits = [len(i["rx"][name]) for i in index_items if name in i["rx"]]
         print(name, len(hits), "routes,", sum(hits), "steps")
     print(sum(i["s"] != i["target"] for i in index_items), "non-final targets")

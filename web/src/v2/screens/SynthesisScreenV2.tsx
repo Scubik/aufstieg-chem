@@ -1,3 +1,4 @@
+import { LEVELS, REACTION_MAP, reactionColor, reactionStyle } from '../../data/namedReactions';
 import { StatusBadge } from '../../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -637,10 +638,8 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                   style={
                     hasStepRxn
                       ? {
-                          borderColor: isFocusedRxn ? '#d97706' : 'rgba(217, 119, 6, 0.55)',
-                          boxShadow: isFocusedRxn
-                            ? '0 0 0 2px rgba(245, 158, 11, 0.28)'
-                            : '0 0 0 1px rgba(245, 158, 11, 0.16)',
+                          borderColor: reactionColor(LEVELS[isFocusedRxn ? activeHighlightReaction! : stepRxns![0]], isDark),
+                          borderWidth: isFocusedRxn ? 2 : 1,
                         }
                       : undefined
                   }
@@ -656,15 +655,13 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                       {stepRxns?.map((rxnName) => (
                         <span
                           key={rxnName}
-                          className="v2-stage-badge amber"
-                          style={
-                            activeHighlightReaction === rxnName
-                              ? { background: '#d97706', color: '#fff', borderColor: '#b45309' }
-                              : undefined
-                          }
+                          title={rxnName}
+                          className="v2-stage-badge"
+                          style={{ ...reactionStyle(LEVELS[rxnName], isDark, activeHighlightReaction === rxnName),
+                            whiteSpace: 'normal', overflowWrap: 'anywhere', fontFamily: 'inherit' }}
                         >
                           <BookOpen size={12} />
-                          <span>{rxnName}</span>
+                          <span>{REACTION_MAP[rxnName]?.ru ?? rxnName}</span>
                         </span>
                       ))}
                       {step.namedReaction && !hasStepRxn && (

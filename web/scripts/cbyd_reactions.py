@@ -1,4 +1,4 @@
-"""Step-local candidates for the 75 most frequent reactions in vsosh_organic_stats.
+"""Step-local candidates for the top 75 and easiest reactions in vsosh_organic_stats.
 
 The input is CbyD's atom-mapped reaction, including the unmapped leaving groups.
 Map numbers are local to each step. Never infer a reaction from the final target,
@@ -28,7 +28,7 @@ HW = "Horner-Wadsworth-Emmons Reaction"
 NAMES = {
     DA: r"diels\W*alder|\bimda\b",
     GR: r"grignard\W*(?:reaction|addition)",
-    AL: r"aldol\W*condensation",
+    AL: r"\baldol\b(?!\W*(?:cleavage|fragmentation|reversal))",
     WI: r"(?<!aza-)\bwittig\b(?!\W*(?:rearrangement|still|horner))",
     WE: r"williamson",
     MI: r"\bmichael\b",
@@ -40,7 +40,7 @@ NAMES = {
     FC: r"friedel\W*crafts\W*alkyl",
     OZ: r"ozonolysis",
     PR: r"prile[zj]",
-    HW: r"horner\W*(?:wadsworth|emmons)|\bhwe\b|wittig\W*horner",
+    HW: r"horner\W*(?:wadswor?th|emmons)|wadsworth\W*horner\W*emmons|still\W*gennari\W*(?:olefination|reaction)|\bhwe\b|wittig\W*horner",
 }
 
 
@@ -287,7 +287,7 @@ def additional(a, b, t, common, new, lost_pi, found):
             )
         ):
             found.add(SA)
-        if i in a.arom and b.alcohol(i) and not a.alcohol(i) and has("h2so4|tfa|tsoh|hcl|bf3"):
+        if i in a.arom and b.alcohol(i) and not a.alcohol(i) and has(r"h2so4|(?<![a-z])tfa(?![a-z0-9])|tsoh|(?<![a-z])hcl(?![a-z0-9])|bf3"):
             if any(not b.bond(i, j) and any(a.near(o, "O") for o in a.near(j, "O")) for j in a.near(i, "C")):
                 found.add(HK)
         if (
@@ -307,7 +307,7 @@ def additional(a, b, t, common, new, lost_pi, found):
             a.bond(i, j) == 2
             and b.bond(i, j) == 1
             and pd
-            and has("cucl|o2|benzoquinone|bq|peroxide|tbhp")
+            and has(r"cucl|(?<![a-z0-9])o2(?![a-z0-9])|benzoquinone|(?<![a-z])bq(?![a-z])|peroxide|tbhp")
             and (b.carbonyl(i) or b.carbonyl(j))
         ):
             found.add(WA)
@@ -391,6 +391,246 @@ def additional(a, b, t, common, new, lost_pi, found):
         found.discard(HE)
     if MT in found:
         found.discard(WE)
+    if HE in found:
+        found.discard(MI)
+
+
+E21 = "Balz-Schiemann Reaction"
+E30 = "Barton-McCombie Reaction"
+E38 = "Bestmann-Ohira Reagent"
+E52 = "Bouveault-Blanc Reduction"
+E61 = "Burgess Dehydration"
+E82 = "Clemmensen Reduction"
+E93 = "Corey-Kim Oxidation"
+E118 = "Diazotisation"
+E134 = "Eschweiler-Clarke Reaction"
+E159 = "Fukuyama Reduction"
+E195 = "Hunsdiecker Reaction"
+E219 = "Kolbe Nitrile Synthesis"
+E233 = "Lawesson's Reagent"
+E238 = "Ley-Griffith Oxidation"
+E242 = "Lombardo Methylenation"
+E252 = "Martin Dehydration"
+E260 = "Miyaura Borylation"
+E317 = "Pinnick-Lindgren Oxidation"
+E331 = "Rieche Formylation"
+E338 = "Rosenmund-von Braun Reaction"
+E356 = "Seyferth-Gilbert Homologation"
+E369 = "Staudinger Reduction"
+E386 = "Tebbe Olefination"
+E431 = "Étard Reaction"
+
+NAMES.update(
+    {
+        E21: r"(?:balz\W*)?schiemann",
+        E30: r"barton\W*mccombie",
+        E38: r"bestmann?\W*ohira|ohira\W*bestmann?",
+        E52: r"bouveault\W*blanc",
+        E61: r"burgess\W*dehyd",
+        E82: r"clemmensen",
+        E93: r"corey\W*kim",
+        E118: r"diazoti[sz]ation",
+        E134: r"eschweiler\W*clarke?",
+        E159: r"fukuyama\W*reduc",
+        E195: r"hunsdiecker",
+        E219: r"kolbe\W*nitrile",
+        E233: r"lawesson\W*thion",
+        E238: r"ley\W*griffith|griffith\W*ley|ley\W*oxid",
+        E242: r"lombardo\W*(?:olefin|methylen)",
+        E252: r"(?<!dess-)(?<!dess )martin\W*dehyd",
+        E260: r"miyaura\W*bor[oy]l",
+        E317: r"pinnick|lindgren\W*oxid",
+        E331: r"rieche\W*formyl",
+        E338: r"rosenmund\W*von\W*braun",
+        E356: r"seyferth\W*gilbert",
+        E369: r"staudinger\W*reduc",
+        E386: r"tebbe\W*(?:olefin|methylen)",
+        E431: r"\b[ée]tard\b",
+    }
+)
+
+
+def easy(a, b, t, common, new, found):
+    def has(pattern):
+        return re.search(pattern, t) is not None
+
+    def halide(i):
+        return any(a.near(i, x) for x in ("Br", "Cl", "I"))
+
+    def sulfonate(i):
+        return any(a.near(o, "S") for o in a.near(i, "O"))
+
+    def diazo(i):
+        return any(a.near(n, "N", 3) for n in a.near(i, "N"))
+
+    nitrite = has(r"nano2|kno2|hno2|nitrite|buono|amylono|nobf4")
+    for i in common:
+        if a.el[i] != "C":
+            continue
+        if i in a.arom:
+            if (
+                b.near(i, "F")
+                and not a.near(i, "F")
+                and (diazo(i) or (nitrite and a.near(i, "N") and has("bf4|hbf|bf3")))
+            ):
+                found.add(E21)
+            if nitrite and any(
+                a.h[n] == 2 and (b.near(n, "N", 3) or b.near(n, "N", 2))
+                for n in a.near(i, "N")
+            ):
+                found.add(E118)
+        if a.alcohol(i) and a.h[i] and not a.carbonyl(i) and b.carbonyl(i):
+            if has("tpap|perruthenate"):
+                found.add(E238)
+            if has("ncs|chlorosuccinimide") and has(
+                r"me2s(?!o)|dms(?!o)|dimethylsulfide|\(ch3\)2s(?!o)"
+            ):
+                found.add(E93)
+        if (
+            a.alcohol(i)
+            and not a.carbonyl(i)
+            and not b.near(i, "O")
+            and b.near(i, "C", 2) - a.near(i, "C", 2)
+        ):
+            if has("burgess"):
+                found.add(E61)
+            if has(
+                r"martin.{0,6}sulfurane|martin.{0,6}sulphurane|ph2s\(oc"
+            ) and not has("dess"):
+                found.add(E252)
+        if (
+            a.h[i] == 3
+            and b.carbonyl(i)
+            and b.h[i]
+            and a.near(i, "C") & a.arom
+            and has("cro2cl2|chromylchloride")
+        ):
+            found.add(E431)
+        if any(
+            a.near(o, "C") - {i} and any(a.near(c, "S", 2) for c in a.near(o, "C"))
+            for o in a.near(i, "O")
+        ):
+            if (
+                not b.near(i, "O")
+                and b.h[i] > a.h[i]
+                and has("sn|silane|ttmss|aibn|h3po2|h3po3|sih|hpu")
+            ):
+                found.add(E30)
+        if has(r"ph3p|pph3|pme3|me3p|pbu3|bu3p|phosphine|p\(ph\)3|p\(ome\)3"):
+            for n in a.near(i, "N") & b.near(i, "N"):
+                if (
+                    b.h[n] >= 1
+                    and not b.near(n, "N", 2)
+                    and any(
+                        a.near(k, "N", 2) or a.near(k, "N", 3)
+                        for k in a.near(n, "N", 2) | a.near(n, "N")
+                    )
+                ):
+                    found.add(E369)
+        if (
+            (halide(i) or sulfonate(i))
+            and b.near(i, "B")
+            and not a.near(i, "B")
+            and has("pd|palladium|ni")
+            and has(
+                "b2pin2|pin2b2|diboron|b2\\(pin\\)2|bis\\(pin|hbpin|b2neop2|b2\\(oh\\)4|b2pin|pinbbpin"
+            )
+        ):
+            found.add(E260)
+        if not a.carbonyl(i):
+            continue
+        if b.near(i, "S", 2) and has("lawesson|lawesen|lawessons"):
+            found.add(E233)
+        if a.h[i] and b.carbonyl(i) and b.alcohol(i) and has("naclo2|chlorite|kclo2"):
+            found.add(E317)
+        if (
+            a.near(i, "S")
+            and b.carbonyl(i)
+            and b.h[i]
+            and has("pd")
+            and has("et3sih|hesi|silane|sih")
+        ):
+            found.add(E159)
+        if (
+            a.near(i, "O")
+            and not a.alcohol(i)
+            and b.alcohol(i)
+            and b.h[i] >= 2
+            and has(r"(?:^|[;,(/])na(?:[;,)/]|$)|sodiummetal")
+            and has("etoh|buoh|proh|ethanol|methanol|meoh")
+        ):
+            found.add(E52)
+        if (
+            b.h[i] == a.h[i] + 2
+            and not b.near(i, "O")
+            and has("zn|zinc")
+            and has("hcl|hydrochloric")
+            and not a.near(i, "O")
+        ):
+            found.add(E82)
+        if any(b.h[j] == 2 and not a.bond(i, j) for j in b.near(i, "C", 2)):
+            if has(r"tebbe|cp2ti.*al|titanocene.*al"):
+                found.add(E386)
+            if has("ticl4") and has("zn") and has("ch2br2|ch2i2|brch2br|ich2i"):
+                found.add(E242)
+        if a.h[i] and any(b.h[j] and not a.bond(i, j) for j in b.near(i, "C", 3)):
+            if has("ohira|bestmann|diazo.*(?:oxo|acetyl)|acetyl.*diazo") or any(
+                a.near(p, "O", 2)
+                and any(a.carbonyl(c) for x in a.near(p, "C") for c in a.near(x, "C"))
+                for p in a.el
+                if a.el[p] == "P"
+            ):
+                found.add(E38)
+            elif has(
+                r"seyferth|gilbert|diazomethylphosphonate|damp|n2chp|p\(o\).*chn2"
+            ) or any(a.near(j, "P") for j in b.near(i, "C", 3)):
+                found.add(E356)
+
+    for x, y in new:
+        for i, j in ((x, y), (y, x)):
+            if b.el[i] != "C":
+                continue
+            if (
+                b.el[j] == "N"
+                and b.h[i] == 3
+                and a.carbonyl(i)
+                and a.h[i] == 2
+                and has("hcooh|formicacid|hco2h")
+            ):
+                found.add(E134)
+            if b.el[j] != "C":
+                continue
+            if b.near(j, "N", 3) and (halide(i) or sulfonate(i)):
+                if i in a.arom and has("cucn|cu\\(cn\\)|coppercyanide"):
+                    found.add(E338)
+                elif (
+                    i not in a.arom
+                    and not a.carbonyl(i)
+                    and not a.near(i, "C", 2)
+                    and has("nacn|kcn|cyanide|tbacn")
+                ):
+                    found.add(E219)
+            if (
+                i in a.arom
+                and a.h[i]
+                and b.carbonyl(j)
+                and b.h[j]
+                and has(
+                    "cl2chome|meochcl2|chcl2ome|dichloromethylmethylether|cl2chomethyl|cl2choch3"
+                )
+            ):
+                found.add(E331)
+    if has("br2|bromine|cl2") and has("ag|silver|hunsdiecker|hgo"):
+        for i in common:
+            if (
+                a.el[i] == "C"
+                and any(b.near(i, e) and not a.near(i, e) for e in ("Br", "Cl"))
+                and any(
+                    a.carbonyl(j) and a.near(j, "O") and (j not in common or not b.bond(i, j))
+                    for j in a.near(i, "C")
+                )
+            ):
+                found.add(E195)
 
 
 def extended(a, b, t, common, new, lost_pi, found):
@@ -415,7 +655,7 @@ def extended(a, b, t, common, new, lost_pi, found):
 
     pd = has("pd|palladium")
     cr = has("crcl[23]|chromous")
-    peroxide = has("h2o2|ooh|peroxide|mcpba|m-cpba|peracid")
+    peroxide = has(r"h2o2|(?<!c)ooh|acooh|peroxide|mcpba|m-cpba|peracid")
     for i, j in lost_pi:
         if b.bond(i, j) != a.bond(i, j) - 1:
             continue
@@ -516,7 +756,7 @@ def extended(a, b, t, common, new, lost_pi, found):
                     ):
                         found.add(DK)
             if b.near(i, "N") and any(b.near(j, "N", 3) for j in b.near(i, "C")):
-                if has("cn|cyanide") and not b.carbonyl(i):
+                if has(r"(?<![a-z0-9])cn(?![a-z0-9])|kcn|nacn|tmscn|hcn|cyanide") and not b.carbonyl(i):
                     found.add(ST)
         if (
             i in a.arom
@@ -550,7 +790,7 @@ def extended(a, b, t, common, new, lost_pi, found):
                 continue
             if a.carbonyl(j) and not b.bond(i, j):
                 if (
-                    has("dppa|azide|nan3|n3|ph2pon3")
+                    has(r"dppa|azide|nan3|(?<![a-z0-9])n3(?![a-z0-9])|ph2pon3")
                     or any(a.near(n, "N") or a.near(n, "N", 2) for n in a.near(j, "N"))
                 ) and any(not a.bond(i, n) for n in b.near(i, "N")):
                     found.add(CU)
@@ -792,6 +1032,20 @@ class Graph:
         return any(self.h[o] for o in self.near(i, "O"))
 
 
+def terminal_pi(a, b, center, end):
+    # Mapping can exchange a methyl and a terminal methylene. Only allow
+    # the swap if the other carbon has exactly the complementary H change.
+    return a.bond(center, end) == 2 or (
+        a.bond(center, end) == 1
+        and a.h[end] == 3
+        and b.h[end] == 2
+        and any(
+            a.h[v] == 2 and b.h.get(v) == 3 and b.bond(center, v) == 1
+            for v in a.near(center, "C", 2)
+        )
+    )
+
+
 def cycloaddition(a, b):
     # Consecutive diene/dienophile atoms in either direction around the new ring.
     for ring in b.sixes:
@@ -801,6 +1055,20 @@ def cycloaddition(a, b):
             i, j, k, l, m, n = ring[offset:] + ring[:offset]
             if a.bond(i, n) or a.bond(l, m):
                 continue
+            if (
+                terminal_pi(a, b, j, i)
+                and terminal_pi(a, b, k, l)
+                and (terminal_pi(a, b, m, n) or terminal_pi(a, b, n, m))
+                and a.bond(j, k) == 1
+                and b.bond(j, k) == 2
+                and b.bond(i, n)
+                == b.bond(l, m)
+                == b.bond(m, n)
+                == b.bond(i, j)
+                == b.bond(k, l)
+                == 1
+            ):
+                return True
             # A symmetric diene can be mapped one position off (e.g. Corey
             # 2006, Oseltamivir). Require the complete 4 + 2 bond pattern
             # before allowing the remaining double bond to shift in the ring.
@@ -825,6 +1093,70 @@ def cycloaddition(a, b):
     return False
 
 
+def aldol_addition(a, b, i, j):
+    # The olympiad category includes isolable beta-hydroxy products (Evans,
+    # Mukaiyama) as well as dehydrated enones. Exclude Reformatsky donors.
+    if not (a.carbonyl(i) and b.alcohol(i) and a.h[i] + len(a.near(i, "C")) == 2):
+        return False
+    if any(a.near(j, x) for x in ("Br", "Cl", "I", "P", "Mg", "Zn", "Sn", "B", "Si")):
+        return False
+    if a.h[j] > b.h[j] and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(j, "C")):
+        return True
+    return any(
+        b.carbonyl(c) and a.near(c, "O") and b.bond(j, c) == 1
+        for c in a.near(j, "C", 2)
+    )
+
+
+def michael_addition(a, b, i, j, t):
+    # Require consumption of a conjugated C=C and retention of an acceptor.
+    def activated(c):
+        return (
+            (a.carbonyl(c) and b.carbonyl(c))
+            or (a.near(c, "N", 3) and b.near(c, "N", 3))
+            or (a.el[c] in ("S", "N") and a.near(c, "O", 2) and b.near(c, "O", 2))
+        )
+
+    if not any(
+        b.bond(i, k) == 1
+        and any(v != i and order == 1 and activated(v) for v, order in a.adj[k].items())
+        for k in a.near(i, "C", 2)
+    ):
+        return False
+    if a.el[j] in ("O", "N", "S"):
+        return (
+            a.h[j] > b.h[j]
+            and bool(a.near(j, "C"))
+            and not any(a.carbonyl(v) for v in a.near(j, "C"))
+            and not (a.el[j] == "N" and a.near(j, "O", 2))
+        )
+    if a.el[j] != "C":
+        return False
+    # Reject vinylic donors in Heck and photochemical [2+2] products.
+    if j in a.arom or a.near(j, "C", 2) or a.near(j, "C", 3):
+        return bool(a.near(j, "Cu") or (a.near(j, "Mg") and "cu" in t))
+    # Robinson annulation consumes the donor carbonyl in the subsequent aldol.
+    if any(
+        a.carbonyl(c)
+        and b.near(c, "C", 2)
+        and (i, j) in b.ring_edges
+        and any(
+            not a.bond(c, v) and any(b.carbonyl(w) for w in b.near(v, "C"))
+            for v in b.near(c, "C", 2)
+        )
+        for c in a.near(j, "C")
+    ):
+        return True
+    if a.h[j] > b.h[j] and any(activated(c) for c in a.adj[j] if a.bond(j, c) == 1):
+        return True
+    return bool(
+        a.near(j, "Cu")
+        or (a.near(j, "Mg") and "cu" in t)
+        or re.search(r"2culi|2cu\(cn\)li2", t)
+        and len(a.adj[j]) <= 1
+    )
+
+
 def classify(lhs, rhs, description):
     text = description.lower().replace("−", "-").replace("–", "-")
     explicit = {name for name, pat in NAMES.items() if re.search(pat, text)}
@@ -838,59 +1170,131 @@ def classify(lhs, rhs, description):
     a, b = Graph(lhs), Graph(rhs)
     t = re.sub(r"\s+", "", text)
     common = {i for i in b.el if i > 0 and b.el[i] == a.el.get(i)}
-    new = [(i, j) for i in common for j in b.adj[i] if j in common and j > i and not a.bond(i, j)]
+    new = [
+        (i, j)
+        for i in common
+        for j in b.adj[i]
+        if j in common and j > i and not a.bond(i, j)
+    ]
     lost_pi = [
         (i, j)
         for i in common
         if a.el[i] == "C"
         for j, order in a.adj[i].items()
-        if order in (2, 3) and a.el[j] == "C" and j > i and j in common and b.bond(i, j) < order
+        if order in (2, 3)
+        and a.el[j] == "C"
+        and j > i
+        and j in common
+        and b.bond(i, j) < order
     ]
     # Several "Stille-Kelly" annotations describe only preparation of the
     # organotin partner. Require C-C formation if the product gains a C-Sn bond.
-    if SL in explicit and any(b.near(i, "Sn") and not a.near(i, "Sn") for i in common if b.el[i] == "C"):
+    if SL in explicit and any(
+        b.near(i, "Sn") and not a.near(i, "Sn") for i in common if b.el[i] == "C"
+    ):
         if not any(a.el[i] == a.el[j] == "C" for i, j in new):
             explicit.remove(SL)
             found.remove(SL)
+    # Catalysts also occur in ozone workups, azide reductions, etc.
+    if LI in explicit and not any(
+        a.bond(i, j) == 3 and b.bond(i, j) == 2 for i, j in lost_pi
+    ):
+        explicit.discard(LI)
+        found.discard(LI)
     if len(new) >= 2 and cycloaddition(a, b):
         found.add(DA)
 
     if (
-        ("dmso" in t or "dimethylsulfoxide" in t)
-        and re.search(r"oxalylchloride|\(cocl\)2|clcococl|c2o2cl2|\(clco\)2|tfaa", t)
-        and any(a.el[i] == "C" and a.h[i] and a.alcohol(i) and b.carbonyl(i) for i in common)
+        re.search(r"dmso|dimethylsulfoxide|me2so|\(ch3\)2so", t)
+        and re.search(
+            r"oxalylchloride|\(cocl\)2|clcococl|c2o2cl2|\(clco\)2|tfaa|trifluoroaceticanhydride|cocl2|cloc-cocl",
+            t,
+        )
+        and any(
+            a.el[i] == "C" and a.h[i] and a.alcohol(i) and b.carbonyl(i) for i in common
+        )
     ):
         found.add(SW)
 
     if re.search(r"\bo3\b|\bozone\b", text) and any(
         a.el[i] == "C"
         and a.el[j] == "C"
-        and order in (2, 3)
-        and (j not in common or not b.bond(i, j))
-        and (b.carbonyl(i) or b.alcohol(i))
+        and order in (1.5, 2, 3)
+        and (
+            j not in common
+            or not b.bond(i, j)
+            or (
+                order == 2
+                and a.h[j] == 2
+                and b.h[j] == 3
+                and b.carbonyl(i)
+                and any(k not in common and a.h[k] == 3 for k in a.near(i, "C"))
+            )
+        )
+        and (b.carbonyl(i) or b.alcohol(i) or len(b.near(i, "O")) >= 2)
         for i in common
         for j, order in a.adj[i].items()
     ):
         found.add(OZ)
 
+    peracid = re.search(
+        r"cpba|peracetic|perbenzoic|peroxyacid|peroxybenzoic|co3h|coooh|acooh|mcpb|peracid",
+        t,
+    )
+    # Symmetric polyenes can map onto a different Kekulé arrangement.
+    if peracid and any(
+        b.bond(i, j) == 1
+        and a.bond(i, j) == 1
+        and a.near(i, "C", 2)
+        and a.near(j, "C", 2)
+        and any(
+            not a.bond(i, o) and not a.bond(j, o)
+            for o in b.near(i, "O") & b.near(j, "O")
+        )
+        for i in common
+        if a.el[i] == "C"
+        for j in a.near(i, "C")
+        if j in common
+    ):
+        found.add(PR)
     for i, j in lost_pi:
         if (
             a.bond(i, j) == 3
             and b.bond(i, j) == 2
-            and re.search(r"pd/?(?:caco3|baso4)", t)
+            and re.search(r"pd[-/·]?(?:caco3|baso4)", t)
             and re.search("quinoline|pb|lindlar", t)
         ):
             found.add(LI)
         if a.bond(i, j) != 2 or b.bond(i, j) != 1:
             continue
-        if b.near(i, "O") & b.near(j, "O") and re.search(
-            r"cpba|peracetic|perbenzoic|peroxy|co3h|coooh|acooh|mcpb[a]?|m-cpba", t
+        if (
+            any(
+                not a.bond(i, o) and not a.bond(j, o)
+                for o in b.near(i, "O") & b.near(j, "O")
+            )
+            and peracid
         ):
             found.add(PR)
         if (
-            re.search(r"(?<!na)bh3(?!cn)|b2h6|9-?bbn|sia2bh|thexylborane|ipc2bh|borane|bhcat|hbpin", t)
-            and re.search(r"h2o2|peroxide|nabo3|naobo3|perborate|me3no", t)
-            and any(b.alcohol(c) and not a.alcohol(c) for c in (i, j))
+            (
+                re.search(
+                    r"(?<!na)bh3(?!cn)|b2h6|9-?bbn|sia2bh|thexylborane|ipc2bh|borane|bhcat|hbpin|disiamyl",
+                    t,
+                )
+                or ("nabh4" in t and "bf3" in t)
+            )
+            and re.search(r"h2o2|peroxide|nabo[34]|naobo3|perborate|me3no|na2cr2o7", t)
+            and any(
+                (b.alcohol(c) and not a.alcohol(c))
+                or (b.carbonyl(c) and re.search("pdc|cro3|jones|na2cr2o7|dess", t))
+                or any(
+                    (c, o) in b.ring_edges
+                    and not a.bond(c, o)
+                    and any(b.carbonyl(v) for v in b.near(o, "C"))
+                    for o in b.near(c, "O")
+                )
+                for c in (i, j)
+            )
         ):
             found.add(BR)
 
@@ -899,6 +1303,8 @@ def classify(lhs, rhs, description):
             if b.el[i] != "C":
                 continue
             order = b.bond(i, j)
+            if order == 1 and michael_addition(a, b, i, j, t):
+                found.add(MI)
             if b.el[j] == "O" and order == 1:
                 if b.carbonyl(i) and a.carbonyl(i):
                     continue
@@ -908,42 +1314,70 @@ def classify(lhs, rhs, description):
                 )
                 if (
                     leaving
+                    and i not in a.arom
+                    and not a.near(i, "C", 2)
+                    and not a.near(i, "C", 3)
                     and i not in b.arom
                     and a.h[i]
                     and not a.carbonyl(i)
                     and len(b.near(j, "C")) == 2
                     and not any(b.carbonyl(c) for c in b.near(j, "C"))
                     and a.near(j, "C")
-                    and len(a.adj[j]) == 1
+                    and (len(a.adj[j]) == 1 or a.near(j, "Na") or a.near(j, "K"))
                     and re.search(
-                        r"nah|koh|naoh|k2co3|cs2co3|na2co3|bu[ln]i|kh\b|hm[dt]s|ag2o|naome|naoet|t-?buok|kotu?bu|proton.sponge|et3n|dipea|dbu",
+                        r"nah(?!(?:co|so|po))|koh|naoh|k3po4|kotbu|lioh|ag2co3|tbaoh|csf|nanh2|n-?buli|lda|tmg|tbaf|k2co3|cs2co3|na2co3|bu[ln]i|kh\b|hm[dt]s|ag2o|naome|naoet|t-?buok|kotu?bu|proton.sponge|et3n|dipea|dbu",
                         t,
                     )
                 ):
                     found.add(WE)
             if b.el[j] != "C":
                 continue
-            if order == 2 and a.carbonyl(i) and not b.carbonyl(i):
+            if (
+                order == 2
+                and (a.carbonyl(i) or len(a.near(i, "O")) == 2)
+                and not b.carbonyl(i)
+            ):
                 phosphorus = a.near(j, "P") | a.near(j, "P", 2)
                 if (
                     HW in found
-                    or any(len(a.near(p, "O")) >= 2 and a.near(p, "O", 2) for p in phosphorus)
-                    or re.search(r"phosphonate|\((?:me|et|ipr)o\)2p|po\(o(?:me|et)\)2|still.gennari", t)
+                    or any(
+                        len(a.near(p, "O")) >= 2 and a.near(p, "O", 2)
+                        for p in phosphorus
+                    )
+                    or re.search(
+                        r"phosphonate|\((?:me|et|ipr)o\)2p|po\(o(?:me|et)\)2|still.gennari",
+                        t,
+                    )
                 ):
                     found.add(HW)
-                elif any(len(a.near(p, "C")) >= 3 for p in phosphorus) or re.search(
-                    r"ph3p=|pph3(?:br|cl|i|\+)|ph3p\+|phosphoranylidene|phosphoniumylide", t
+                elif (
+                    any(len(a.near(p, "C")) >= 3 for p in phosphorus)
+                    or any(
+                        a.el[p] == "P"
+                        and a.near(p, "C", 2)
+                        and len(a.near(p, "C")) >= 3
+                        for p in a.el
+                    )
+                    or re.search(
+                        r"ph3p(?:=|ch)|pph3(?:br|cl|i|\+)|ph3p\+|phosphoranylidene|phosphoniumylide",
+                        t,
+                    )
                 ):
                     found.add(WI)
                 elif (
                     (
                         any(
-                            a.carbonyl(c) and b.carbonyl(c) and a.h[c] + len(a.near(c, "C")) == 2
+                            a.carbonyl(c)
+                            and b.carbonyl(c)
+                            and a.h[c] + len(a.near(c, "C")) == 2
                             for c in a.near(j, "C")
                         )
                         and not phosphorus
-                        and not re.search(r"phospho|ph3p|pph3|julia|so2ph|tmsch|peterson", t)
+                        and not re.search(
+                            r"phospho|ph3p|pph3|julia|so2ph|tmsch|peterson", t
+                        )
                     )
+                    and a.carbonyl(i)
                     and a.h[j] >= 2
                     and len(a.near(j, "C")) <= 2
                     and a.h[i] + len(a.near(i, "C")) == 2
@@ -951,50 +1385,69 @@ def classify(lhs, rhs, description):
                     found.add(AL)
             if order != 1:
                 continue
-            if (
-                a.carbonyl(i)
-                and b.alcohol(i)
-                and (a.near(j, "Mg") or re.search(r"mg(?:br|cl|i)\b|grignard", t))
-                and not re.search(r"cu[i(]|cucl|cubr|cu\(cn\)", t)
+            if aldol_addition(a, b, i, j) and not re.search(
+                r"reformatsky|barbier|smi2|pinacol", t
             ):
-                found.add(GR)
+                found.add(AL)
+            if (
+                a.near(j, "Mg") or re.search(r"mg(?:br|cl|i)\b|grignard", t)
+            ) and not re.search(
+                r"cu[i(]|cucl|cubr|cucn|cu\(cn\)|ipc2?bome|b\(ome\)3", t
+            ):
+                if (
+                    (a.carbonyl(i) and b.alcohol(i))
+                    or (
+                        b.carbonyl(i)
+                        and (
+                            a.near(i, "N", 3)
+                            or a.carbonyl(i)
+                            and (a.near(i, "N") or a.near(i, "Cl") or a.near(i, "O"))
+                        )
+                    )
+                    or any(
+                        a.near(i, "O") & a.near(k, "O")
+                        and b.alcohol(k)
+                        and not b.near(i, "O")
+                        for k in a.near(i, "C")
+                    )
+                ):
+                    found.add(GR)
             if (
                 a.near(i, "C", 3)
                 and b.near(i, "C", 3)
-                and a.h[i]
+                and (
+                    a.h[i] or (a.near(i, "Si") and re.search("tba[f]|csf|kf|k2co3", t))
+                )
                 and (j in a.arom or a.near(j, "C", 2))
                 and re.search(r"pd|palladium", t)
-                and any(a.near(j, x) for x in ("I", "Br", "Cl", "O"))
+                and (
+                    any(a.near(j, x) for x in ("I", "Br", "Cl"))
+                    or any(a.near(o, "S") or a.near(o, "P") for o in a.near(j, "O"))
+                )
             ):
                 found.add(SO)
-            # Conjugate addition at the beta carbon of an enone/enoate.
-            if (
-                a.h[j]
-                and any(
-                    b.bond(i, alpha) == 1 and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(alpha, "C"))
-                    for alpha in a.near(i, "C", 2)
-                )
-                and (
-                    any(a.carbonyl(c) or a.near(c, "N", 3) for c in a.near(j, "C"))
-                    or (a.near(j, "N") and "nitro" in t)
-                )
-            ):
-                found.add(MI)
             if (
                 i in a.arom
                 and i in b.arom
                 and a.h[i]
                 and j not in b.arom
                 and all(v == 1 for v in b.adj[j].values())
-                and (any(a.near(j, x) for x in ("Br", "Cl", "O")) or a.near(j, "C", 2))
-                and re.search(r"alcl3|bf3|sncl4|ticl4|fecl3|h2so4|tfoh|cf3so3h|zncl2", t)
+                and (
+                    any(a.near(j, x) for x in ("Br", "Cl", "I", "O"))
+                    or a.near(j, "C", 2)
+                )
+                and re.search(
+                    r"alcl3|albr3|bf3|sncl4|ticl4|febr3|fecl3|h2so4|tfoh|cf3so3h|zncl2|inotf|msoh|ptsa|tsoh|h3po4",
+                    t,
+                )
             ):
                 found.add(FC)
 
     # Esterification may map either acid or alcohol O to the ester O.
-    if re.search(r"h2so4|(?<![a-z])hcl(?![a-z0-9])|tsoh|sulfuricacid|p-tsa|ptsa|h\+", text) and not re.search(
-        r"socl2|cocl|edc|dcc|diazo|ch2n2|chn2", t
-    ):
+    if re.search(
+        r"h2so4|(?<![a-z])hcl(?![a-z0-9])|tsoh|sulfuric\s*acid|p-tsa|ptsa|me?so3h|accl|acetyl chloride|h\+",
+        text,
+    ) and not re.search(r"socl2|cocl|edc|dcc|diazo|ch2n2|chn2", t):
         for i in common:
             if not (a.carbonyl(i) and a.alcohol(i) and b.carbonyl(i)):
                 continue
@@ -1002,7 +1455,12 @@ def classify(lhs, rhs, description):
                 for c in b.near(o, "C") - {i}:
                     if b.carbonyl(c) or (a.bond(o, c) and a.bond(i, o)):
                         continue
-                    if a.alcohol(c) or re.search(r"meoh|etoh|proh|buoh|methanol|ethanol|alcohol", t):
+                    if a.alcohol(c) or (
+                        (c not in common or b.h[c] == 3 and "meoh" in t)
+                        and re.search(
+                            r"meoh|etoh|proh|buoh|methanol|ethanol|alcohol", t
+                        )
+                    ):
                         found.add(FI)
 
     # A cycloaddition may contain the same local motif as a conjugate addition.
@@ -1012,4 +1470,5 @@ def classify(lhs, rhs, description):
         found.discard(AL)
     additional(a, b, t, common, new, lost_pi, found)
     extended(a, b, t, common, new, lost_pi, found)
+    easy(a,b,t,common,new,found)
     return found | explicit, explicit

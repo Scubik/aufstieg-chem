@@ -1,11 +1,113 @@
-export interface Top75ReactionMeta {
+export interface ReactionMeta {
   id: string;
   short: string;
   ru: string;
   statsCount: number;
 }
 
-export const TOP_75_NAMED_REACTIONS: Top75ReactionMeta[] = [
+export const LEVELS = {
+  "Diels-Alder Reaction": 4,
+  "Grignard Reaction": 3,
+  "Aldol Condensation": 3,
+  "Wittig Reaction": 2,
+  "Williamson Ether Synthesis": 3,
+  "Michael Addition": 4,
+  "Fischer Esterification": 3,
+  "Lindlar Hydrogenation": 2,
+  "Sonogashira Coupling": 2,
+  "Brown Hydroboration": 2,
+  "Swern Oxidation": 2,
+  "Friedel-Crafts Alkylation": 3,
+  "Ozonolysis": 1,
+  "Prilezhaev Reaction": 1,
+  "Horner-Wadsworth-Emmons Reaction": 2,
+  "Dess-Martin Oxidation": 1,
+  "Friedel-Crafts Acylation": 2,
+  "Appel Reaction": 1,
+  "Dieckmann Condensation": 3,
+  "Jones Oxidation": 1,
+  "Malaprade Reaction": 2,
+  "Claisen Condensation": 3,
+  "Vilsmeier-Haack Formylation": 2,
+  "Suzuki-Miyaura Coupling": 2,
+  "Mitsunobu Reaction": 3,
+  "Riley Oxidation": 2,
+  "Birch Reduction": 2,
+  "Haloform Reaction": 2,
+  "Corey-Suggs Oxidation": 1,
+  "Wacker Tsuji Oxidation": 2,
+  "Corey-Fuchs Reaction": 4,
+  "Favorskii Reaction": 3,
+  "Hell-Volhard-Zelinsky Reaction": 1,
+  "Knoevenagel Condensation": 3,
+  "Sandmeyer Reaction": 2,
+  "Buchwald-Hartwig Coupling": 2,
+  "McMurry Coupling": 2,
+  "Hofmann Rearrangement": 4,
+  "Luche Reduction": 2,
+  "Tollens Oxidation": 2,
+  "Mannich Reaction": 3,
+  "Collins Oxidation": 2,
+  "Mizoroki-Heck Reaction": 3,
+  "Wolff-Kishner Reduction": 1,
+  "Hock Rearrangement": 4,
+  "Simmons-Smith Reaction": 1,
+  "Claisen Rearrangement": 4,
+  "Upjohn Dihydroxylation": 1,
+  "Corey-House Synthesis": 2,
+  "Pauson-Khand Reaction": 4,
+  "Dakin Oxidation": 3,
+  "[NEW] Pinner Pyrimidine Synthesis": 4,
+  "Schotten-Baumann Reaction": 3,
+  "Curtius Rearrangement": 4,
+  "Strecker Synthesis": 4,
+  "Wohl-Ziegler Reaction": 2,
+  "Paal-Knorr Pyrrole Synthesis": 2,
+  "Parikh-Doering Oxidation": 1,
+  "Glaser Coupling": 2,
+  "Tsuji-Trost Reaction": 3,
+  "Hofmann Elimination": 3,
+  "Retro-Diels-Alder Reaction": 4,
+  "Nozaki-Hiyama-Kishi Reaction": 2,
+  "Fleming-Tamao Oxidation": 2,
+  "Rosenmund Reduction": 1,
+  "Finkelstein Reaction": 1,
+  "Huisgen 1,3-Dipolar Cycloaddition": 4,
+  "Pfitzner-Moffatt Oxidation": 1,
+  "Pinacol Rearrangement": 4,
+  "Schwartz Hydrozirconation": 2,
+  "Takai Olefination": 1,
+  "Stille Coupling": 2,
+  "Favorskii Rearrangement": 4,
+  "Kucherov Reaction": 1,
+  "[NEW] Bönnemann Cyclization": 4,
+  "Balz-Schiemann Reaction": 1,
+  "Barton-McCombie Reaction": 1,
+  "Bestmann-Ohira Reagent": 1,
+  "Bouveault-Blanc Reduction": 1,
+  "Burgess Dehydration": 1,
+  "Clemmensen Reduction": 1,
+  "Corey-Kim Oxidation": 1,
+  "Diazotisation": 1,
+  "Eschweiler-Clarke Reaction": 1,
+  "Fukuyama Reduction": 1,
+  "Hunsdiecker Reaction": 1,
+  "Kolbe Nitrile Synthesis": 1,
+  "Lawesson's Reagent": 1,
+  "Ley-Griffith Oxidation": 1,
+  "Lombardo Methylenation": 1,
+  "Martin Dehydration": 1,
+  "Miyaura Borylation": 1,
+  "Pinnick-Lindgren Oxidation": 1,
+  "Rieche Formylation": 1,
+  "Rosenmund-von Braun Reaction": 1,
+  "Seyferth-Gilbert Homologation": 1,
+  "Staudinger Reduction": 1,
+  "Tebbe Olefination": 1,
+  "Étard Reaction": 1
+} as Record<string, number>;
+
+export const REACTIONS: ReactionMeta[] = [
   { id: 'Diels-Alder Reaction', short: 'Diels–Alder', ru: 'Реакция Дильса–Альдера', statsCount: 35 },
   { id: 'Grignard Reaction', short: 'Grignard', ru: 'Реакция Гриньяра', statsCount: 32 },
   { id: 'Aldol Condensation', short: 'Aldol', ru: 'Альдольная конденсация', statsCount: 29 },
@@ -81,8 +183,54 @@ export const TOP_75_NAMED_REACTIONS: Top75ReactionMeta[] = [
   { id: 'Favorskii Rearrangement', short: 'Favorskii rearr.', ru: 'Перегруппировка Фаворского', statsCount: 2 },
   { id: 'Kucherov Reaction', short: 'Kucherov', ru: 'Реакция Кучерова', statsCount: 2 },
   { id: '[NEW] Bönnemann Cyclization', short: 'Bönnemann', ru: 'Циклизация Бённемана', statsCount: 2 },
+  { id: "Balz-Schiemann Reaction", short: 'Balz–Schiemann', ru: 'Реакция Бальца–Шимана', statsCount: 0 },
+  { id: "Barton-McCombie Reaction", short: 'Barton–McCombie', ru: 'Дезоксигенирование по Бартону–Маккомби', statsCount: 0 },
+  { id: "Bestmann-Ohira Reagent", short: 'Ohira–Bestmann', ru: 'Реагент Охиры–Бестмана', statsCount: 0 },
+  { id: "Bouveault-Blanc Reduction", short: 'Bouveault–Blanc', ru: 'Восстановление по Буво–Блану', statsCount: 0 },
+  { id: "Burgess Dehydration", short: 'Burgess', ru: 'Дегидратация по Бёрджессу', statsCount: 0 },
+  { id: "Clemmensen Reduction", short: 'Clemmensen', ru: 'Восстановление по Клемменсену', statsCount: 0 },
+  { id: "Corey-Kim Oxidation", short: 'Corey–Kim', ru: 'Окисление по Кори–Киму', statsCount: 0 },
+  { id: "Diazotisation", short: 'Diazotisation', ru: 'Диазотирование', statsCount: 0 },
+  { id: "Eschweiler-Clarke Reaction", short: 'Eschweiler–Clarke', ru: 'Реакция Эшвайлера–Кларка', statsCount: 0 },
+  { id: "Fukuyama Reduction", short: 'Fukuyama', ru: 'Восстановление по Фукуяме', statsCount: 0 },
+  { id: "Hunsdiecker Reaction", short: 'Hunsdiecker', ru: 'Реакция Хунсдиккера', statsCount: 0 },
+  { id: "Kolbe Nitrile Synthesis", short: 'Kolbe nitrile', ru: 'Синтез нитрилов по Кольбе', statsCount: 1 },
+  { id: "Lawesson's Reagent", short: 'Lawesson', ru: 'Реагент Лавессона', statsCount: 0 },
+  { id: "Ley-Griffith Oxidation", short: 'Ley–Griffith', ru: 'Окисление по Лею–Гриффиту', statsCount: 2 },
+  { id: "Lombardo Methylenation", short: 'Lombardo', ru: 'Метиленирование по Ломбардо', statsCount: 0 },
+  { id: "Martin Dehydration", short: 'Martin', ru: 'Дегидратация по Мартину', statsCount: 0 },
+  { id: "Miyaura Borylation", short: 'Miyaura', ru: 'Борилирование по Мияуре', statsCount: 0 },
+  { id: "Pinnick-Lindgren Oxidation", short: 'Pinnick–Lindgren', ru: 'Окисление по Пиннику–Линдгрену', statsCount: 0 },
+  { id: "Rieche Formylation", short: 'Rieche', ru: 'Формилирование по Рихе', statsCount: 0 },
+  { id: "Rosenmund-von Braun Reaction", short: 'Rosenmund–von Braun', ru: 'Реакция Розенмунда–фон Брауна', statsCount: 0 },
+  { id: "Seyferth-Gilbert Homologation", short: 'Seyferth–Gilbert', ru: 'Гомологация Зейферта–Гилберта', statsCount: 1 },
+  { id: "Staudinger Reduction", short: 'Staudinger', ru: 'Восстановление по Штаудингеру', statsCount: 0 },
+  { id: "Tebbe Olefination", short: 'Tebbe', ru: 'Олефинирование по Теббе', statsCount: 0 },
+  { id: "Étard Reaction", short: 'Étard', ru: 'Реакция Этара', statsCount: 0 },
 ];
 
-export const TOP_75_MAP: Record<string, Top75ReactionMeta> = Object.fromEntries(
-  TOP_75_NAMED_REACTIONS.map((r) => [r.id, r]),
+export const REACTION_MAP: Record<string, ReactionMeta> = Object.fromEntries(
+  REACTIONS.map((r) => [r.id, r]),
 );
+
+export const DIFFICULTY = ['Все', 'Очень простые', 'Простые', 'Средние', 'Сложные', 'Очень сложные'];
+
+export const aliases: Record<string, string[]> = {
+  'Balz-Schiemann Reaction': ['Schiemann Reaction','Реакция Шимана'],
+  'Bestmann-Ohira Reagent': ['Ohira-Bestmann Reagent','Бестман Охира'],
+  'Miyaura Borylation': ['Miyaura Borylation Reaction', 'борилирование Мияуры'],
+  'Hell-Volhard-Zelinsky Reaction': ['Hell-Volhard-Zelinsky Halogenation','Галогенирование по Геллю–Фольгарду–Зелинскому'],
+  'Takai Olefination': ['Takai Reaction','Реакция Такаи'],
+  'Diazotisation': ['diazotization'],
+  "Lawesson's Reagent": ['лавессон','лавесон'],
+  'Ley-Griffith Oxidation': ['TPAP'],
+};
+export function reactionColor(level: number, dark = false) {
+  return (dark ? ['#94a3b8','#79b8ff','#60d8d1','#facc63','#ff9e65','#ff858e']
+    : ['#64748b','#195bb8','#007873','#946000','#ba490d','#be233a'])[level];
+}
+export function reactionStyle(level: number, dark: boolean, active = false) {
+  const ink = reactionColor(level, dark);
+  return { color: active ? (dark ? '#101825' : '#fff') : ink, border: '1px solid '+ink+(active ? '' : '62'),
+    background: active ? ink : ink+(dark ? '22' : '10') };
+}

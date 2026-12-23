@@ -14,9 +14,9 @@ import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
 import {
-  TOP_75_MAP,
-  TOP_75_NAMED_REACTIONS,
-} from '../../data/top75Reactions';
+  REACTION_MAP, LEVELS, aliases, DIFFICULTY, reactionColor, reactionStyle,
+  REACTIONS,
+} from '../../data/namedReactions';
 import { hapticLight } from '../../utils/telegram';
 
 type Test2Layout = 'gallery' | 'list';
@@ -95,12 +95,12 @@ const RXN_ALIASES: Record<string, string[]> = {
 };
 
 function normalizeReaction(text: string) {
-  return text.toLowerCase().replace(/ö/g, 'o').replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
+  return text.toLowerCase().normalize('NFC').replace(/é/g, 'e').replace(/ö/g, 'o').replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
 }
 
-const searchNames = TOP_75_NAMED_REACTIONS.map(({ id, short, ru }) => ({
+const searchNames = REACTIONS.map(({ id, short, ru }) => ({
   id,
-  forms: [id, short, ru, ...(RXN_ALIASES[id] ?? [])].map(normalizeReaction),
+  forms: [id, short, ru, ...(aliases[id] ?? []), ...(RXN_ALIASES[id] ?? [])].map(normalizeReaction),
 }));
 
 function reactionIds(query: string) {
@@ -154,6 +154,8 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
   const [rxnIndex, setRxnIndex] = useState<Test2NamedReactionsIndex | null>(cachedTest2Index);
   const [loadingIdx, setLoadingIdx] = useState(!cachedTest2Index);
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const [level, setLevel] = useState(0);
   const [selectedRxn, setSelectedRxn] = useState<string>('all');
   const [onlyMatched, setOnlyMatched] = useState(false);
   const [onlyWithNamed, setOnlyWithNamed] = useState(false);
@@ -176,7 +178,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       return;
     }
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json?v=4')
+    fetch('./data/test2_named_reactions_index.json?v=6')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Test2NamedReactionsIndex | null) => {
         if (!cancelled) {
@@ -197,7 +199,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
 
   const dbCountsByRxn = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const r of TOP_75_NAMED_REACTIONS) counts[r.id] = 0;
+    for (const r of REACTIONS) counts[r.id] = 0;
     if (!rxnIndex) return counts;
     for (const entry of Object.values(rxnIndex.chains)) {
       for (const rxn of entry.rxns) {
@@ -218,6 +220,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     return allItems.filter((item) => {
       const entry = rxnIndex?.chains[item.path];
+      if (level && !entry?.rxns.some(n => LEVELS[n] === level)) return false;
       if (selectedRxn !== 'all') {
         if (!entry || !entry.rxns.includes(selectedRxn)) return false;
       } else {
@@ -231,7 +234,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       }
       return item.searchBlob.includes(q) || Boolean(entry?.ghId.toLowerCase().includes(q));
     });
-  }, [allItems, rxnIndex, query, searchedReactions, selectedRxn, onlyMatched, onlyWithNamed]);
+  }, [level, allItems, rxnIndex, query, searchedReactions, selectedRxn, onlyMatched, onlyWithNamed]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -265,7 +268,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
     const el = listRef.current;
     if (el) el.scrollTop = 0;
     setScrollTop(0);
-  }, [query, selectedRxn, onlyMatched, onlyWithNamed, layout]);
+  }, [level, query, selectedRxn, onlyMatched, onlyWithNamed, layout]);
 
   const gridMetrics = useMemo(() => {
     const vw = viewport.width;
@@ -352,7 +355,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
   const visibleSlice = filteredItems.slice(startRow * gridMetrics.cols, (endRow + 1) * gridMetrics.cols);
   const topPad = startRow * gridMetrics.rowPitch;
   const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
-  const hasActiveFilters = query.trim().length > 0 || selectedRxn !== 'all' || onlyWithNamed || onlyMatched;
+  const hasActiveFilters = level !== 0 || query.trim().length > 0 || selectedRxn !== 'all' || onlyWithNamed || onlyMatched;
 
   return (
     <div
@@ -367,7 +370,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       }}
       style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}
     >
-      <div className="v2-page">
+      <div className="v2-page rxn-catalog">
         <div className="v2-page-head">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -380,7 +383,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             <div className="v2-page-subtitle">
               {loadingIdx
                 ? 'Загрузка сопоставлений с официальным датасетом CbyD…'
-                : `${filteredItems.length === allItems.length ? `${allItems.length} синтезов` : `Найдено ${filteredItems.length} из ${allItems.length}`} · сматчено с датасетом: ${totalMatchedChains} · с именными реакциями: ${totalTaggedChains}`}
+                : `${filteredItems.length === allItems.length ? `${allItems.length} синтезов` : `Найдено ${filteredItems.length} из ${allItems.length}`} · сопоставлено с CbyD: ${totalMatchedChains} · с именными реакциями: ${totalTaggedChains}`}
             </div>
           </div>
 
@@ -418,7 +421,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
           </div>
         </div>
 
-        {/* Search + Top 75 Named Reactions filter bar */}
+        {/* Search + Named reactions filter bar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div
@@ -441,7 +444,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 type="text"
                 ref={searchRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setQuery(e.target.value); setLevel(0); setSelectedRxn('all'); }}
                 placeholder="Поиск по названию, автору, году или именной реакции…"
                 style={{
                   flex: 1,
@@ -478,7 +481,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 className={`v2-pill-btn ${onlyMatched && selectedRxn === 'all' ? 'tonal' : ''}`}
                 onClick={() => {
                   hapticLight();
-                  setSelectedRxn('all');
+                  setLevel(0); setSelectedRxn('all');
                   setOnlyMatched((v) => !v);
                 }}
               >
@@ -493,7 +496,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 className={`v2-pill-btn ${onlyWithNamed && selectedRxn === 'all' ? 'tonal' : ''}`}
                 onClick={() => {
                   hapticLight();
-                  setSelectedRxn('all');
+                  setLevel(0); setSelectedRxn('all');
                   setOnlyWithNamed((v) => !v);
                 }}
               >
@@ -508,7 +511,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 className="v2-pill-btn"
                 onClick={() => {
                   setQuery('');
-                  setSelectedRxn('all');
+                  setLevel(0); setSelectedRxn('all');
                   setOnlyMatched(false);
                   setOnlyWithNamed(false);
                 }}
@@ -518,13 +521,27 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
             )}
           </div>
 
-          {/* Top 75 Named Reactions from vsosh_organic_stats.json (counts from CbyD dataset) */}
-          <div
+          <div className="rxn-levels" aria-label="Сложность распознавания">
+            <span>Распознавание</span>
+            {DIFFICULTY.map((title, i) => {
+              const count = REACTIONS.filter(r => !i || LEVELS[r.id] === i).length;
+              return <button key={i} type="button" className="v2-chip" aria-pressed={level === i}
+                disabled={!count} title={count ? title : 'Пока нет реакций этого уровня'}
+                style={i ? reactionStyle(i, isDark, level === i) : undefined}
+                onClick={() => {setSelectedRxn('all'); setQuery(''); setOnlyMatched(false); setOnlyWithNamed(false); setLevel(i);}}>
+                {title} · {count}
+              </button>;
+            })}
+            <button type="button" className="v2-chip" aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}>{expanded ? 'Свернуть ↑' : 'Развернуть ↓'}</button>
+          </div>
+          {level === 1 && <span style={{fontSize: 12, color: 'var(--v2-ink-muted)'}}>44 названия · 40 фильтров с учётом синонимов</span>}
+          <div key={level}
             style={{
               display: 'flex',
               gap: 6,
-              overflowX: 'auto',
-              paddingBottom: 4,
+              flexWrap: 'wrap', maxHeight: expanded ? undefined : 108, overflowY: 'auto',
+              paddingBottom: 0,
               scrollbarWidth: 'thin',
             }}
           >
@@ -532,14 +549,14 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
               type="button"
               onClick={() => {
                 hapticLight();
-                setSelectedRxn('all');
+                setLevel(0); setSelectedRxn('all'); setQuery(''); setOnlyMatched(false); setOnlyWithNamed(false);
               }}
               className={`v2-chip ${selectedRxn === 'all' ? 'active' : ''}`}
               style={{ flexShrink: 0 }}
             >
               Все реакции
             </button>
-            {TOP_75_NAMED_REACTIONS.map((rxn) => {
+            {REACTIONS.filter(r => !level || LEVELS[r.id] === level).map((rxn) => {
               const active = selectedRxn === rxn.id;
               const dbCnt = dbCountsByRxn[rxn.id] ?? 0;
               return (
@@ -550,18 +567,16 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                     hapticLight();
                     setOnlyWithNamed(false);
                     setOnlyMatched(false);
-                    setSelectedRxn(active ? 'all' : rxn.id);
+                    setQuery(''); setSelectedRxn(active ? 'all' : rxn.id); setExpanded(false);
                   }}
-                  title={`${rxn.ru} · ВсОШ: ${rxn.statsCount} · в датасете CbyD: ${dbCnt}`}
+                  aria-pressed={active} title={`${[rxn.ru, ...(aliases[rxn.id] ?? [])].join(" / ")} · ${DIFFICULTY[LEVELS[rxn.id]]} · ВсОШ: ${rxn.statsCount} · в датасете CbyD: ${dbCnt}`}
                   className={`v2-chip ${active ? 'active' : ''}`}
                   style={{
                     flexShrink: 0,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    borderColor: active ? '#d97706' : dbCnt > 0 ? 'rgba(217, 119, 6, 0.38)' : undefined,
-                    background: active ? '#d97706' : undefined,
-                    color: active ? '#fff' : undefined,
+                    ...reactionStyle(LEVELS[rxn.id], isDark, active),
                   }}
                 >
                   <span>{rxn.short}</span>
@@ -593,7 +608,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                 className="v2-btn secondary"
                 onClick={() => {
                   setQuery('');
-                  setSelectedRxn('all');
+                  setLevel(0); setSelectedRxn('all');
                   setOnlyMatched(false);
                   setOnlyWithNamed(false);
                 }}
@@ -614,17 +629,19 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
               {visibleSlice.map((item) => {
                 const entry = rxnIndex?.chains[item.path];
                 const hasNamed = Boolean(entry && entry.rxns.length > 0);
+                const focus = selectedRxn !== 'all' ? selectedRxn : (entry?.rxns.find(n =>
+                  searchedReactions.includes(n) || (level && LEVELS[n] === level)) ?? (entry?.rxns.length === 1 ? entry.rxns[0] : ''));
                 let badge: string | null = null;
                 if (hasNamed && entry) {
-                  if (selectedRxn !== 'all' && entry.rxns.includes(selectedRxn)) {
-                    const m = TOP_75_MAP[selectedRxn];
+                  if (focus && entry.rxns.includes(focus)) {
+                    const m = REACTION_MAP[focus];
                     const stepCnt = Object.values(entry.steps).filter((arr) =>
-                      arr.includes(selectedRxn),
+                      arr.includes(focus),
                     ).length;
-                    badge = `${m ? m.short : selectedRxn}${stepCnt > 1 ? ` ×${stepCnt}` : ''}`;
+                    badge = `${m ? m.short : focus}${stepCnt > 1 ? ` ×${stepCnt}` : ''}`;
                   } else if (entry.rxns.length === 1) {
                     const r0 = entry.rxns[0];
-                    badge = TOP_75_MAP[r0]?.short ?? r0;
+                    badge = REACTION_MAP[r0]?.short ?? r0;
                   } else {
                     badge = `${entry.rxns.length} именных`;
                   }
@@ -641,7 +658,8 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                     isCompleted={completed.has(item.path)}
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
-                    isHighlighted={hasNamed && (selectedRxn !== 'all' || onlyWithNamed)}
+                    isHighlighted={hasNamed && Boolean(level || selectedRxn !== 'all' || searchedReactions.length || onlyWithNamed)}
+                    reactionLevel={LEVELS[focus]}
                     trailingBadge={badge}
                     onToggleFavorite={onToggleFavorite}
                     onToggleCompleted={onToggleCompleted}

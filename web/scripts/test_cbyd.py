@@ -15,6 +15,21 @@ def read(path):
 
 
 class ReactionTests(unittest.TestCase):
+    def test_easy_transformations(self):
+        for name,left,right,conditions in [
+            (rx.E21, "[c:1]1([N+]#N)ccccc1", "[c:1]1(F)ccccc1", "BF4"),
+            (rx.E431, "[CH3:1]c1ccccc1", "[CH:1](=O)c1ccccc1", "CrO2Cl2"),
+            (rx.E195, "[CH3:1]C(=O)O", "[CH3:1]Br", "Br2; HgO"),
+            (rx.E317, "C[CH:1]=O", "C[C:1](=O)O", "NaClO2"),
+            (rx.E233, "C[C:1](=O)C", "C[C:1](=S)C", "Lawesson reagent"),
+            (rx.E238, "C[CH2:1]O", "C[CH:1]=O", "TPAP; NMO"),
+            (rx.E369, "C[CH2:1][N:2]=[N+]=[N-]", "C[CH2:1][NH2:2]", "PPh3; water"),
+        ]:
+            with self.subTest(name=name):
+                a,b=Chem.MolFromSmiles(left),Chem.MolFromSmiles(right)
+                self.assertIn(name,rx.classify(a,b,conditions)[0])
+                self.assertNotIn(name,rx.classify(a,a,conditions)[0])
+
     def test_confusable_names(self):
         for text in [
             "Fischer indole synthesis",
@@ -68,6 +83,113 @@ class ReactionTests(unittest.TestCase):
         self.assertEqual(rx.classify(alcohol, carbonyl, "DMSO; SO3·py")[0], {rx.PD})
         self.assertEqual(rx.classify(alcohol, carbonyl, "DMSO; DCC")[0], {rx.PM})
 
+    def test_top15_by_structure(self):
+        # No eponyms in descriptions. Each control either changes the
+        # chemistry or keeps the starting material unchanged.
+        alkene = "[CH2:1]=[CH2:2]"
+        alcohol = "[CH3:1][CH2:2][OH:3]"
+        aldehyde = "[CH3:1][CH:2]=[O:3]"
+        acetylene = "[CH:1]#[CH:2]"
+        aryl = "[cH:4]1ccccc1"
+        phenyl = "[c:4]1ccccc1"
+        alkylated = "[CH3:1]" + phenyl
+        olefination = "[CH3:1][CH:2]=[CH2:4]"
+        positives = [
+            (rx.DA, "[CH2:1]=[CH:2][CH:3]=[CH2:4].[CH2:5]=[CH2:6]",
+             "[CH2:1]1[CH:2]=[CH:3][CH2:4][CH2:5][CH2:6]1", "heat"),
+            (rx.GR, aldehyde + ".[CH3:4][Mg]Br", "[CH3:1][CH:2]([OH:3])[CH3:4]", "THF"),
+            (rx.AL, aldehyde + ".[CH3:4][CH:5]=[O:6]",
+             "[CH3:1][CH:2]([OH:3])[CH2:4][CH:5]=[O:6]", "NaOH"),
+            (rx.WI, aldehyde + ".[CH2:4]=P(c1ccccc1)(c1ccccc1)c1ccccc1", olefination, "THF"),
+            (rx.WE, alcohol + ".[CH3:4]I", "[CH3:1][CH2:2][O:3][CH3:4]", "NaH"),
+            (rx.MI, "[CH2:1]=[CH:2][C:3]#N.[CH3:4][CH:5]=O", "[CH:5](=O)[CH2:4][CH2:1][CH2:2][C:3]#N", "base"),
+            (rx.FI, "[CH3:1][C:2](=O)O.[CH3:4][OH:3]", "[CH3:1][C:2](=O)[O:3][CH3:4]", "H2SO4"),
+            (rx.LI, acetylene, alkene, "H2, Pd-CaCO3, Pb(OAc)2"),
+            (rx.SO, acetylene + ".I" + phenyl, "[CH:1]#[C:2]" + phenyl, "Pd(PPh3)4; CuI"),
+            (rx.BR, alkene, alcohol, "9-BBN; NaBO4"),
+            (rx.SW, alcohol, aldehyde, "(COCl)2; Me2SO; Et3N"),
+            (rx.FC, "[CH3:1]Cl." + aryl, alkylated, "AlCl3"),
+            (rx.OZ, alkene, "[CH2:1]=O", "O3; Me2S"),
+            (rx.PR, alkene, "[CH2:1]1[CH2:2]O1", "AcOOH"),
+            (rx.HW, aldehyde + ".[CH3:4]P(=O)(OC)OC", olefination, "NaH"),
+        ]
+        top = set(list(rx.NAMES)[:15])
+        self.assertEqual({name for name, *_ in positives}, top)
+        for name, left, right, conditions in positives:
+            with self.subTest(name=name):
+                a, b = Chem.MolFromSmiles(left), Chem.MolFromSmiles(right)
+                self.assertIsNotNone(a)
+                self.assertIsNotNone(b)
+                self.assertEqual(rx.classify(a, b, conditions)[0] & top, {name})
+                self.assertNotIn(name, rx.classify(a, a, conditions)[0])
+
+    def test_top15_controls(self):
+        for name, left, right, text in [
+            (rx.LI, "[CH2:1]=[CH2:2]", "[CH2:1]=O", "O3 then Lindlar, H2"),
+            (rx.PR, "[CH2:1]=[CH2:2]", "[CH2:1]1[CH2:2]O1", "DMDO"),
+            (rx.BR, "[CH2:1]=[CH2:2]", "[CH3:1][CH2:2]O", "H2O2"),
+            (rx.GR, "C[CH:1]=O.[CH2:2]([Mg]Br)C=C", "C[CH:1](O)[CH2:2]C=C", "Ipc2BOMe; allylMgBr"),
+            (rx.AL, "C[CH:1]=O.Br[CH2:2][C:3](=O)OC", "C[CH:1](O)[CH2:2][C:3](=O)OC", "Zn"),
+            (rx.FI, "[CH3:1][C:2](=O)O.[CH3:4][OH:3]", "[CH3:1][C:2](=O)[O:3][CH3:4]", "DCC, DMAP"),
+        ]:
+            with self.subTest(name=name):
+                self.assertNotIn(name, rx.classify(Chem.MolFromSmiles(left), Chem.MolFromSmiles(right), text)[0])
+
+    def test_condition_substring_boundaries(self):
+        # NaHCO3 must not match NaH (Williamson base)
+        self.assertNotIn(
+            rx.WE,
+            rx.classify(
+                Chem.MolFromSmiles("[CH3:1][CH2:2][OH:3].[CH3:4]I"),
+                Chem.MolFromSmiles("[CH3:1][CH2:2][O:3][CH3:4]"),
+                "NaHCO3, DMF",
+            )[0],
+        )
+        # PhCOOH must not match peroxide (OOH) in Dakin oxidation
+        self.assertNotIn(
+            rx.DK,
+            rx.classify(
+                Chem.MolFromSmiles("[CH:2](=O)[c:1]1ccccc1"),
+                Chem.MolFromSmiles("O[c:1]1ccccc1"),
+                "PhCOOH, DCM",
+            )[0],
+        )
+        # MeCN must not match CN (Strecker)
+        self.assertNotIn(
+            rx.ST,
+            rx.classify(
+                Chem.MolFromSmiles("C[CH:1]=O"),
+                Chem.MolFromSmiles("C[CH:1](N)C#N"),
+                "NH3, MeCN",
+            )[0],
+        )
+        # SiO2 / H2O2 must not trigger Wacker via O2 substring
+        self.assertNotIn(
+            rx.WA,
+            rx.classify(
+                Chem.MolFromSmiles("[CH2:1]=[CH2:2]"),
+                Chem.MolFromSmiles("[CH3:1][CH:2]=O"),
+                "PdCl2, SiO2, H2O2",
+            )[0],
+        )
+        # Legitimate reagents must still match
+        self.assertIn(
+            rx.WE,
+            rx.classify(
+                Chem.MolFromSmiles("[CH3:1][CH2:2][OH:3].[CH3:4]I"),
+                Chem.MolFromSmiles("[CH3:1][CH2:2][O:3][CH3:4]"),
+                "NaH, THF",
+            )[0],
+        )
+        self.assertIn(
+            rx.DK,
+            rx.classify(
+                Chem.MolFromSmiles("[CH:2](=O)[c:1]1ccccc1"),
+                Chem.MolFromSmiles("O[c:1]1ccccc1"),
+                "AcOOH, DCM",
+            )[0],
+        )
+
     def test_geometry_retains_stereo(self):
         a, b = [depict(s) for s in ["C[C@H](O)C1CCCCC1", "C[C@@H](O)C1CCCCC1"]]
         self.assertNotEqual(bool(a[3]), bool(b[3]))
@@ -85,10 +207,13 @@ class CatalogTests(unittest.TestCase):
         counts = Counter(s["reaction"] for s in steps)
         tasks = {n: {s["taskKey"] for s in steps if s["reaction"] == n} for n in counts}
         ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:75]
-        meta = (DATA.parents[2] / "src/data/top75Reactions.ts").read_text(encoding="utf-8")
+        meta = (DATA.parents[2] / "src/data/namedReactions.ts").read_text(encoding="utf-8")
         options = re.findall(r"\{ id: '([^']+)'.*?statsCount: (\d+)", meta)
         self.assertEqual(options, [(name, str(counts[name])) for name in ranking])
-        self.assertEqual(set(ranking), set(rx.NAMES))
+        self.assertTrue(set(ranking) <= set(rx.NAMES))
+        levels = json.loads(meta.split("export const LEVELS = ")[1].split(" as Record")[0])
+        self.assertEqual(set(levels), set(rx.NAMES))
+        self.assertEqual(sum(v == 1 for v in levels.values()), 40)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)
@@ -106,6 +231,37 @@ class CatalogTests(unittest.TestCase):
         ]:
             self.assertIn(number, self.items[route]["rx"][name])
         self.assertNotIn(11, self.items["SNF4435_D_2004_Parker"]["rx"].get(rx.SL, []))
+
+    def test_top15_catalog_regressions(self):
+        for name, route, step in [
+            (rx.DA, "Fawcettimine_2012_Williams", 1),
+            (rx.GR, "18-epi-latrunculol_A_2013_Smith", 4),
+            (rx.AL, "Berkazaphilone_C_2012_Sugawara", 2),
+            (rx.WI, "Aberrarone_2022_Carreira", 22),
+            (rx.WE, "(R)-Rolipram_2008_Dixon", 1),
+            (rx.MI, "(R)-Rolipram_2008_Dixon", 3),
+            (rx.FI, "Brevianamide_E_2012_Perrin", 3),
+            (rx.LI, "Caribenol_A_2016_Luo", 5),
+            (rx.SO, "Callyspongiolide_2016_Ye", 46),
+            (rx.BR, "5-Ladderdanoic_acid_2020_Brown", 17),
+            (rx.SW, "15N5-Cylindrospermopsin_2018_Zakarian", 2),
+            (rx.FC, "Adapalene_1986_Galderma", 1),
+            (rx.OZ, "(9S)-Dihydroerythronolide_A_1987_Stork", 50),
+            (rx.PR, "Beilcyclone_A_2020_Fallon", 1),
+            (rx.HW, "Asteriscunolide_D_2012_Trost", 1),
+        ]:
+            with self.subTest(name=name):
+                self.assertIn(step, self.items[route]["rx"].get(name, []))
+        for name, route, step in [
+            (rx.LI, "Halaven_mesylate_2010_Eisai", 35),
+            (rx.GR, "18-epi-latrunculol_A_2013_Smith", 11),
+            (rx.MI, "Lomaiviticin_2011_Herzon", 8),
+            (rx.SW, "Brassicicene_A_2024_Renata", 18),
+            (rx.OZ, "Lactacystin_1994_Baldwin", 6),
+            (rx.HW, "Elaeokanine_A_1980_Weinreb", 2),
+        ]:
+            with self.subTest(name=name):
+                self.assertNotIn(step, self.items[route]["rx"].get(name, []))
 
     def test_test2_projection(self):
         index = read(DATA.parent / "test2_named_reactions_index.json")

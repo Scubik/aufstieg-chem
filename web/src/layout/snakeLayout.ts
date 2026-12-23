@@ -1,6 +1,7 @@
 import type { ChemBitmap, SequenceModel, StepModel } from '../types/models';
 
 export interface SnakeLayoutConfig {
+  reserveCaptions?: boolean;
   gapMin: number;
   gapPad: number;
   rowVgapMin: number;
@@ -228,7 +229,7 @@ function layoutForRows(
     if (turn.reaction.conditions) blobH += turn.reaction.conditions.height + cfg.labelVgap;
     const vgap = Math.max(cfg.rowVgapMin, blobH + cfg.turnBlobPad);
     const rowTop = bottomOfS + vgap;
-    if (cfg.optimizeA4) {
+    if (cfg.optimizeA4 || cfg.reserveCaptions) {
       const minDist = botExt[r - 1] + topExt[r] + 28;
       mid[r] = Math.max(mid[r - 1] + minDist, rowTop + topExt[r]);
     } else {
