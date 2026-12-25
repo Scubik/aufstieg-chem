@@ -111,3 +111,10 @@
 .account-sort select.status-filter-active {border-color:var(--v2-accent);color:var(--v2-accent-text);background:var(--v2-accent-soft)}
 .status-summary,.traffic .status-summary {color:var(--v2-ink-muted);font-size:13px;margin:0 0 10px}
 .admin-table tr[hidden],.traffic-scroll tr[hidden] {display:none}
+
+.note-dialog.guest-network {width:min(1060px,95vw)}
+.guest-network .traffic-scroll {max-height:55dvh}
+.guest-network code {font-size:13px;user-select:all}
+.traffic-scroll td .admin-note {margin-top:5px}
+.guest-origin p {flex:1 1 270px}
+.traffic .guest-origin button {max-width:none}
