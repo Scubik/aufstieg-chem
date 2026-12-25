@@ -7,10 +7,7 @@ import { repository } from '../../data/cbydRepository';
 import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 import { SynthesisScreenV2 } from './SynthesisScreenV2';
 import { exportSynthesisPdf } from '../../pdf/pdfExporter';
-import {
-  REACTION_MAP, LEVELS, aliases,
-  REACTIONS,
-} from '../../data/namedReactions';
+import { REACTION_MAP, reactionColorById, searchReactionIds } from '../../data/namedReactions';
 import { hapticLight } from '../../utils/telegram';
 
 export type NamedSort = 'default' | 'desc' | 'asc';
@@ -39,71 +36,8 @@ interface Test2NamedReactionsIndex {
   chains: Record<string, Test2ChainEntry>;
 }
 
-const RXN_ALIASES: Record<string, string[]> = {
-  'Dess-Martin Oxidation': ['dmp', 'десс мартин', 'десс мартина'],
-  'Friedel-Crafts Acylation': ['фридел', 'крафтс', 'friedel', 'фридель крафтс', 'фриделя крафтса'],
-  'Appel Reaction': ['аппель'],
-  'Dieckmann Condensation': ['дикман', 'дикманн'],
-  'Claisen Condensation': ['клайзен'],
-  'Vilsmeier-Haack Formylation': ['вильсмайер хаак', 'вильсмейер'],
-  'Suzuki-Miyaura Coupling': ['сузуки мияура'],
-  'Mitsunobu Reaction': ['митсунобу'],
-  'Riley Oxidation': ['райли', 'seo2'],
-  'Haloform Reaction': ['йодоформ', 'иодоформ'],
-  'Corey-Suggs Oxidation': ['кори саггс', 'pcc'],
-  'Wacker Tsuji Oxidation': ['вакер', 'вакер цудзи', 'wacker oxidation'],
-  'Corey-Fuchs Reaction': ['кори фукс'],
-  'Favorskii Reaction': ['фаворский', 'favorsky', 'реппе'],
-  'Hell-Volhard-Zelinsky Reaction': ['гелль фольгард зелинский', 'гфз'],
-  'Knoevenagel Condensation': ['кневенагель', 'кноевенагель'],
-  'Buchwald-Hartwig Coupling': ['бухвальд хартвиг'],
-  'McMurry Coupling': ['макмурри', 'мак мурри'],
-  'Hofmann Rearrangement': ['гофман', 'hoffmann rearrangement'],
-  'Tollens Oxidation': ['серебряное зеркало', 'толленс'],
-  'Mizoroki-Heck Reaction': ['хек', 'хека', 'heck reaction'],
-  'Wolff-Kishner Reduction': ['вольф кижнер', 'кижнер вольф', 'вольфа кижнера'],
-  'Hock Rearrangement': ['хок', 'кумольный метод'],
-  'Diels-Alder Reaction': ['дильс альдер', 'дильс', 'альдер', 'imda', 'diels'],
-  'Grignard Reaction': ['гриньяр', 'grignard'],
-  'Aldol Condensation': ['альдол', 'aldol'],
-  'Wittig Reaction': ['виттиг', 'wittig'],
-  'Williamson Ether Synthesis': ['вильямсон', 'williamson'],
-  'Michael Addition': ['михаэл', 'михаел', 'майкл', 'michael'],
-  'Fischer Esterification': ['фишер', 'fischer'],
-  'Lindlar Hydrogenation': ['линдлар', 'линдляр', 'lindlar'],
-  'Sonogashira Coupling': ['соногашир', 'соногасир', 'sonogashira'],
-  'Brown Hydroboration': ['браун', 'гидроборирован', 'brown'],
-  'Swern Oxidation': ['сверн', 'свёрн', 'swern'],
-  'Friedel-Crafts Alkylation': ['фридел', 'крафтс', 'friedel', 'фридель крафтс', 'фриделя крафтса'],
-  'Nozaki-Hiyama-Kishi Reaction': ['nhk', 'нозаки', 'киши'],
-  'Huisgen 1,3-Dipolar Cycloaddition': ['хюисген', 'хюсген'],
-  'Pauson-Khand Reaction': ['посона-канда', 'паусон'],
-  'Dakin Oxidation': ['дэйкин', 'дейкин'],
-  'Upjohn Dihydroxylation': ['апджон', 'упджон'],
-  'Tsuji-Trost Reaction': ['цудзи трост', 'тсуджи'],
-  'Strecker Synthesis': ['штрекер'],
-  '[NEW] Bönnemann Cyclization': ['bonnemann', 'boennemann', 'бённеман'],
-  'Ozonolysis': ['озонолиз', 'гарриес', 'ozon'],
-  'Prilezhaev Reaction': ['прилежаев', 'прилежаева', 'prilezhaev'],
-  'Horner-Wadsworth-Emmons Reaction': ['хорнер', 'эммонс', 'уодсворт', 'hwe', 'хуэ', 'хвэ'],
-};
-
-function normalizeReaction(text: string) {
-  return text.toLowerCase().replace(/й/g, 'и').replace(/ё/g, 'е').replace(/ø/g, 'o').replace(/β/g, 'beta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^а-яa-z0-9]+/g, ' ').trim();
-}
-
-const searchNames = REACTIONS.map(({ id, short, ru }) => ({
-  id,
-  forms: [id, short, ru, ...(aliases[id] ?? []), ...(RXN_ALIASES[id] ?? [])].map(normalizeReaction),
-}));
-
 function reactionIds(query: string) {
-  const q = normalizeReaction(query);
-  if (q.length < 2) return { ids: [], exact: false };
-  const exact = searchNames.filter(({ forms }) => forms.includes(q));
-  const matches = exact.length ? exact : searchNames.filter(({ forms }) =>
-    q.length >= 3 && forms.some((form) => form.includes(q)));
-  return { ids: matches.map(({ id }) => id), exact: exact.length > 0 };
+  return searchReactionIds(query);
 }
 
 interface Test2ScreenV2Props {
@@ -167,7 +101,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       return;
     }
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json?v=9')
+    fetch('./data/test2_named_reactions_index.json?v=10')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Test2NamedReactionsIndex | null) => {
         if (!cancelled) {
@@ -265,7 +199,7 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
       if (!selectedItem || !seq) return;
       setIsExportingPdf(true);
       try {
-        await exportSynthesisPdf(selectedItem, seq, revealed);
+        await exportSynthesisPdf(selectedItem, seq, revealed, seqStack.length === 1 ? rxnIndex?.chains[selectedItem.path]?.steps : undefined);
       } finally {
         setIsExportingPdf(false);
       }
@@ -400,8 +334,8 @@ export const Test2ScreenV2: React.FC<Test2ScreenV2Props> = ({
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
                     isHighlighted={hasNamed && Boolean((focus && searchedReactions.includes(focus)) || onlyWithNamed)}
-                    reactionLevel={LEVELS[focus]}
                     trailingBadge={badge}
+                    trailingBadgeColor={focus ? reactionColorById(focus, isDark) : undefined}
                     onToggleFavorite={onToggleFavorite}
                     onToggleCompleted={onToggleCompleted}
                     onOpen={onOpenItem}

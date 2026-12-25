@@ -8,6 +8,7 @@ import {
   buildSnakeBoard,
   type SnakeBoard,
 } from '../layout/snakeLayout';
+import { REACTION_MAP, reactionColorById } from '../data/namedReactions';
 
 export function pluralSteps(n: number): string {
   const m100 = n % 100;
@@ -68,6 +69,7 @@ function renderPdfPageToCanvas(
   showAnswers: boolean,
   revealedNodeIndices: Set<number>,
   logoImg: HTMLImageElement | null,
+  highlightedSteps?: Record<number, string[]>,
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = PAGE_W * RENDER_SCALE;
@@ -139,16 +141,18 @@ function renderPdfPageToCanvas(
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
 
-  // Arrows
+  // Arrows (page 2 colors arrows that have named reactions)
   const strokeW = Math.max(4.5, 1.35 / scale);
   const headLen = Math.max(22, 6.5 / scale);
   const headW = headLen * 0.45;
-  ctx.strokeStyle = '#1E293B';
-  ctx.fillStyle = '#1E293B';
   ctx.lineWidth = strokeW;
   ctx.lineCap = 'round';
 
   for (const a of board.arrows) {
+    const stepRxns = showAnswers ? highlightedSteps?.[a.stepIndex] : undefined;
+    const arrowColor = stepRxns?.length ? reactionColorById(stepRxns[0], false) : '#1E293B';
+    ctx.strokeStyle = arrowColor;
+    ctx.fillStyle = arrowColor;
     const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
     const ex = a.x2 - Math.cos(angle) * (headLen * 0.7);
     const ey = a.y2 - Math.sin(angle) * (headLen * 0.7);
@@ -163,7 +167,37 @@ function renderPdfPageToCanvas(
     ctx.lineTo(a.x2 - Math.cos(angle) * headLen - Math.sin(angle) * headW, a.y2 - Math.sin(angle) * headLen + Math.cos(angle) * headW);
     ctx.closePath();
     ctx.fill();
+
+    // Draw compact named-reaction pill below/above arrow on Page 2 (answers)
+    if (stepRxns?.length) {
+      const mx = (a.x1 + a.x2) / 2;
+      const my = (a.y1 + a.y2) / 2;
+      const fontSize = Math.max(24, Math.min(34, 8.5 / scale));
+      ctx.save();
+      ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      stepRxns.slice(0, 2).forEach((rxnId, ri) => {
+        const lbl = REACTION_MAP[rxnId]?.short ?? rxnId;
+        const col = reactionColorById(rxnId, false);
+        const tw = ctx.measureText(lbl).width + fontSize * 0.9;
+        const th = fontSize * 1.45;
+        const px = mx - tw / 2;
+        const py = my + fontSize * 1.0 + ri * (th + fontSize * 0.25);
+        drawRoundedRect(ctx, px, py, tw, th, th / 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(2.5, 0.9 / scale);
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillText(lbl, mx, py + th / 2 + fontSize * 0.04);
+      });
+      ctx.restore();
+    }
   }
+  ctx.strokeStyle = '#1E293B';
+  ctx.fillStyle = '#1E293B';
 
   // Reaction labels
   for (const l of board.labels) {
@@ -198,6 +232,34 @@ function renderPdfPageToCanvas(
   }
 
   ctx.restore();
+
+  // On Page 2, show a compact named-reactions summary strip right above the footer if present
+  if (showAnswers && highlightedSteps) {
+    const uniqueRxns = Array.from(
+      new Set(
+        Object.keys(highlightedSteps)
+          .sort((x, y) => Number(x) - Number(y))
+          .flatMap((k) => highlightedSteps[Number(k)] ?? []),
+      ),
+    );
+    if (uniqueRxns.length > 0) {
+      const stripText = 'Именные реакции: ' + uniqueRxns
+        .map((id) => {
+          const stepNums = Object.entries(highlightedSteps)
+            .filter(([, arr]) => arr.includes(id))
+            .map(([s]) => Number(s) + 1)
+            .sort((a, b) => a - b)
+            .join(', ');
+          return `${REACTION_MAP[id]?.ru ?? id} (ст. ${stepNums})`;
+        })
+        .join(' · ');
+      ctx.save();
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 8px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(stripText, MARGIN_X, PAGE_H - FOOTER_H - 4, PAGE_W - MARGIN_X * 2);
+      ctx.restore();
+    }
+  }
 
   // Footer
   const yTop = PAGE_H - FOOTER_H;
@@ -240,13 +302,16 @@ export async function exportSynthesisPdf(
   item: CatalogItem,
   sequence: SequenceModel,
   revealedNodeIndices: Set<number> = new Set(),
+  highlightedSteps?: Record<number, string[]>,
 ): Promise<void> {
   const pageBoardH = sequence.citation ? A4_PAGE_H_CIT : A4_PAGE_H;
   const board = buildSnakeBoard(sequence, PDF_SNAKE_CONFIG, A4_PAGE_W, pageBoardH);
   const logoImg = await loadLogoImage();
 
+  // Page 1: identical to before (problem sheet, no named reactions revealed)
   const page1Canvas = renderPdfPageToCanvas(item, sequence, board, false, revealedNodeIndices, logoImg);
-  const page2Canvas = renderPdfPageToCanvas(item, sequence, board, true, new Set(), logoImg);
+  // Page 2: solutions + named reactions
+  const page2Canvas = renderPdfPageToCanvas(item, sequence, board, true, new Set(), logoImg, highlightedSteps);
 
   const doc = new jsPDF({
     orientation: 'landscape',

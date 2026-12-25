@@ -1,7 +1,7 @@
 export type AppThemeMode = 'system' | 'light' | 'dark';
 export type ViewMode = 'feed' | 'canvas';
 export type CatalogFilter = 'all' | 'drugs' | 'natural';
-export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc';
+export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc' | 'named_desc' | 'named_asc';
 export type AppSection =
   | 'overview'
   | 'organic'
@@ -172,4 +172,12 @@ export interface AdminUserStatsRow {
   inorganicFavoritesCount: number;
   inorganicCompletedCount: number;
   historyCount: number;
+  themeMode?: AppThemeMode;
+  adaptiveDark?: boolean;
+  defaultViewMode?: ViewMode;
+  favoriteIds?: string[];
+  completedIds?: string[];
+  inorganicFavoriteIds?: string[];
+  inorganicCompletedIds?: string[];
+  historyPaths?: string[];
 }

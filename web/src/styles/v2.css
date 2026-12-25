@@ -202,17 +202,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 2px 3px;
+  gap: 8px;
+  padding: 4px 4px;
+  min-height: 40px;
 }
 
 .v2-brand-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-align: left;
   min-width: 0;
   flex: 1;
+  height: 32px;
 }
 
 .v2-brand-emblem {
@@ -234,18 +236,20 @@
 
 .v2-brand-copy {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .v2-brand-name {
   font-family: var(--v2-font-display);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--v2-ink);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .v2-brand-tag {

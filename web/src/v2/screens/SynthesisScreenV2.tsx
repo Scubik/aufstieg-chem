@@ -1,4 +1,4 @@
-import { LEVELS, REACTION_MAP, reactionColor, reactionStyle } from '../../data/namedReactions';
+import { REACTION_MAP, reactionColorById, reactionStyleById } from '../../data/namedReactions';
 import { StatusBadge } from '../../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -638,7 +638,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                   style={
                     hasStepRxn
                       ? {
-                          borderColor: reactionColor(LEVELS[isFocusedRxn ? activeHighlightReaction! : stepRxns![0]], isDark),
+                          borderColor: reactionColorById(isFocusedRxn ? activeHighlightReaction! : stepRxns![0], isDark),
                           borderWidth: isFocusedRxn ? 2 : 1,
                         }
                       : undefined
@@ -653,16 +653,33 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       {stepRxns?.map((rxnName) => (
-                        <span
+                        <button
                           key={rxnName}
-                          title={rxnName}
+                          type="button"
+                          title={`${REACTION_MAP[rxnName]?.ru ?? rxnName} (${rxnName}) — нажмите, чтобы открыть реакцию`}
                           className="v2-stage-badge"
-                          style={{ ...reactionStyle(LEVELS[rxnName], isDark, activeHighlightReaction === rxnName),
-                            whiteSpace: 'normal', overflowWrap: 'anywhere', fontFamily: 'inherit' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            hapticLight();
+                            onStepChanged(idx);
+                            setRevealedReagents((prev) => new Set(prev).add(idx));
+                            setRevealedProducts((prev) => {
+                              const next = new Set(prev);
+                              if (!isLast) next.add(idx);
+                              return next;
+                            });
+                          }}
+                          style={{
+                            ...reactionStyleById(rxnName, isDark, activeHighlightReaction === rxnName),
+                            whiteSpace: 'normal',
+                            overflowWrap: 'anywhere',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer',
+                          }}
                         >
                           <BookOpen size={12} />
                           <span>{REACTION_MAP[rxnName]?.ru ?? rxnName}</span>
-                        </span>
+                        </button>
                       ))}
                       {step.namedReaction && !hasStepRxn && (
                         <button

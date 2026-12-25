@@ -56,34 +56,82 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
   },[stored,directory.profiles,audience]);
   const legacyIds=useMemo(()=>new Set(stored.map(r=>r.uid)),[stored]);
   const summary = useMemo(() => {
-    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const dayAgo = now - 24 * 60 * 60 * 1000;
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
+    let active24h = 0;
     let active7d = 0;
+    let active30d = 0;
     let totalSessions = 0;
     let organicOpened = 0;
     let inorganicOpened = 0;
     let totalCompleted = 0;
     let totalFavorites = 0;
+    let totalHistory = 0;
     let pdfExports = 0;
+    let usersWithPdf = 0;
+    let usersWithCompleted = 0;
+    let revealsTotal = 0;
+    const themes = { dark: 0, light: 0, system: 0, adaptive: 0 };
+    const modes = { feed: 0, canvas: 0 };
+    const topOrganic = new Map<string, number>();
+    const topInorganic = new Map<string, number>();
 
     for (const r of rows) {
+      if (r.lastSeenAtMs >= dayAgo) active24h++;
       if (r.lastSeenAtMs >= weekAgo) active7d++;
+      if (r.lastSeenAtMs >= monthAgo) active30d++;
       totalSessions += r.sessionsCount;
       organicOpened += r.organicOpenedCount;
       inorganicOpened += r.inorganicOpenedCount;
-      totalCompleted += r.completedCount + r.inorganicCompletedCount;
+      revealsTotal += r.inorganicRevealsCount;
+      const uComp = r.completedCount + r.inorganicCompletedCount;
+      totalCompleted += uComp;
       totalFavorites += r.favoritesCount + r.inorganicFavoritesCount;
+      totalHistory += r.historyCount;
       pdfExports += r.pdfExportsCount;
+      if (r.pdfExportsCount > 0) usersWithPdf++;
+      if (uComp > 0) usersWithCompleted++;
+      if (r.themeMode) themes[r.themeMode]++;
+      if (r.adaptiveDark) themes.adaptive++;
+      if (r.defaultViewMode) modes[r.defaultViewMode]++;
+      for (const id of [...(r.completedIds ?? []), ...(r.favoriteIds ?? []), ...(r.historyPaths ?? [])]) {
+        const clean = id.replace(/\.[^.]+$/, '').split('/').pop() || id;
+        topOrganic.set(clean, (topOrganic.get(clean) ?? 0) + 1);
+      }
+      for (const id of [...(r.inorganicCompletedIds ?? []), ...(r.inorganicFavoriteIds ?? [])]) {
+        topInorganic.set(id, (topInorganic.get(id) ?? 0) + 1);
+      }
     }
 
+    const totalUsers = rows.length;
+    const avgOpened = totalUsers > 0 ? ((organicOpened + inorganicOpened) / totalUsers).toFixed(1) : '0';
+    const completionConv = organicOpened + inorganicOpened > 0
+      ? Math.round((totalCompleted / (organicOpened + inorganicOpened)) * 100)
+      : 0;
+
     return {
-      totalUsers: rows.length,
+      totalUsers,
+      active24h,
       active7d,
+      active30d,
       totalSessions,
       organicOpened,
       inorganicOpened,
+      revealsTotal,
       totalCompleted,
       totalFavorites,
+      totalHistory,
       pdfExports,
+      usersWithPdf,
+      usersWithCompleted,
+      avgOpened,
+      completionConv,
+      themes,
+      modes,
+      topOrganic: [...topOrganic.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
+      topInorganic: [...topInorganic.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
     };
   }, [rows]);
 
@@ -143,12 +191,16 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             <div className="admin-kpi-lbl">Всего пользователей</div>
           </div>
           <div className="admin-kpi-card">
-            <div className="admin-kpi-val">{summary.active7d}</div>
-            <div className="admin-kpi-lbl">Активны за 7 дней</div>
+            <div className="admin-kpi-val">{summary.active24h} / {summary.active7d} / {summary.active30d}</div>
+            <div className="admin-kpi-lbl">Активны (24ч / 7д / 30д)</div>
           </div>
           <div className="admin-kpi-card">
             <div className="admin-kpi-val">{summary.totalSessions}</div>
             <div className="admin-kpi-lbl">Сессий</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.avgOpened}</div>
+            <div className="admin-kpi-lbl">Сред. открытий на чел.</div>
           </div>
           <div className="admin-kpi-card">
             <div className="admin-kpi-val">{summary.organicOpened}</div>
@@ -156,21 +208,58 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           </div>
           <div className="admin-kpi-card">
             <div className="admin-kpi-val">{summary.inorganicOpened}</div>
-            <div className="admin-kpi-lbl">Открыто цепочек</div>
+            <div className="admin-kpi-lbl">Открыто цепочек ({summary.revealsTotal} X)</div>
           </div>
           <div className="admin-kpi-card">
-            <div className="admin-kpi-val">{summary.totalCompleted}</div>
-            <div className="admin-kpi-lbl">Изучено всего</div>
+            <div className="admin-kpi-val">{summary.totalCompleted} ({summary.completionConv}%)</div>
+            <div className="admin-kpi-lbl">Изучено / конверсия</div>
           </div>
           <div className="admin-kpi-card">
-            <div className="admin-kpi-val">{summary.totalFavorites}</div>
-            <div className="admin-kpi-lbl">В избранном</div>
+            <div className="admin-kpi-val">{summary.totalFavorites} / {summary.totalHistory}</div>
+            <div className="admin-kpi-lbl">Избранное / история</div>
           </div>
           <div className="admin-kpi-card">
-            <div className="admin-kpi-val">{summary.pdfExports}</div>
+            <div className="admin-kpi-val">{summary.pdfExports} ({summary.usersWithPdf} чел.)</div>
             <div className="admin-kpi-lbl">Экспортов PDF</div>
           </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.modes.feed} / {summary.modes.canvas}</div>
+            <div className="admin-kpi-lbl">Режим: Лента / Схема</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.themes.dark} / {summary.themes.light} / {summary.themes.system}</div>
+            <div className="admin-kpi-lbl">Темы: Тёмн / Светл / Сист</div>
+          </div>
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-val">{summary.usersWithCompleted}</div>
+            <div className="admin-kpi-lbl">Польз. с изученными</div>
+          </div>
         </div>}
+
+        {!error && (summary.topOrganic.length > 0 || summary.topInorganic.length > 0) && (
+          <div className="traffic-top" style={{ marginTop: 12, marginBottom: 16 }}>
+            <div className="traffic-panel">
+              <h3>Топ-10 синтезов (изучено / избр. / история)</h3>
+              {summary.topOrganic.length === 0 && <p>Нет данных</p>}
+              {summary.topOrganic.map(([name, cnt]) => (
+                <div className="traffic-row" key={name}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                  <b>{cnt}</b>
+                </div>
+              ))}
+            </div>
+            <div className="traffic-panel">
+              <h3>Топ-10 неорг. цепочек (изучено / избр.)</h3>
+              {summary.topInorganic.length === 0 && <p>Нет данных</p>}
+              {summary.topInorganic.map(([name, cnt]) => (
+                <div className="traffic-row" key={name}>
+                  <span>{name}</span>
+                  <b>{cnt}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="account-toolbar">
         <div className="search-box" style={{ maxWidth: 420 }}>
@@ -220,6 +309,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                   <th>Органика (откр / изуч / избр)</th>
                   <th>Неорганика (откр / изуч / избр / X)</th>
                   <th>PDF</th>
+                  <th>Режим / Тема / Ист.</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,7 +366,15 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                         {u.inorganicOpenedCount} / {u.inorganicCompletedCount} /{' '}
                         {u.inorganicFavoritesCount} / {u.inorganicRevealsCount}
                       </td>
-                      <td className="mono">{u.pdfExportsCount}</td></>:<td colSpan={4}>Нет данных профиля</td>}
+                      <td className="mono">{u.pdfExportsCount}</td>
+                      <td className="mono" style={{ fontSize: 12 }}>
+                        {(u.defaultViewMode === 'canvas' ? 'Схема' : u.defaultViewMode === 'feed' ? 'Лента' : '—')}
+                        {' / '}
+                        {(u.themeMode === 'dark' ? 'Тёмн' : u.themeMode === 'light' ? 'Светл' : u.themeMode === 'system' ? 'Сист' : '—')}
+                        {' / '}
+                        {u.historyCount}
+                      </td>
+                      </>:<td colSpan={5}>Нет данных профиля</td>}
                     </tr>
                   );
                 })}

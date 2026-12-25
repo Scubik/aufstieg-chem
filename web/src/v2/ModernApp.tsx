@@ -71,6 +71,7 @@ import {
   saveThemeMode,
 } from '../data/userPreferences';
 import { exportSynthesisPdf } from '../pdf/pdfExporter';
+import { searchReactionIds } from '../data/namedReactions';
 import { AufstiegChairLogo } from '../components/AufstiegLogo';
 import { OverviewScreenV2 } from './screens/OverviewScreenV2';
 import { CatalogScreenV2, type OrganicStudyFilter } from './screens/CatalogScreenV2';
@@ -117,6 +118,18 @@ export const ModernApp: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [allItems, setAllItems] = useState<CatalogItem[]>([]);
   const [inorganicItems, setInorganicItems] = useState<InorganicChainMeta[]>([]);
+  const [rxnChains, setRxnChains] = useState<Record<string, { rxns: string[]; steps: Record<number, string[]> }>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('./data/test2_named_reactions_index.json?v=10')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { chains?: Record<string, { rxns: string[]; steps: Record<number, string[]> }> } | null) => {
+        if (!cancelled && data?.chains) setRxnChains(data.chains);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const [section, setSection] = useState<AppSection>(() => {
     if (window.location.hash === '#test2') return 'test2';
@@ -504,17 +517,37 @@ export const ModernApp: React.FC = () => {
   const drugCount = useMemo(() => allItems.filter((i) => i.isDrug).length, [allItems]);
   const naturalCount = allItems.length - drugCount;
 
+  const { ids: organicSearchedRxns, exact: organicRxnExact } = useMemo(
+    () => searchReactionIds(query),
+    [query],
+  );
+
   const filteredCatalog = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     const list = allItems.filter((item) => {
       if (filter === 'drugs' && !item.isDrug) return false;
       if (filter === 'natural' && item.isDrug) return false;
-      if (q && !item.searchBlob.includes(q)) return false;
-      return true;
+      if (!q) return true;
+      const entry = rxnChains[item.path];
+      if (organicSearchedRxns.length && entry?.rxns.some((n) => organicSearchedRxns.includes(n))) {
+        return true;
+      }
+      if (organicRxnExact) return false;
+      return item.searchBlob.includes(q);
     });
 
     list.sort((a, b) => {
       switch (sort) {
+        case 'named_desc':
+          return (
+            (rxnChains[b.path]?.rxns.length ?? 0) - (rxnChains[a.path]?.rxns.length ?? 0) ||
+            a.displayTitle.localeCompare(b.displayTitle, 'ru')
+          );
+        case 'named_asc':
+          return (
+            (rxnChains[a.path]?.rxns.length ?? 0) - (rxnChains[b.path]?.rxns.length ?? 0) ||
+            a.displayTitle.localeCompare(b.displayTitle, 'ru')
+          );
         case 'name_asc':
           return a.displayTitle.localeCompare(b.displayTitle, 'ru');
         case 'year_desc':
@@ -530,7 +563,7 @@ export const ModernApp: React.FC = () => {
     });
 
     return list;
-  }, [allItems, query, filter, sort]);
+  }, [allItems, query, filter, sort, rxnChains, organicSearchedRxns, organicRxnExact]);
 
   const recentOrganic = useMemo(() => {
     const out: Array<{ item: CatalogItem; history: HistoryEntry }> = [];
@@ -816,6 +849,10 @@ export const ModernApp: React.FC = () => {
   const openTest2Item = useCallback(async (item: CatalogItem) => {
     setTest2Item(item);
     setTest2SeqError(null);
+    track('organic', item.displayTitle);
+    if (authUser) {
+      incrementUserStat(authUser.uid, 'organicOpenedCount');
+    }
     const cached = repository.getCachedSequence(item.path);
     if (cached) {
       setTest2SeqStack([cached]);
@@ -1035,7 +1072,12 @@ export const ModernApp: React.FC = () => {
     if (!seq || !activeItem) return;
     setIsExportingPdf(true);
     try {
-      await exportSynthesisPdf(activeItem, seq, revealed);
+      await exportSynthesisPdf(
+        activeItem,
+        seq,
+        revealed,
+        seqStack.length === 1 ? rxnChains[activeItem.path]?.steps : undefined,
+      );
       track('pdf');
       if (authUser) {
         incrementUserStat(authUser.uid, 'pdfExportsCount');
@@ -1102,6 +1144,8 @@ export const ModernApp: React.FC = () => {
               recordHistory(activeItem.path, stepIdx, root.steps.length);
             }
           }}
+          highlightedSteps={seqStack.length === 1 ? rxnChains[activeItem.path]?.steps : undefined}
+          activeHighlightReaction={organicSearchedRxns.length === 1 ? organicSearchedRxns[0] : null}
         />
         {toast && <div className="v2-toast">{toast}</div>}
       </>
@@ -1157,7 +1201,7 @@ export const ModernApp: React.FC = () => {
 
   const activeSearchPlaceholder = testCatalog ? 'Реакция или синтез…' :
     section === 'organic'
-      ? 'Поиск синтеза, автора, года или препарата…'
+      ? 'Поиск синтеза, реакции, автора или года…'
       : section === 'inorganic' || section === 'ptable'
         ? 'Поиск элемента или символа…'
         : section === 'resources'
@@ -1215,7 +1259,6 @@ export const ModernApp: React.FC = () => {
             </span>
             <span className="v2-brand-copy">
               <span className="v2-brand-name">Aufstieg | Химия</span>
-              <span className="v2-brand-tag">Синтезы и элементы</span>
             </span>
           </button>
 
@@ -1554,6 +1597,8 @@ export const ModernApp: React.FC = () => {
                     {(
                       [
                         ['name_asc', 'А → Я'],
+                        ['named_desc', 'По именным ↓'],
+                        ['named_asc', 'По именным ↑'],
                         ['year_desc', 'Новые'],
                         ['year_asc', 'Старые'],
                         ['author_asc', 'По автору'],
@@ -1839,6 +1884,8 @@ export const ModernApp: React.FC = () => {
               adaptiveDark={adaptiveDark}
               selectedRandomPath={selectedRandomPath}
               randomScrollRequest={randomScrollReq}
+              rxnChains={rxnChains}
+              searchedReactions={organicSearchedRxns}
               onResetFilters={() => {
                 setQuery('');
                 setFilter('all');
@@ -1916,12 +1963,13 @@ export const ModernApp: React.FC = () => {
               allItems={allItems}
               isDark={isDark}
               onOpenReactionInTest2={(reactionId) => {
-                setTest2Item(null);
-                setTest2SeqStack([]);
-                setTest2SeqError(null);
-                setTestQuery(reactionId);
-                setOnlyNamed(true);
-                setSection('test2');
+                setActiveItem(null);
+                setSeqStack([]);
+                setSeqError(null);
+                setQuery(reactionId);
+                setFilter('all');
+                setOrganicStudyFilter('all');
+                setSection('organic');
               }}
             />
           )}

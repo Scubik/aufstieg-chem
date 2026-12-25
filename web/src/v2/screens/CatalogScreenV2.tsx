@@ -1,13 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Dices,
-  LayoutGrid,
-  List,
   Search,
 } from 'lucide-react';
 import type { CatalogFilter, CatalogItem, SortOption } from '../../types/models';
+import { REACTION_MAP, reactionColorById } from '../../data/namedReactions';
 import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
-import { hapticLight } from '../../utils/telegram';
 
 export type OrganicStudyFilter = 'all' | 'todo' | 'favorites' | 'done';
 type CatalogLayout = 'gallery' | 'list';
@@ -25,6 +22,8 @@ interface CatalogScreenV2Props {
   adaptiveDark: boolean;
   selectedRandomPath: string | null;
   randomScrollRequest: number;
+  rxnChains?: Record<string, { rxns: string[]; steps: Record<number, string[]> }>;
+  searchedReactions?: string[];
   onResetFilters: () => void;
   onToggleFavorite: (path: string) => void;
   onToggleCompleted: (path: string) => void;
@@ -34,7 +33,7 @@ interface CatalogScreenV2Props {
 
 export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   items,
-  totalCount,
+  totalCount: _totalCount,
   query,
   filter,
   sort,
@@ -45,13 +44,15 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   adaptiveDark,
   selectedRandomPath,
   randomScrollRequest,
+  rxnChains,
+  searchedReactions = [],
   onResetFilters,
   onToggleFavorite,
   onToggleCompleted,
   onOpenItem,
-  onSelectRandom,
+  onSelectRandom: _onSelectRandom,
 }) => {
-  const [layout, setLayout] = useState<CatalogLayout>(() =>
+  const [layout] = useState<CatalogLayout>(() =>
     localStorage.getItem('aufstieg_v2_org_layout') === 'list' ? 'list' : 'gallery',
   );
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -165,70 +166,12 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   const topPad = startRow * gridMetrics.rowPitch;
   const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
 
-  const hasActiveFilters =
+  const _hasActiveFilters =
     query.trim().length > 0 || filter !== 'all' || studyFilter !== 'all' || sort !== 'name_asc';
+  void _hasActiveFilters;
 
   return (
     <div className="v2-catalog-shell">
-      <div className="v2-catalog-header">
-        <div className="v2-page-header">
-          <div>
-            <h1 className="v2-page-title">Органические синтезы</h1>
-            <div className="v2-page-subtitle">
-              Показано {displayItems.length.toLocaleString('ru-RU')} из{' '}
-              {totalCount.toLocaleString('ru-RU')} · изучено {completed.size}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {hasActiveFilters && (
-              <button type="button" className="v2-pill-btn" onClick={onResetFilters}>
-                Сбросить фильтры
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="v2-pill-btn"
-              onClick={() => {
-                hapticLight();
-                onSelectRandom();
-              }}
-            >
-              <Dices size={15} />
-              <span>Случайный синтез</span>
-            </button>
-
-            <div className="v2-segmented" aria-label="Режим отображения каталога">
-              <button
-                type="button"
-                className={`v2-seg-item ${layout === 'gallery' ? 'active' : ''}`}
-                onClick={() => {
-                  setLayout('gallery');
-                  localStorage.setItem('aufstieg_v2_org_layout', 'gallery');
-                }}
-                title="Крупные карточки со структурами"
-              >
-                <LayoutGrid size={14} />
-                <span>Галерея</span>
-              </button>
-              <button
-                type="button"
-                className={`v2-seg-item ${layout === 'list' ? 'active' : ''}`}
-                onClick={() => {
-                  setLayout('list');
-                  localStorage.setItem('aufstieg_v2_org_layout', 'list');
-                }}
-                title="Компактный список"
-              >
-                <List size={14} />
-                <span>Список</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {displayItems.length === 0 ? (
         <div className="center-screen">
           <Search size={44} style={{ opacity: 0.35 }} />
@@ -249,6 +192,24 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
             >
               {visibleItems.map((item) => {
                 const isRandom = item.path === selectedRandomPath;
+                const entry = rxnChains?.[item.path];
+                const matchedRxn = entry?.rxns.find((n) => searchedReactions.includes(n)) ??
+                  (entry?.rxns.length === 1 ? entry.rxns[0] : '');
+                let badge: string | null = null;
+                if (isRandom) {
+                  badge = 'Случайный выбор';
+                } else if (entry && entry.rxns.length > 0) {
+                  if (sort === 'named_desc' || sort === 'named_asc') {
+                    badge = entry.rxns.length === 1 ? '1 именная' : `${entry.rxns.length} именных`;
+                  } else if (matchedRxn) {
+                    badge = REACTION_MAP[matchedRxn]?.short ?? matchedRxn;
+                  } else {
+                    badge = `${entry.rxns.length} именных`;
+                  }
+                } else if (sort === 'named_desc' || sort === 'named_asc') {
+                  badge = '0 именных';
+                }
+                const badgeColor = matchedRxn ? reactionColorById(matchedRxn, isDark) : undefined;
                 return (
                   <MoleculeGalleryCard
                     key={item.path}
@@ -258,8 +219,9 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
                     isCompleted={completed.has(item.path)}
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
-                    isHighlighted={isRandom}
-                    trailingBadge={isRandom ? 'Случайный выбор' : null}
+                    isHighlighted={isRandom || Boolean(matchedRxn && searchedReactions.includes(matchedRxn))}
+                    trailingBadge={badge}
+                    trailingBadgeColor={badgeColor}
                     onToggleFavorite={onToggleFavorite}
                     onToggleCompleted={onToggleCompleted}
                     onOpen={onOpenItem}

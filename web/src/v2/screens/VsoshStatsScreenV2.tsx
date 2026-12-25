@@ -117,6 +117,7 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
     if (!data) return [];
     const q = searchQuery.trim().toLowerCase();
     return data.steps.filter((st) => {
+      if (st.reaction === 'Williamson Ether Synthesis') return false;
       if (stageFilter !== 'all' && st.stage !== stageFilter) return false;
       if (gradeFilter !== 'all' && st.grade !== gradeFilter) return false;
       if (yearFilter !== 'all' && st.year !== yearFilter) return false;
@@ -258,6 +259,7 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
     const q = searchQuery.trim().toLowerCase();
     // Keep all years visible even when one year is clicked so user can toggle between years
     const baseSteps = data.steps.filter((st) => {
+      if (st.reaction === 'Williamson Ether Synthesis') return false;
       if (stageFilter !== 'all' && st.stage !== stageFilter) return false;
       if (gradeFilter !== 'all' && st.grade !== gradeFilter) return false;
       if (!q) return true;
@@ -367,11 +369,11 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
         <div className="v2-page-header">
           <div>
             <h1 className="v2-page-title">
-              {activeTab === 'site' ? 'Статистика сайта · Именные реакции' : 'Статистика ВсОШ · Органика'}
+              {activeTab === 'site' ? 'Статистика CbyD · Именные реакции' : 'Статистика ВсОШ · Органика'}
             </h1>
             <div className="v2-page-subtitle">
               {activeTab === 'site'
-                ? 'Покрытие и частота распознанных именных реакций на видимых этапах синтезов Aufstieg'
+                ? 'Покрытие и частота распознанных именных реакций по базе CbyD на видимых этапах синтезов'
                 : `Именные реакции в заданиях ${data.years[0]}–${data.years[data.years.length - 1]} · версия таблицы v3`}
             </div>
           </div>
@@ -394,7 +396,7 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
                 className={`v2-seg-item ${activeTab === 'site' ? 'active' : ''}`}
                 onClick={() => setActiveTab('site')}
               >
-                На нашем сайте
+                CbyD
               </button>
             </div>
             {activeTab === 'vsosh' && hasActiveFilters && (

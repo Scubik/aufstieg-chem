@@ -6,6 +6,7 @@ a reagent in another step or a single substructure of the product.
 """
 
 import re
+from cbyd_advanced import ADV_NAMES, advanced
 
 DA = "Diels-Alder Reaction"
 GR = "Grignard Reaction"
@@ -2903,4 +2904,12 @@ def classify(lhs, rhs, description):
         found.discard(MI)
     if M377 in found and KN not in explicit:
         found.discard(KN)
+    advanced(a, b, text, t, common, new, lost_pi, found, explicit)
+    # Remove Williamson Ether Synthesis completely per user request
+    found.discard(WE)
+    explicit.discard(WE)
     return found | explicit, explicit
+
+
+NAMES.update(ADV_NAMES)
+NAMES.pop(WE, None)

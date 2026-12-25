@@ -2,11 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import type { CatalogItem } from '../../types/models';
 import {
-  LEVELS,
   REACTIONS,
   aliases,
-  reactionColor,
-  reactionStyle,
+  reactionColorById,
 } from '../../data/namedReactions';
 
 interface Test2ChainEntry {
@@ -37,7 +35,6 @@ interface SiteReactionRow {
   id: string;
   ru: string;
   short: string;
-  level: number;
   vsoshCount: number;
   siteChains: number;
   siteSteps: number;
@@ -47,23 +44,8 @@ interface SiteReactionRow {
 }
 
 type PresenceFilter = 'all' | 'with' | 'empty';
-type LevelFilter = 0 | 1 | 2 | 3 | 4;
 type RankMetric = 'chains' | 'steps';
-type TableSort = 'chains' | 'steps' | 'vsosh' | 'level' | 'name';
-
-const LEVEL_LABELS: Record<number, string> = {
-  1: '1. Очень простые',
-  2: '2. Простые',
-  3: '3. Средние',
-  4: '4. Сложные',
-};
-
-const LEVEL_SHORT: Record<number, string> = {
-  1: 'Очень простые',
-  2: 'Простые',
-  3: 'Средние',
-  4: 'Сложные',
-};
+type TableSort = 'chains' | 'steps' | 'vsosh' | 'name';
 
 let cachedIndex: Test2IndexPayload | null = null;
 
@@ -98,7 +80,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
   const [loading, setLoading] = useState(!cachedIndex);
   const [error, setError] = useState<string | null>(null);
 
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>(0);
   const [presenceFilter, setPresenceFilter] = useState<PresenceFilter>('all');
   const [metric, setMetric] = useState<RankMetric>('chains');
   const [tableSort, setTableSort] = useState<TableSort>('chains');
@@ -110,7 +91,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
     if (cachedIndex) return;
     let cancelled = false;
     setLoading(true);
-    fetch('./data/test2_named_reactions_index.json?v=9')
+    fetch('./data/test2_named_reactions_index.json?v=10')
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<Test2IndexPayload>;
@@ -142,7 +123,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
     return map;
   }, [allItems]);
 
-  const { allRows, totalVisibleSteps, totalUniqueExamples, levelSummary } = useMemo(() => {
+  const { allRows, totalVisibleSteps, totalUniqueExamples } = useMemo(() => {
     const chainCounts = new Map<string, number>();
     const stepCounts = new Map<string, number>();
     const exactCounts = new Map<string, number>();
@@ -175,53 +156,28 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
       }
     }
 
-    const rows: SiteReactionRow[] = REACTIONS.map((meta) => {
-      const al = aliases[meta.id] ?? [];
-      return {
-        id: meta.id,
-        ru: meta.ru,
-        short: meta.short,
-        level: LEVELS[meta.id] ?? 0,
-        vsoshCount: vsoshCountsByName[meta.id] ?? meta.statsCount ?? 0,
-        siteChains: chainCounts.get(meta.id) ?? 0,
-        siteSteps: stepCounts.get(meta.id) ?? 0,
-        exactChains: exactCounts.get(meta.id) ?? 0,
-        aliasesList: al,
-        examplePaths: (examples.get(meta.id) ?? []).sort((a, b) => b.stepsCount - a.stepsCount),
-      };
-    });
-
-    const withEx = rows.filter((r) => r.siteChains > 0).length;
-
-    const lvlStats = ([1, 2, 3, 4] as const).map((lvl) => {
-      const sub = rows.filter((r) => r.level === lvl);
-      const found = sub.filter((r) => r.siteChains > 0).length;
-      const chainsSum = sub.reduce((acc, r) => acc + r.siteChains, 0);
-      const stepsSum = sub.reduce((acc, r) => acc + r.siteSteps, 0);
-      return {
-        level: lvl,
-        label: LEVEL_LABELS[lvl],
-        short: LEVEL_SHORT[lvl],
-        total: sub.length,
-        withExamples: found,
-        chainsSum,
-        stepsSum,
-        pct: sub.length > 0 ? Math.round((found / sub.length) * 100) : 0,
-      };
-    });
+    const rows: SiteReactionRow[] = REACTIONS.map((meta) => ({
+      id: meta.id,
+      ru: meta.ru,
+      short: meta.short,
+      vsoshCount: vsoshCountsByName[meta.id] ?? meta.statsCount ?? 0,
+      siteChains: chainCounts.get(meta.id) ?? 0,
+      siteSteps: stepCounts.get(meta.id) ?? 0,
+      exactChains: exactCounts.get(meta.id) ?? 0,
+      aliasesList: aliases[meta.id] ?? [],
+      examplePaths: (examples.get(meta.id) ?? []).sort((a, b) => b.stepsCount - a.stepsCount),
+    }));
 
     return {
       allRows: rows,
       totalVisibleSteps: visSteps,
-      totalUniqueExamples: withEx,
-      levelSummary: lvlStats,
+      totalUniqueExamples: rows.filter((r) => r.siteChains > 0).length,
     };
   }, [index, itemNameMap, vsoshCountsByName]);
 
   const filteredRows = useMemo(() => {
     const q = norm(searchQuery);
     return allRows.filter((row) => {
-      if (levelFilter !== 0 && row.level !== levelFilter) return false;
       if (presenceFilter === 'with' && row.siteChains === 0) return false;
       if (presenceFilter === 'empty' && row.siteChains > 0) return false;
       if (!q) return true;
@@ -232,7 +188,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
         row.aliasesList.some((a) => norm(a).includes(q))
       );
     });
-  }, [allRows, levelFilter, presenceFilter, searchQuery]);
+  }, [allRows, presenceFilter, searchQuery]);
 
   const topReactions = useMemo(() => {
     const copy = filteredRows.filter((r) => (metric === 'steps' ? r.siteSteps : r.siteChains) > 0);
@@ -257,8 +213,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
           return b.siteSteps - a.siteSteps || b.siteChains - a.siteChains || a.ru.localeCompare(b.ru, 'ru');
         case 'vsosh':
           return b.vsoshCount - a.vsoshCount || b.siteChains - a.siteChains || a.ru.localeCompare(b.ru, 'ru');
-        case 'level':
-          return a.level - b.level || b.siteChains - a.siteChains || a.ru.localeCompare(b.ru, 'ru');
         case 'name':
           return a.ru.localeCompare(b.ru, 'ru');
         case 'chains':
@@ -270,10 +224,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
   }, [filteredRows, tableSort]);
 
   const maxTableChains = Math.max(1, ...sortedTable.map((r) => r.siteChains));
-  const maxLvlChains = Math.max(1, ...levelSummary.map((l) => l.chainsSum));
-
-  const hasActiveFilters =
-    levelFilter !== 0 || presenceFilter !== 'all' || searchQuery.trim().length > 0;
+  const hasActiveFilters = presenceFilter !== 'all' || searchQuery.trim().length > 0;
 
   const focusReactionInTable = (id: string) => {
     setExpandedId((cur) => (cur === id ? null : id));
@@ -287,7 +238,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
       <div className="center-screen" style={{ minHeight: '40dvh' }}>
         <div className="spinner" />
         <div style={{ fontSize: 14, color: 'var(--v2-ink-muted)' }}>
-          Загрузка статистики сайта…
+          Загрузка статистики CbyD…
         </div>
       </div>
     );
@@ -296,7 +247,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
   if (error || !index) {
     return (
       <div className="center-screen" style={{ minHeight: '40dvh' }}>
-        <div style={{ fontSize: 16, fontWeight: 700 }}>Не удалось загрузить индекс Тест 2</div>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>Не удалось загрузить индекс CbyD</div>
         <div style={{ fontSize: 13.5, color: 'var(--v2-error)' }}>{error || 'Данные не найдены'}</div>
       </div>
     );
@@ -320,13 +271,13 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
         <div className="v2-stats-cell">
           <span className="v2-stats-lbl">Видимых меток на этапах</span>
           <span className="v2-stats-num">{totalVisibleSteps.toLocaleString('ru-RU')}</span>
-          <span className="v2-stats-sub">подсвечено на стрелках Тест 2</span>
+          <span className="v2-stats-sub">подсвечено на стрелках</span>
         </div>
         <div className="v2-stats-cell">
           <span className="v2-stats-lbl">Правил именных реакций</span>
           <span className="v2-stats-num">{REACTIONS.length}</span>
           <span className="v2-stats-sub">
-            {totalUniqueExamples} с видимыми примерами на сайте
+            {totalUniqueExamples} с видимыми примерами в CbyD
           </span>
         </div>
         <div className="v2-stats-cell">
@@ -338,29 +289,8 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Presence filter only (no difficulty levels per user request) */}
       <div className="v2-stats-filters">
-        <div className="v2-segmented" aria-label="Фильтр по сложности распознавания">
-          {(
-            [
-              [0, 'Все уровни'],
-              [1, '1. Очень простые'],
-              [2, '2. Простые'],
-              [3, '3. Средние'],
-              [4, '4. Сложные'],
-            ] as const
-          ).map(([val, label]) => (
-            <button
-              key={val}
-              type="button"
-              className={`v2-seg-item ${levelFilter === val ? 'active' : ''}`}
-              onClick={() => setLevelFilter(val)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
         <div className="v2-segmented" aria-label="Фильтр по наличию примеров">
           {(
             [
@@ -385,7 +315,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
             type="button"
             className="v2-pill-btn"
             onClick={() => {
-              setLevelFilter(0);
               setPresenceFilter('all');
               onClearSearch?.();
             }}
@@ -395,125 +324,75 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
         )}
       </div>
 
-      {/* Charts Row */}
-      <div className="v2-stats-charts-grid">
-        <div className="v2-card">
-          <div className="v2-card-head">
-            <h2 className="v2-card-title">Топ-15 реакций на нашем сайте</h2>
-            <div className="v2-segmented">
-              <button
-                type="button"
-                className={`v2-seg-item ${metric === 'chains' ? 'active' : ''}`}
-                style={{ height: 24, fontSize: 11.5 }}
-                onClick={() => setMetric('chains')}
-              >
-                Синтезы
-              </button>
-              <button
-                type="button"
-                className={`v2-seg-item ${metric === 'steps' ? 'active' : ''}`}
-                style={{ height: 24, fontSize: 11.5 }}
-                onClick={() => setMetric('steps')}
-              >
-                Этапы
-              </button>
-            </div>
-          </div>
-
-          <div className="v2-card-body">
-            {topReactions.length === 0 ? (
-              <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--v2-ink-muted)' }}>
-                Нет реакций с примерами по выбранным фильтрам
-              </div>
-            ) : (
-              <div className="v2-bar-list">
-                {topReactions.map((rx) => {
-                  const total = metric === 'steps' ? rx.siteSteps : rx.siteChains;
-                  const pct = Math.max(2, (total / topMaxVal) * 100);
-                  const color = reactionColor(rx.level, isDark);
-                  return (
-                    <button
-                      key={rx.id}
-                      type="button"
-                      className={`v2-bar-row ${expandedId === rx.id ? 'active' : ''}`}
-                      onClick={() => focusReactionInTable(rx.id)}
-                      title={`${rx.ru} (${rx.id}): ${rx.siteChains} синтезов, ${rx.siteSteps} этапов`}
-                    >
-                      <span className="v2-bar-name">{rx.ru}</span>
-                      <span className="v2-bar-track">
-                        <span
-                          style={{
-                            width: `${pct}%`,
-                            height: '100%',
-                            background: color,
-                            borderRadius: 4,
-                            display: 'block',
-                          }}
-                        />
-                      </span>
-                      <span className="v2-bar-val">{total}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+      {/* Full-width Top-15 Chart */}
+      <div className="v2-card">
+        <div className="v2-card-head">
+          <h2 className="v2-card-title">Топ-15 реакций в базе CbyD</h2>
+          <div className="v2-segmented">
+            <button
+              type="button"
+              className={`v2-seg-item ${metric === 'chains' ? 'active' : ''}`}
+              style={{ height: 24, fontSize: 11.5 }}
+              onClick={() => setMetric('chains')}
+            >
+              Синтезы
+            </button>
+            <button
+              type="button"
+              className={`v2-seg-item ${metric === 'steps' ? 'active' : ''}`}
+              style={{ height: 24, fontSize: 11.5 }}
+              onClick={() => setMetric('steps')}
+            >
+              Этапы
+            </button>
           </div>
         </div>
 
-        <div className="v2-card">
-          <div className="v2-card-head">
-            <h2 className="v2-card-title">Покрытие по уровням</h2>
-            <span style={{ fontSize: 11.5, color: 'var(--v2-ink-muted)' }}>
-              CbyD + {index.totalDb.toLocaleString('ru-RU')} синтезов
-            </span>
-          </div>
-
-          <div className="v2-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {levelSummary.map((lvl) => {
-              const barPct = Math.max(2, Math.round((lvl.chainsSum / maxLvlChains) * 100));
-              const col = reactionColor(lvl.level, isDark);
-              return (
-                <button
-                  key={lvl.level}
-                  type="button"
-                  onClick={() => setLevelFilter((cur) => (cur === lvl.level ? 0 : lvl.level))}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    border: levelFilter === lvl.level ? `1.5px solid ${col}` : '1px solid var(--v2-border)',
-                    background: levelFilter === lvl.level ? 'var(--v2-surface-2)' : 'transparent',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    color: 'inherit',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: col }}>{lvl.label}</span>
-                    <span className="mono" style={{ fontSize: 12, color: 'var(--v2-ink-2)' }}>
-                      {lvl.withExamples}/{lvl.total} ({lvl.pct}%)
+        <div className="v2-card-body">
+          {topReactions.length === 0 ? (
+            <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--v2-ink-muted)' }}>
+              Нет реакций с примерами по выбранным фильтрам
+            </div>
+          ) : (
+            <div className="v2-bar-list">
+              {topReactions.map((rx) => {
+                const total = metric === 'steps' ? rx.siteSteps : rx.siteChains;
+                const pct = Math.max(2, (total / topMaxVal) * 100);
+                const color = reactionColorById(rx.id, isDark);
+                return (
+                  <button
+                    key={rx.id}
+                    type="button"
+                    className={`v2-bar-row ${expandedId === rx.id ? 'active' : ''}`}
+                    onClick={() => focusReactionInTable(rx.id)}
+                    title={`${rx.ru} (${rx.id}): ${rx.siteChains} синтезов, ${rx.siteSteps} этапов`}
+                  >
+                    <span className="v2-bar-name">{rx.ru}</span>
+                    <span className="v2-bar-track">
+                      <span
+                        style={{
+                          width: `${pct}%`,
+                          height: '100%',
+                          background: color,
+                          borderRadius: 4,
+                          display: 'block',
+                        }}
+                      />
                     </span>
-                  </div>
-                  <div style={{ height: 7, borderRadius: 4, background: 'var(--v2-surface-2)', overflow: 'hidden' }}>
-                    <div style={{ width: `${barPct}%`, height: '100%', background: col, borderRadius: 4 }} />
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--v2-ink-muted)' }}>
-                    {lvl.chainsSum.toLocaleString('ru-RU')} совпадений в синтезах · {lvl.stepsSum.toLocaleString('ru-RU')} меток на этапах
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                    <span className="v2-bar-val">{total}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Full Registry Table */}
+      {/* Full Registry Table (no level column / sort) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>
-            Все правила на сайте ({sortedTable.length})
+            Все реакции CbyD ({sortedTable.length})
           </div>
 
           <div className="v2-segmented">
@@ -522,7 +401,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                 ['chains', 'По синтезам'],
                 ['steps', 'По этапам'],
                 ['vsosh', 'По ВсОШ'],
-                ['level', 'Сложность'],
                 ['name', 'А → Я'],
               ] as const
             ).map(([val, label]) => (
@@ -541,24 +419,23 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
 
         {sortedTable.length === 0 ? (
           <div className="v2-card" style={{ padding: 36, textAlign: 'center', color: 'var(--v2-ink-muted)' }}>
-            По текущему запросу и фильтрам правила не найдены
+            По текущему запросу и фильтрам реакции не найдены
           </div>
         ) : (
           <div className="v2-stats-table-wrap">
-            <div className="v2-stats-table-head">
+            <div className="v2-stats-table-head" style={{ gridTemplateColumns: '36px minmax(200px, 1.8fr) minmax(120px, 1fr) 80px 80px 32px' }}>
               <div>#</div>
               <div>Реакция</div>
               <div>Синтезов</div>
               <div>Этапов</div>
               <div>ВсОШ</div>
-              <div>Уровень</div>
               <div />
             </div>
 
             {sortedTable.map((rx, idx) => {
               const isExpanded = expandedId === rx.id;
               const barW = rx.siteChains > 0 ? Math.max(4, Math.round((rx.siteChains / maxTableChains) * 100)) : 0;
-              const col = reactionColor(rx.level, isDark);
+              const col = reactionColorById(rx.id, isDark);
 
               return (
                 <div
@@ -572,6 +449,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                   <button
                     type="button"
                     className="v2-stats-row"
+                    style={{ gridTemplateColumns: '36px minmax(200px, 1.8fr) minmax(120px, 1fr) 80px 80px 32px' }}
                     onClick={() => setExpandedId((cur) => (cur === rx.id ? null : rx.id))}
                     aria-expanded={isExpanded}
                   >
@@ -640,21 +518,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                       {rx.vsoshCount}
                     </span>
 
-                    <span className="v2-stats-col-hide-sm">
-                      <span
-                        style={{
-                          ...reactionStyle(rx.level, isDark, false),
-                          fontSize: 11,
-                          fontWeight: 600,
-                          padding: '2px 7px',
-                          borderRadius: 999,
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {LEVEL_SHORT[rx.level] || `Ур. ${rx.level}`}
-                      </span>
-                    </span>
-
                     <span style={{ display: 'inline-flex', justifyContent: 'flex-end', color: 'var(--v2-ink-muted)' }}>
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </span>
@@ -664,7 +527,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                     <div className="v2-stats-row-detail">
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                         <div style={{ fontSize: 12.5, color: 'var(--v2-ink-2)', lineHeight: 1.5 }}>
-                          <strong>На сайте:</strong> {rx.siteChains} синтезов ({rx.exactChains} с точным совпадением цепочки), {rx.siteSteps} видимых этапов ·{' '}
+                          <strong>В CbyD:</strong> {rx.siteChains} синтезов ({rx.exactChains} с точным совпадением цепочки), {rx.siteSteps} видимых этапов ·{' '}
                           <strong>В ВсОШ:</strong> {rx.vsoshCount}
                         </div>
 
@@ -675,7 +538,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                             style={{ height: 30, fontSize: 12 }}
                             onClick={() => onOpenReactionInTest2(rx.id)}
                           >
-                            <span>Показать в Тест 2</span>
+                            <span>Показать в Органике</span>
                             <ArrowRight size={13} />
                           </button>
                         )}
@@ -690,7 +553,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                       {rx.examplePaths.length > 0 ? (
                         <>
                           <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--v2-ink-muted)' }}>
-                            Примеры синтезов на сайте ({Math.min(rx.examplePaths.length, 10)} из {rx.siteChains}):
+                            Примеры синтезов ({Math.min(rx.examplePaths.length, 10)} из {rx.siteChains}):
                           </div>
                           <div className="v2-occ-list">
                             {rx.examplePaths.map((ex) => (
@@ -709,7 +572,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                         </>
                       ) : (
                         <div style={{ fontSize: 12, color: 'var(--v2-ink-muted)' }}>
-                          На видимых этапах синтезов нашего сайта примеров этой реакции пока не найдено.
+                          На видимых этапах синтезов примеров этой реакции пока не найдено.
                         </div>
                       )}
                     </div>

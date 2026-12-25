@@ -79,12 +79,12 @@ class ReactionTests(unittest.TestCase):
                 self.assertNotIn(name,rx.classify(a,a,conditions)[0])
 
     def test_confusable_names(self):
-        for text in [
-            "Fischer indole synthesis",
-            "Brown allylation",
-            "Wittig-Still; rearrangement",
+        for text, wrong in [
+            ("Fischer indole synthesis", rx.FI),
+            ("Brown allylation", rx.BR),
+            ("Wittig-Still; rearrangement", rx.WI),
         ]:
-            self.assertFalse(rx.classify(None, None, text)[0], text)
+            self.assertNotIn(wrong, rx.classify(None, None, text)[0], text)
 
     def test_related_names(self):
         for label, expected in [
@@ -151,7 +151,6 @@ class ReactionTests(unittest.TestCase):
             (rx.AL, aldehyde + ".[CH3:4][CH:5]=[O:6]",
              "[CH3:1][CH:2]([OH:3])[CH2:4][CH:5]=[O:6]", "NaOH"),
             (rx.WI, aldehyde + ".[CH2:4]=P(c1ccccc1)(c1ccccc1)c1ccccc1", olefination, "THF"),
-            (rx.WE, alcohol + ".[CH3:4]I", "[CH3:1][CH2:2][O:3][CH3:4]", "NaH"),
             (rx.MI, "[CH2:1]=[CH:2][C:3]#N.[CH3:4][CH:5]=O", "[CH:5](=O)[CH2:4][CH2:1][CH2:2][C:3]#N", "base"),
             (rx.FI, "[CH3:1][C:2](=O)O.[CH3:4][OH:3]", "[CH3:1][C:2](=O)[O:3][CH3:4]", "H2SO4"),
             (rx.LI, acetylene, alkene, "H2, Pd-CaCO3, Pb(OAc)2"),
@@ -163,7 +162,7 @@ class ReactionTests(unittest.TestCase):
             (rx.PR, alkene, "[CH2:1]1[CH2:2]O1", "AcOOH"),
             (rx.HW, aldehyde + ".[CH3:4]P(=O)(OC)OC", olefination, "NaH"),
         ]
-        top = set(list(rx.NAMES)[:15])
+        top = set(list(rx.NAMES)[:14])
         self.assertEqual({name for name, *_ in positives}, top)
         for name, left, right, conditions in positives:
             with self.subTest(name=name):
@@ -222,8 +221,8 @@ class ReactionTests(unittest.TestCase):
                 "PdCl2, SiO2, H2O2",
             )[0],
         )
-        # Legitimate reagents must still match
-        self.assertIn(
+        # Williamson Ether Synthesis must be completely removed
+        self.assertNotIn(
             rx.WE,
             rx.classify(
                 Chem.MolFromSmiles("[CH3:1][CH2:2][OH:3].[CH3:4]I"),
@@ -256,18 +255,19 @@ class CatalogTests(unittest.TestCase):
         steps = read(DATA.parent / "vsosh_organic_stats.json")["steps"]
         counts = Counter(s["reaction"] for s in steps)
         tasks = {n: {s["taskKey"] for s in steps if s["reaction"] == n} for n in counts}
-        ranking = sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:75]
+        ranking = [n for n in sorted(counts, key=lambda n: (-counts[n], -len(tasks[n])))[:75] if n != rx.WE]
         meta = (DATA.parents[2] / "src/data/namedReactions.ts").read_text(encoding="utf-8")
         options = re.findall(r"\{ id: '([^']+)'.*?statsCount: (\d+)", meta)
         self.assertEqual(options, [(name, str(counts[name])) for name in ranking])
         self.assertTrue(set(ranking) <= set(rx.NAMES))
+        self.assertNotIn(rx.WE, rx.NAMES)
         levels = json.loads(meta.split("export const LEVELS = ")[1].split(" as Record")[0])
         self.assertEqual(set(levels), set(rx.NAMES))
         self.assertEqual(sum(v == 1 for v in levels.values()), 40)
         self.assertEqual(sum(v == 2 for v in levels.values()), 111)
-        self.assertEqual(sum(v == 3 for v in levels.values()), 48)
-        self.assertEqual(sum(v == 4 for v in levels.values()), 15)
-        self.assertEqual(len(levels), 214)
+        self.assertEqual(sum(v == 3 for v in levels.values()), 47)
+        self.assertEqual(sum(v == 4 for v in levels.values()), 168)
+        self.assertEqual(len(levels), 366)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)
@@ -292,7 +292,6 @@ class CatalogTests(unittest.TestCase):
             (rx.GR, "18-epi-latrunculol_A_2013_Smith", 4),
             (rx.AL, "Berkazaphilone_C_2012_Sugawara", 2),
             (rx.WI, "Aberrarone_2022_Carreira", 22),
-            (rx.WE, "(R)-Rolipram_2008_Dixon", 1),
             (rx.MI, "(R)-Rolipram_2008_Dixon", 3),
             (rx.FI, "Brevianamide_E_2012_Perrin", 3),
             (rx.LI, "Caribenol_A_2016_Luo", 5),

@@ -416,6 +416,24 @@ export async function fetchAllUsersStats(): Promise<AdminUserStatsRow[]> {
         ? data.inorganicCompleted.length
         : 0,
       historyCount: Array.isArray(data.history) ? data.history.length : 0,
+      themeMode:
+        data.themeMode === 'light' || data.themeMode === 'dark' || data.themeMode === 'system'
+          ? data.themeMode
+          : undefined,
+      adaptiveDark: typeof data.adaptiveDark === 'boolean' ? data.adaptiveDark : undefined,
+      defaultViewMode:
+        data.defaultViewMode === 'feed' || data.defaultViewMode === 'canvas'
+          ? data.defaultViewMode
+          : undefined,
+      favoriteIds: Array.isArray(data.favorites) ? data.favorites.filter((x): x is string => typeof x === 'string') : [],
+      completedIds: Array.isArray(data.completed) ? data.completed.filter((x): x is string => typeof x === 'string') : [],
+      inorganicFavoriteIds: Array.isArray(data.inorganicFavorites) ? data.inorganicFavorites.filter((x): x is string => typeof x === 'string') : [],
+      inorganicCompletedIds: Array.isArray(data.inorganicCompleted) ? data.inorganicCompleted.filter((x): x is string => typeof x === 'string') : [],
+      historyPaths: Array.isArray(data.history)
+        ? data.history
+            .map((h) => (h && typeof h === 'object' && typeof (h as { path?: unknown }).path === 'string' ? (h as { path: string }).path : ''))
+            .filter(Boolean)
+        : [],
     };
   });
   rows.sort((a, b) => b.lastSeenAtMs - a.lastSeenAtMs);

@@ -1,4 +1,3 @@
-import { reactionStyle, reactionColor } from '../../data/namedReactions';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, FlaskConical, Heart, Pill } from 'lucide-react';
 import type { CatalogItem, ChemBitmap } from '../../types/models';
@@ -16,6 +15,7 @@ interface MoleculeGalleryCardProps {
   isHighlighted?: boolean;
   reactionLevel?: number;
   trailingBadge?: string | null;
+  trailingBadgeColor?: string;
   onToggleFavorite: (path: string) => void;
   onToggleCompleted: (path: string) => void;
   onOpen: (item: CatalogItem) => void;
@@ -30,7 +30,9 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   isDark,
   adaptiveDark,
   isHighlighted = false,
-  reactionLevel, trailingBadge = null,
+  reactionLevel,
+  trailingBadge = null,
+  trailingBadgeColor,
   onToggleFavorite,
   onToggleCompleted,
   onOpen,
@@ -81,7 +83,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
             onOpen(item);
           }
         }}
-        style={reactionLevel ? {borderColor: reactionColor(reactionLevel, isDark), boxShadow: "none"} : undefined}
+        style={trailingBadgeColor ? { borderColor: trailingBadgeColor, boxShadow: 'none' } : undefined}
       className={`v2-mol-row ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
       >
         <div className="v2-mol-row-thumb">
@@ -106,7 +108,21 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
               <span style={{ fontSize: 12, color: 'var(--v2-ink-muted)' }}>{subtitle}</span>
             )}
             {trailingBadge && (
-              <span title={trailingBadge} className="v2-stage-badge rxn-badge" style={{ ...(reactionLevel ? reactionStyle(reactionLevel,isDark) : {}), padding: '1px 7px', fontSize: 10.5 }}>
+              <span
+                title={trailingBadge}
+                className="v2-stage-badge rxn-badge"
+                style={{
+                  ...(trailingBadgeColor
+                    ? {
+                        color: trailingBadgeColor,
+                        border: `1px solid ${trailingBadgeColor}66`,
+                        background: `${trailingBadgeColor}${isDark ? '22' : '12'}`,
+                      }
+                    : {}),
+                  padding: '1px 7px',
+                  fontSize: 10.5,
+                }}
+              >
                 {trailingBadge}
               </span>
             )}
@@ -172,7 +188,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
           onOpen(item);
         }
       }}
-      style={reactionLevel ? {borderColor: reactionColor(reactionLevel, isDark), boxShadow: "none"} : undefined}
+      style={trailingBadgeColor ? { borderColor: trailingBadgeColor, boxShadow: 'none' } : undefined}
       className={`v2-mol-card ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
     >
       <div className="v2-mol-plate">
@@ -184,7 +200,21 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
             </span>
           )}
           {trailingBadge && (
-            <span title={trailingBadge} className="v2-stage-badge rxn-badge" style={{ ...(reactionLevel ? reactionStyle(reactionLevel,isDark) : {}), padding: '2px 7px', fontSize: 10.5 }}>
+            <span
+              title={trailingBadge}
+              className="v2-stage-badge rxn-badge"
+              style={{
+                ...(trailingBadgeColor
+                  ? {
+                      color: trailingBadgeColor,
+                      border: `1px solid ${trailingBadgeColor}66`,
+                      background: `${trailingBadgeColor}${isDark ? '22' : '12'}`,
+                    }
+                  : {}),
+                padding: '2px 7px',
+                fontSize: 10.5,
+              }}
+            >
               {trailingBadge}
             </span>
           )}
