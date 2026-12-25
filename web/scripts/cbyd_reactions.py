@@ -207,10 +207,24 @@ def additional(a, b, t, common, new, lost_pi, found):
                 found.add(DM)
             if has(r"pcc|pyridiniumchlorochromate"):
                 found.add(PC)
-            if has(r"jones|(?:cro3|cr2o7).*h2so4|h2so4.*(?:cro3|cr2o7)|cro3.*acetone"):
+            if has(r"jones|(?:cro3|cr2o7).*h2so[24]|h2so[24].*(?:cro3|cr2o7)|cro3.*acetone"):
                 found.add(JO)
-            elif has(r"cro3") and has(r"py(?:ridine)?") and not has("pcc"):
+            elif (
+                has(r"cro3")
+                and has(r"(?:^|[;,(\s/])py(?:r(?:idine)?)?(?:[;,)\s/]|$)|collins")
+                and has(r"ch2cl2|dcm|methylenechloride|collins")
+                and not has("pcc")
+            ):
                 found.add(CO)
+        # One-pot Jones oxidation of primary TBS/silyl ethers to carboxylic acids
+        if (
+            not a.carbonyl(i)
+            and b.carbonyl(i)
+            and b.alcohol(i)
+            and any(a.near(o, "Si") for o in a.near(i, "O"))
+            and has(r"jones|(?:cro3|cr2o7).*h2so[24]|h2so[24].*(?:cro3|cr2o7)|cro3.*acetone")
+        ):
+            found.add(JO)
         if b.carbonyl(i) and has(r"naio4|kio4|h5?io[46]|periodate|periodicacid") and a.alcohol(i):
             if any(a.alcohol(j) and (j not in common or not b.bond(i, j)) for j in a.near(i, "C")):
                 found.add(MA)
@@ -227,7 +241,7 @@ def additional(a, b, t, common, new, lost_pi, found):
             and b.alcohol(i)
             and not b.carbonyl(i)
             and has("cecl3|cerium")
-            and has("nabh4|borohydride")
+            and has(r"nabh4?|libh4|borohydride")
         ):
             found.add(LU)
         if ketone(a, i) and a.h[i] and acid(b, i) and has("ag2o|agno3|ag\\(nh3\\)2") and has("nh3|nh4oh|ammonia"):
@@ -243,7 +257,7 @@ def additional(a, b, t, common, new, lost_pi, found):
         if (
             acid(b, i)
             and ketone(a, i)
-            and has("nao[bc]l|naobr|kocl|hypochlor|i2|br2")
+            and has(r"nao[bc]l|naobr|kocl|hypochlor|(?:i2|br2).*(?:naoh|koh|base)|(?:naoh|koh|base).*(?:i2|br2)")
             and any(a.h[j] == 3 and not b.bond(i, j) for j in a.near(i, "C"))
         ):
             found.add(HA)
@@ -277,7 +291,7 @@ def additional(a, b, t, common, new, lost_pi, found):
         if (
             i in a.arom
             and a.near(i, "N")
-            and has(r"nano2|nitrite|buono|amylono|bfn?4")
+            and has(r"nano2|nitrite|buono|amylono")
             and not b.near(i, "N")
             and (
                 b.near(i, "Cl")
@@ -371,7 +385,7 @@ def additional(a, b, t, common, new, lost_pi, found):
                 continue
             if (
                 acid(a, i)
-                and ketone(b, i)
+                and (ketone(b, i) or (b.alcohol(i) and any(b.bond(i, k) == 2 and any(b.carbonyl(c) for c in b.near(k, "C")) for k in b.near(i, "C"))))
                 and a.h[j]
                 and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(j, "C"))
                 and any(a.near(o, "C") - {i} for o in a.near(i, "O"))
@@ -723,7 +737,21 @@ def simple(a, b, t, common, new, lost_pi, found):
     def acid(i):
         return a.carbonyl(i) and a.alcohol(i)
 
-    if has("still.gennari|stillgennari|cf3ch2o|och2cf3") and HW in found:
+    def has_still_gennari_smiles():
+        for p, el in a.el.items():
+            if el != "P" or not a.near(p, "O", 2):
+                continue
+            cf3_esters = 0
+            for o in a.near(p, "O"):
+                for c in a.near(o, "C"):
+                    if any(len(a.near(cf, "F")) >= 3 for cf in a.near(c, "C")):
+                        cf3_esters += 1
+                        break
+            if cf3_esters >= 2:
+                return True
+        return False
+
+    if (has("still.gennari|stillgennari|cf3ch2o|och2cf3") or has_still_gennari_smiles()) and HW in found:
         found.add(L375)
     for i, j in lost_pi:
         if a.bond(i, j) != 2 or b.bond(i, j) != 1:
@@ -739,10 +767,20 @@ def simple(a, b, t, common, new, lost_pi, found):
                 found.add(L411)
         for k, m in ((i, j), (j, i)):
             if silyl(k) and b.carbonyl(k):
-                if b.near(m, "O") and has("cpba|peracid|dmd[o]|oxirane|co3h"):
+                if b.near(m, "O") and has("cpba|peracid|dmd[o]|oxirane|co3h|mmpp"):
                     found.add(L339)
                 if b.near(m, "C", 2) and has("pd|palladium"):
                     found.add(L342)
+
+    # One-pot Rubottom oxidation: ketone -> silyl enol ether -> alpha-hydroxyketone
+    if has(r"t[be]?s(?:cl|otf)|tms(?:cl|otf)") and has(r"cpba|peracid|dmd[o]|mmpp|oxirane|co3h"):
+        for i in common:
+            if a.el[i] == "C" and ketone(i) and b.carbonyl(i):
+                if any(
+                    a.h[j] > 0 and not a.alcohol(j) and b.alcohol(j) and not b.carbonyl(j)
+                    for j in a.near(i, "C") & b.near(i, "C")
+                ):
+                    found.add(L339)
 
     for i in common:
         if a.el[i] != "C":
@@ -853,7 +891,7 @@ def simple(a, b, t, common, new, lost_pi, found):
                     "dmap|dimethylaminopyridine"
                 ):
                     found.add(L371)
-                if has("trichlorobenzoyl|cl3c6h2cocl|tc[b]?cl|yamaguchi"):
+                if has("trichlorobenzoyl|cl3c6h2cocl|tc[b]?cl|tcbc|yamaguchi"):
                     found.add(L427)
             if a.el[j] != "C":
                 continue
@@ -862,7 +900,7 @@ def simple(a, b, t, common, new, lost_pi, found):
                     (i, j) in b.ring_edges
                     and a.near(i, "C", 2)
                     and a.near(j, "C", 2)
-                    and has("grubb|hoveyda|schrock|ru|metathesis")
+                    and has(r"grubb|hoveyda|schrock|metathesis|(?<![a-z])ru(?:cl|ch|=|\(|\[|\b)|ruthenium")
                 ):
                     found.add(L332)
                 if a.carbonyl(i) and any(
@@ -898,7 +936,7 @@ def simple(a, b, t, common, new, lost_pi, found):
                 and a.near(i, "C", 3)
                 and a.near(j, "C", 3)
                 and a.h[j]
-                and has("cu|copper")
+                and has(r"cu(?:br|cl|i|cn|o|2o|so4|acac|oac|\(|,|;|$)|copper")
             ):
                 found.add(L64)
             if (
@@ -996,31 +1034,31 @@ NAMES.update(
         S74: r"\bchan\W*(?:evans\W*)?lam\b",
         S76: r"\bchichibabin\W*amination",
         S87: r"\bcope\W*elimination",
-        S92: r"\bcorey\W*gilman\W*ganem\W*oxidation",
-        S94: r"\bcorey\W*nicolaou\W*macrolactonization",
-        S98: r"\bcorey\W*winter\W*olefin\W*synthesis",
-        S101: r"\bcriegee\W*reaction",
-        S125: r"\bduff\W*reaction",
-        S126: r"\beglinton\W*reaction",
-        S127: r"\belbs\W*persulfate\W*oxidation",
+        S92: r"\bcorey\W*gilman\W*ganem",
+        S94: r"\bcorey\W*nicolaou\W*macro",
+        S98: r"\bcorey\W*winter\W*(?:olefin|reaction)",
+        S101: r"\bcriegee\W*(?:reaction|cleavage|oxid)",
+        S125: r"\bduff\W*(?:reaction|formyl)",
+        S126: r"\beglinton\W*(?:reaction|coupling)",
+        S127: r"\belbs\W*persulfate",
         S157: r"\bfukuyama\W*coupling",
-        S161: r"\bganem\W*oxidation",
-        S164: r"\bgattermann\W*koch\W*formylation",
+        S161: r"(?<!corey-gilman-)\bganem\W*oxid",
+        S164: r"\bgattermann\W*koch",
         S167: r"\b(?:glaser\W*)?\bhay\W*coupling",
-        S168: r"\bgoldberg\W*reaction",
-        S178: r"\bhass\W*bender\W*oxidation",
+        S168: r"\bgoldberg\W*(?:reaction|coupling|amid)",
+        S178: r"\bhass\W*bender",
         S184: r"\bhiyama\W*coupling",
-        S185: r"\bhiyama\W*denmark\W*coupling",
-        S193: r"\bhouben\W*hoesch\W*reaction",
-        S210: r"\bkabachnik\W*fields\W*reaction",
+        S185: r"\bhiyama\W*denmark",
+        S193: r"\bhouben\W*hoesch",
+        S210: r"\bkabachnik\W*fields",
         S217: r"\bkochi\W*reaction",
-        S218: r"\bkolbe\W*electrolysis",
-        S220: r"\bkolbe\W*schmitt\W*reaction",
-        S221: r"\bkonovalov\W*nitration",
-        S223: r"\bkornblum\W*delamare\W*rearrangement",
-        S228: r"\bkulinkovich\W*de\W*meijere\W*reaction",
-        S229: r"\bkulinkovich\W*szymoniak\W*reaction",
-        S239: r"\bliebeskind\W*srogl\W*coupling",
+        S218: r"\bkolbe\W*electr",
+        S220: r"\bkolbe\W*schmitt",
+        S221: r"\bkonovalov\W*nitrat",
+        S223: r"\bkornblum\W*delamare",
+        S228: r"\bkulinkovich\W*de\W*meijere",
+        S229: r"\bkulinkovich\W*szymoniak",
+        S239: r"\bliebeskind\W*srogl\b",
         S281: r"\bnierenstein\W*reaction",
         S290: r"\boppenauer\W*oxidation",
         S296: r"\bpaal\W*knorr\W*thiophene\W*synthesis",
@@ -1068,7 +1106,7 @@ def remaining_simple(a, b, t, common, new, lost_pi, found):
     def lead():
         return has(r"pb\(oac\)4|pboac4|leadtetraacetate|pb\(o2cch3\)4")
 
-    copper = has(r"cu(?:br|cl|i|cn|o|so4|acac|\(|,|;|$)|copper")
+    copper = has(r"cu(?:2o|br|cl|i|cn|o|so4|acac|oac|dpp|tc|\(i\)|\(|,|;|$)|copper")
     hmta = has("hmta|hexamine|hexamethylenetetramine|urotropine")
     titanium = has("titanium|ti\\(o|tioipr|ticl4") and has("mgbr|mgcl|grignard")
     palladium = has("pd|palladium|nickel|ni\\(|nicl|nibr")
@@ -1087,8 +1125,8 @@ def remaining_simple(a, b, t, common, new, lost_pi, found):
                     found.add(S290)
                 if (
                     has("cro3|chromiumtrioxide")
-                    and has("pyridine|;py;")
-                    and not has("ch2cl2|dcm|h2so4|hcl|acetic")
+                    and has(r"(?:^|[;,(\s/])py(?:r(?:idine)?)?(?:[;,)\s/]|$)")
+                    and not has("ch2cl2|dcm|methylenechloride|h2so4|hcl|acetic")
                 ):
                     found.add(S346)
             if (
@@ -1419,6 +1457,572 @@ def remaining_simple(a, b, t, common, new, lost_pi, found):
             found.discard(general)
 
 
+# Level 3 ("3. Средние"): 32 new rules (+ 6 synonyms mapped in namedReactions.ts)
+M10 = "Aldol Addition"
+M12 = "Alkyne Metathesis"
+M23 = "Bamford-Stevens Reaction"
+M26 = "Barton Decarboxylation"
+M32 = "Baylis-Hillman Reaction"
+M33 = "Beckmann Rearrangement"
+M36 = "Benzoin Condensation"
+M43 = "Blaise Reaction"
+M67 = "Cannizzaro Reaction"
+M81 = "Claisen-Schmidt Condensation"
+M102 = "Cross Metathesis"
+M135 = "Ester Pyrolysis"
+M140 = "Evans-Tishchenko Reaction"
+M192 = "Hosomi-Sakurai Reaction"
+M198 = "Iwanow Reaction (Reagent)"
+M212 = "Kharasch Radical Addition"
+M266 = "Mukaiyama Aldol Addition"
+M267 = "Mukaiyama Hydration"
+M280 = "Nicholas Reaction"
+M304 = "Perkin Reaction"
+M307 = "Peterson Olefination"
+M321 = "Prins Reaction"
+M324 = "Pummerer Rearrangement"
+M326 = "Rauhut-Currier Reaction"
+M327 = "Reformatsky Reaction"
+M334 = "Ritter Reaction"
+M341 = "Sabatier-Senderens Hydrogenation"
+M357 = "Shapiro Reaction"
+M373 = "Stetter Reaction"
+M377 = "Stobbe Condensation"
+M390 = "Tishchenko Reaction"
+M405 = "Vicarious Nucleophilic Substitution"
+
+NAMES.update(
+    {
+        M10: r"\baldol\W*add",
+        M12: r"\balkyne\W*metathesis|\brcam\b",
+        M23: r"\bbamford\W*stevens\b",
+        M26: r"\bbarton\W*decarbox",
+        M32: r"\b(?:morita\W*)?baylis\W*hillman\b|\bmbh\b",
+        M33: r"\b(?:photo\W*)?beckmann\b",
+        M36: r"\bbenzoin\W*(?:condens|cycl|reaction)",
+        M43: r"\bblaise\W*(?:reaction|condens)",
+        M67: r"\bcannizzaro\b",
+        M81: r"\bclaisen\W*schmidt\b",
+        M102: r"\bcross\W*metathesis\b",
+        M135: r"\bester\W*pyrolysis\b",
+        M140: r"\bevans\W*tish?chenko\b",
+        M192: r"\b(?:hosomi\W*)?sakurai\b",
+        M198: r"\b(?:iwanow|ivanov)\W*(?:reaction|reagent)\b",
+        M212: r"\bkharasch\b",
+        M266: r"\bmukaiyama\W*(?:aldol|add|reaction)",
+        M267: r"\bmukaiyama\W*hydrat",
+        M280: r"\bnicholas\W*(?:reaction|cycl|alkyl)",
+        M304: r"\bperkin\W*(?:reaction|condens)",
+        M307: r"\bpeterson\W*(?:olefin|elim|reaction)",
+        M321: r"\bprins\W*(?:reaction|cycl|add)",
+        M324: r"\bpummerer\b",
+        M326: r"\brauhut\W*currier\b",
+        M327: r"\breformatsk",
+        M334: r"\britter\W*(?:reaction|amid|cycl)",
+        M341: r"\bsabatier\W*senderens\b",
+        M357: r"\bshapiro\W*(?:reaction|olefin|elim)",
+        M373: r"\bstetter\W*(?:reaction|add|cycl)",
+        M377: r"\bstobbe\W*(?:condens|reaction)",
+        M390: r"(?<!evans-)(?<!evans )\btish?chenko\b",
+        M405: r"\bvicarious\W*nucleophilic|\bvns\b",
+    }
+)
+
+
+def medium(a, b, text, t, common, new, lost_pi, found, explicit):
+    """Level 3 ("3. Средние"): 32 new named reaction classifiers."""
+
+    def has(pattern):
+        return re.search(pattern, t) is not None
+
+    def has_text(pattern):
+        return re.search(pattern, text) is not None
+
+    def halide(i):
+        return any(a.near(i, x) for x in ("Cl", "Br", "I"))
+
+    def leaving(i):
+        return halide(i) or any(a.near(o, "S") for o in a.near(i, "O"))
+
+    def aldehyde(g, i):
+        return g.carbonyl(i) and g.h[i] == 1 and len(g.near(i, "C")) == 1
+
+    def ket_or_ald(g, i):
+        return g.carbonyl(i) and g.h[i] + len(g.near(i, "C")) == 2
+
+    def ester(g, i):
+        return g.carbonyl(i) and any(g.near(o, "C") - {i} for o in g.near(i, "O"))
+
+    def acid(g, i):
+        return g.carbonyl(i) and g.alcohol(i)
+
+    def silyl_enol_ether(i):
+        return any(a.near(o, "Si") for o in a.near(i, "O")) and bool(a.near(i, "C", 2))
+
+    def tosylhydrazone(i):
+        return any(
+            any(a.near(n2, "S") for n2 in a.near(n1, "N"))
+            for n1 in a.near(i, "N", 2)
+        )
+
+    def activated_alkene(g, i):
+        return bool(g.near(i, "C", 2)) and any(
+            g.carbonyl(c) or bool(g.near(c, "N", 3)) or bool(g.near(c, "S", 2))
+            for c in g.near(i, "C")
+        )
+
+    def lewis_acid():
+        return has(
+            r"ticl4|ti\(o|bf3|sncl4|tmsotf|tbsotf|alcl3|sc\(otf\)|cu\(otf\)|yb\(otf\)|ln\(otf\)|incl3|fecl3|zncl2|znbr2|bi\(otf\)|mgbr2|phi\(oac\)2"
+        )
+
+    def metathesis_cat():
+        return has(
+            r"grubb|hoveyda|schrock|metathesis|(?<![a-z])ru(?:cl|ch|=|\(|\[|\b)|ruthenium"
+        )
+
+    # 1. Aldol Addition (non-dehydrated beta-hydroxy carbonyl)
+    # 2. Mukaiyama Aldol Addition (silyl enol ether + carbonyl + Lewis acid)
+    # 3. Reformatsky Reaction (alpha-haloester + carbonyl + Zn)
+    # 4. Baylis-Hillman Reaction (aldehyde + activated alkene + DABCO/PR3)
+    # 5. Benzoin Condensation (aldehyde + aldehyde -> alpha-hydroxyketone)
+    # 6. Claisen-Schmidt Condensation (ArCHO + enolizable carbonyl -> enone)
+    # 7. Hosomi-Sakurai Reaction (allylsilane + electrophile + Lewis acid)
+    # 8. Prins Reaction (alkene + aldehyde/oxocarbenium + acid)
+    # 9. Cross Metathesis (intermolecular alkene metathesis)
+    # 10. Rauhut-Currier Reaction (two activated alkenes + PR3/DBU/DABCO)
+    # 11. Stetter Reaction (aldehyde + Michael acceptor + NHC/CN-/DBU)
+    # 12. Stobbe Condensation (succinate diester + carbonyl + base)
+    # 13. Perkin Reaction (ArCHO + anhydride -> cinnamic acid)
+    # 14. Evans-Tishchenko / Tishchenko
+    # 15. Blaise Reaction (nitrile + alpha-haloester + Zn)
+    # 16. Iwanow Reaction (arylacetic acid + iPrMgCl + carbonyl)
+    # 17. Vicarious Nucleophilic Substitution (nitroarene + alpha-halocarbanion)
+    for pair in new:
+        for i, j in (pair, pair[::-1]):
+            if a.el[i] != "C" or a.el[j] != "C":
+                continue
+            ord_ij = b.bond(i, j)
+            if ord_ij == 2:
+                if (
+                    (i, j) not in b.ring_edges
+                    and a.near(i, "C", 2)
+                    and a.near(j, "C", 2)
+                    and metathesis_cat()
+                ):
+                    found.add(M102)
+                if (
+                    aldehyde(a, i)
+                    and (a.near(i, "C") & a.arom)
+                    and any(
+                        ket_or_ald(a, c) and ket_or_ald(b, c)
+                        for c in a.near(j, "C")
+                    )
+                    and not has(r"phospho|ph3p|pph3|julia|peterson|tms|malonat|ac2o|anhydride|hν|(?<![a-z])hv(?![a-z])")
+                ):
+                    found.add(M81)
+                if (
+                    aldehyde(a, i)
+                    and (a.near(i, "C") & a.arom)
+                    and has(r"ac2o|acetic\s*anhydride|propionic\s*anhydride|anhydride")
+                    and any(acid(b, c) for c in b.near(j, "C"))
+                ):
+                    found.add(M304)
+                if (
+                    ket_or_ald(a, i)
+                    and has(r"succinat|meo2cch2ch2co2me|eto2cch2ch2co2et|c\(=o\)cc")
+                    and any(ester(b, c) for c in b.near(j, "C"))
+                    and any(
+                        (acid(b, d) or ester(b, d))
+                        for c in b.near(j, "C")
+                        if c not in (i,)
+                        for d in b.near(c, "C")
+                    )
+                ):
+                    found.add(M377)
+                continue
+            if ord_ij != 1:
+                continue
+
+            # Aldol Addition (non-dehydrated beta-hydroxy carbonyl)
+            if (
+                ket_or_ald(a, i)
+                and b.alcohol(i)
+                and not b.carbonyl(i)
+                and not any(a.near(j, x) for x in ("Br", "Cl", "I", "P", "Mg", "Zn", "Sn", "B", "Si"))
+                and a.h[j] > b.h[j]
+                and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(j, "C"))
+                and not has(r"reformatsky|barbier|smi2|pinacol|mukaiyama")
+            ):
+                found.add(M10)
+
+            # Mukaiyama Aldol Addition (silyl enol ether or ketene silyl acetal -> beta-OH/OR carbonyl)
+            if (
+                (ket_or_ald(a, i) or len(a.near(i, "O")) == 2)
+                and (b.alcohol(i) or any(b.near(o, "Si") for o in b.near(i, "O")))
+                and not b.carbonyl(i)
+                and any(
+                    silyl_enol_ether(c) and (b.carbonyl(c) or b.alcohol(c))
+                    for c in a.near(j, "C", 2)
+                )
+                and lewis_acid()
+            ):
+                found.add(M266)
+
+            # Reformatsky Reaction (alpha-haloester/ketone + aldehyde/ketone + Zn)
+            if (
+                ket_or_ald(a, i)
+                and b.alcohol(i)
+                and not b.carbonyl(i)
+                and (halide(j) or has(r"reformatsky"))
+                and has_text(r"\bzn\b|\bzinc\b|zn\(")
+                and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(j, "C"))
+            ):
+                found.add(M327)
+
+            # Iwanow Reaction (arylacetic acid + iPrMgCl/Mg + aldehyde/ketone)
+            if (
+                ket_or_ald(a, i)
+                and b.alcohol(i)
+                and any(acid(a, c) and acid(b, c) for c in a.near(j, "C"))
+                and any(a.near(j, "C") & a.arom)
+                and has(r"iprmg|i-prmg|mgcl|mgbr|grignard")
+            ):
+                found.add(M198)
+
+            # Blaise Reaction (nitrile + alpha-haloester + Zn)
+            if (
+                a.near(i, "N", 3)
+                and (b.carbonyl(i) or b.near(i, "N", 2) or b.near(i, "N"))
+                and halide(j)
+                and has_text(r"\bzn\b|\bzinc\b")
+                and any(ester(a, c) for c in a.near(j, "C"))
+            ):
+                found.add(M43)
+
+            # Baylis-Hillman / Morita-Baylis-Hillman Reaction
+            if (
+                aldehyde(a, i)
+                and b.alcohol(i)
+                and not b.carbonyl(i)
+                and a.near(j, "C", 2)
+                and b.near(j, "C", 2)
+                and any(
+                    a.carbonyl(c) or bool(a.near(c, "N", 3)) or bool(a.near(c, "S", 2))
+                    for c in a.near(j, "C")
+                )
+                and has(r"dabco|dmap|dbu|pbu3|pme3|pph3|quinuclidine|imidazole|quinine")
+            ):
+                found.add(M32)
+
+            # Benzoin Condensation (2 aldehydes -> alpha-hydroxyketone)
+            if (
+                aldehyde(a, i)
+                and aldehyde(a, j)
+                and b.carbonyl(i)
+                and b.alcohol(j)
+                and not b.carbonyl(j)
+                and has(r"nacn|kcn|cyanide|nhc|thiazolium|imidazolium|thiamine|dbu")
+            ):
+                found.add(M36)
+
+            # Stetter Reaction (aldehyde + Michael acceptor -> 1,4-dicarbonyl)
+            if (
+                aldehyde(a, i)
+                and b.carbonyl(i)
+                and not b.h[i]
+                and any(
+                    a.bond(j, k) == 2
+                    and b.bond(j, k) == 1
+                    and any(a.carbonyl(c) or bool(a.near(c, "N", 3)) for c in a.near(k, "C"))
+                    for k in a.near(j, "C", 2)
+                )
+                and has(r"nhc|thiazolium|imidazolium|nacn|kcn|cyanide|thiamine|stetter")
+            ):
+                found.add(M373)
+
+            # Hosomi-Sakurai Reaction (allylsilane -> new C-C bond, Si lost)
+            if (
+                (ket_or_ald(a, i) or a.carbonyl(i) or len(a.near(i, "O")) == 2 or (i in a.arom and a.alcohol(i)))
+                and any(
+                    (a.bond(j, k) == 2 or a.bond(k, m) == 2)
+                    and (a.near(j, "Si") or a.near(m, "Si"))
+                    for k in a.near(j, "C")
+                    for m in a.near(k, "C")
+                    if m != j
+                )
+                and lewis_acid()
+                and not has(r"peterson")
+            ):
+                found.add(M192)
+            # Direct allylsilane addition where j is the gamma-carbon of the allyl chain (C(m)(Si)-C(k)=C(j))
+            if (
+                (a.carbonyl(i) or len(a.near(i, "O")) == 2 or (i in a.arom and a.alcohol(i)))
+                and any(
+                    a.near(m, "Si") and not b.near(m, "Si")
+                    for k in a.near(j, "C", 2)
+                    for m in a.near(k, "C")
+                )
+                and lewis_acid()
+            ):
+                found.add(M192)
+
+            # Prins Reaction (alkene + aldehyde/oxocarbenium + Lewis/Brønsted acid)
+            if (
+                (aldehyde(a, i) or (len(a.near(i, "O")) == 2 and not a.carbonyl(i)))
+                and not b.carbonyl(i)
+                and any(
+                    a.bond(j, k) == 2
+                    and b.bond(j, k) == 1
+                    and not any(a.near(o, "Si") for z in (j, k) for o in a.near(z, "O"))
+                    for k in a.near(j, "C", 2)
+                )
+                and (lewis_acid() or has(r"h2so4|tsoh|ptsa|tfa|acoh|h3po4|bf3|tmsotf|sncl4|ticl4"))
+                and not any(a.near(m, "Si") for k in a.near(j, "C", 2) for m in a.near(k, "C"))
+                and not has(r"mukaiyama|sakurai|sparteine|buli|mgbr|mgcl|grignard|boron|allylb")
+            ):
+                found.add(M321)
+
+            # Rauhut-Currier Reaction (2 activated alkenes + PR3/nucleophile)
+            if (
+                activated_alkene(a, i)
+                and activated_alkene(a, j)
+                and has(r"pbu3|pme3|pph3|dbu|dabco|phosphine")
+                and not has(r"baylis|hillman|pd|palladium|grubb|ru")
+            ):
+                found.add(M326)
+
+            # Vicarious Nucleophilic Substitution (nitroarene + sp3 alpha-halocarbanion + base)
+            if (
+                i in a.arom
+                and i in b.arom
+                and a.h[i] > b.h[i]
+                and j not in a.arom
+                and not a.near(j, "C", 2)
+                and halide(j)
+                and not b.near(j, "Cl")
+                and not b.near(j, "Br")
+                and not b.near(j, "I")
+                and any(a.near(n, "O", 2) and a.near(n, "O") for c in a.arom for n in a.near(c, "N"))
+                and has(r"kotbu|t-?buok|naoh|koh|nah|lda|lhm?ds")
+                and not has(r"cui|cubr|cucl|pd|palladium")
+            ):
+                found.add(M405)
+
+    # Atom-local & elimination/rearrangement rules
+    for i in common:
+        if a.el[i] != "C":
+            continue
+
+        # Peterson Olefination (beta-hydroxysilane -> alkene)
+        if any(
+            a.alcohol(i)
+            and b.bond(i, j) == 2
+            and not a.bond(i, j) == 2
+            and a.near(j, "Si")
+            and not b.near(j, "Si")
+            for j in a.near(i, "C") & common
+        ):
+            found.add(M307)
+        if (
+            a.carbonyl(i)
+            and any(
+                b.bond(i, j) == 2 and a.near(j, "Si") and not b.near(j, "Si")
+                for j in b.near(i, "C", 2)
+                if j in common
+            )
+        ):
+            found.add(M307)
+
+        # Barton Decarboxylation (thiohydroxamate / Barton ester -> C-H)
+        if (
+            any(
+                a.carbonyl(c)
+                and any(
+                    a.near(n, "C")
+                    and any(a.near(cs, "S", 2) for cs in a.near(n, "C"))
+                    for o in a.near(c, "O")
+                    for n in a.near(o, "N")
+                )
+                for c in a.near(i, "C")
+                if c not in common or not b.bond(i, c)
+            )
+            and b.h[i] > a.h[i]
+            and has(r"bu3snh|ttmss|snh|tbush|thiol|hν|hv|aibn|barton")
+        ):
+            found.add(M26)
+
+        # Shapiro & Bamford-Stevens (tosylhydrazone -> alkene)
+        if tosylhydrazone(i) and not b.near(i, "N"):
+            if any(b.bond(i, j) == 2 and a.bond(i, j) == 1 for j in a.near(i, "C") & common):
+                if has(r"n-?buli|s-?buli|t-?buli|meli|lda|tmeda") and not has(r"bamford"):
+                    found.add(M357)
+                elif has(r"naome|naoet|nah|na°|(?<![a-z])na(?![a-z])|koh|naoh|glycol|bamford"):
+                    found.add(M23)
+
+        # Bamford-Stevens one-pot from ketone + TsNHNH2 + Na/glycol
+        if (
+            a.carbonyl(i)
+            and not b.near(i, "O")
+            and any(b.bond(i, j) == 2 and a.bond(i, j) == 1 for j in a.near(i, "C") & common)
+            and has(r"nh2nhts|tsnhnh2|tosylhydraz")
+            and has(r"naome|naoet|nah|na°|(?<![a-z])na(?![a-z])|koh|naoh|glycol")
+        ):
+            found.add(M23)
+
+        # Beckmann Rearrangement (oxime / nitrone -> amide/lactam)
+        if (
+            any(a.near(n, "O") for n in a.near(i, "N", 2))
+            and b.carbonyl(i)
+            and b.near(i, "N")
+            and any(
+                not b.bond(i, c) and b.bond(n, c) and not a.bond(n, c)
+                for c in a.near(i, "C") & common
+                for n in a.near(i, "N", 2) & b.near(i, "N")
+            )
+        ):
+            found.add(M33)
+
+        # Pummerer Rearrangement (sulfoxide -> alpha-acyloxy/hydroxy/halo sulfide)
+        if (
+            a.h[i] > b.h[i]
+            and (b.near(i, "O") or b.near(i, "Cl") or b.near(i, "Br") or b.near(i, "S"))
+            and not (a.near(i, "O") - b.near(i, "O") == set() and a.near(i, "O"))
+            and any(
+                (a.near(s, "O", 2) or a.near(s, "O"))
+                and not b.near(s, "O", 2)
+                and not b.near(s, "O")
+                for s in a.near(i, "S") & b.near(i, "S")
+            )
+            and has(r"ac2o|tfaa|socl2|\(cocl\)2|oxalyl|anhydride|pummerer")
+        ):
+            found.add(M324)
+
+        # Nicholas Reaction (propargyl alcohol/ether + Co2(CO)8 + acid -> propargylic substitution)
+        if (
+            a.near(i, "C", 3)
+            and b.near(i, "C", 3)
+            and a.near(i, "O")
+            and not b.near(i, "O")
+            and has(r"co2\(co\)8|dicobaltoctacarbonyl|nicholas")
+            and any(not a.bond(i, j) for j in b.adj[i] if j in common and b.el[j] in ("C", "N", "O", "S"))
+        ):
+            found.add(M280)
+
+        # Ester Pyrolysis (ester -> alkene at high temperature)
+        if (
+            not a.near(i, "C", 2)
+            and any(
+                not b.bond(i, o) and any(a.carbonyl(c) for c in a.near(o, "C"))
+                for o in a.near(i, "O")
+            )
+            and any(b.bond(i, j) == 2 and a.bond(i, j) == 1 for j in a.near(i, "C") & common)
+            and has(r"pyrolys|fvp|flash\s*vacuum|(?:^|[^\d])[3-8]\d\d°?c|thermolys")
+            and not has(r"chugaev|xanthate|burgess|martin|cope")
+        ):
+            found.add(M135)
+
+        # Ritter Reaction (nitrile + alcohol/alkene/halide + strong acid -> amide or oxazine)
+        if (
+            a.near(i, "N", 3)
+            and (b.carbonyl(i) or any(b.bond(i, n) == 2 for n in a.near(i, "N", 3) & common))
+            and has(r"h2so4|tfoh|msoh|ppa|h3po4|bf3|hno3|fecl3|ritter")
+            and not has(r"oxime|nhoh")
+        ):
+            for n in a.near(i, "N", 3) & b.near(i, "N"):
+                if any(not a.bond(n, c) and b.el[c] == "C" for c in b.near(n, "C")):
+                    found.add(M334)
+
+        # Cannizzaro Reaction (non-enolizable aldehyde + conc. base -> alcohol + acid/carboxylate)
+        if (
+            aldehyde(a, i)
+            and ((b.alcohol(i) and not b.carbonyl(i)) or acid(b, i))
+            and not any(a.h[c] > 0 for c in a.near(i, "C") if c not in a.arom)
+            and has(r"naoh|koh")
+            and (
+                has(r"cannizzaro")
+                or any(
+                    k != i and aldehyde(a, k) and ((b.alcohol(k) and not b.carbonyl(k)) if acid(b, i) else acid(b, k))
+                    for k in common
+                )
+            )
+        ):
+            found.add(M67)
+
+        # Evans-Tishchenko / Tishchenko
+        if (
+            a.carbonyl(i)
+            and b.alcohol(i)
+            and not b.carbonyl(i)
+            and any(
+                b.carbonyl(c) and any(b.bond(c, o) == 1 for o in b.near(i, "O"))
+                for o in b.near(i, "O")
+                for c in b.near(o, "C")
+                if c != i
+            )
+        ):
+            if has(r"smi2|samarium"):
+                found.add(M140)
+            elif has(r"al\(o|tish?chenko"):
+                found.add(M390)
+
+    # Alkene-level rules (Mukaiyama Hydration, Kharasch, Sabatier-Senderens)
+    for i, j in lost_pi:
+        if a.bond(i, j) == 2 and b.bond(i, j) == 1:
+            # Mukaiyama Hydration: alkene + Co/Mn/Fe + PhSiH3/silane + O2 -> Markovnikov alcohol
+            if (
+                (b.alcohol(i) or b.alcohol(j))
+                and not (a.alcohol(i) or a.alcohol(j))
+                and has(r"co\(acac|mn\(dpm|fe\(acac|fe\(pc|mukaiyama")
+                and has(r"phsih3|et3sih|tmdso|silane|sih")
+                and has(r"(?<![a-z0-9])o2(?![a-z0-9])|oxygen|air")
+            ):
+                found.add(M267)
+            # Kharasch Radical Addition: alkene + HBr/CCl4/CBr4 + peroxide/AIBN/hv
+            if (
+                any(b.near(k, x) - a.near(k, x) for k in (i, j) for x in ("Br", "Cl"))
+                and not has(r"nbs|bromosuccinimide|nco|ch3conhbr")
+                and (
+                    (has(r"hbr") and (b.h[i] > a.h[i] or b.h[j] > a.h[j]) and has(r"peroxide|benzoylperoxide|aibn|tbhp|h2o2|hν|(?<![a-z])hv(?![a-z])"))
+                    or (
+                        has(r"ccl4|cbr4|brccl3")
+                        and has(r"peroxide|benzoylperoxide|aibn|tbhp|h2o2|hν|(?<![a-z])hv(?![a-z])|radical")
+                        and any(len(b.near(c, "Cl")) + len(b.near(c, "Br")) >= 3 for k in (i, j) for c in b.near(k, "C"))
+                    )
+                )
+            ):
+                found.add(M212)
+        # Sabatier-Senderens Hydrogenation: Ni + H2 reducing alkene/alkyne
+        if (
+            b.bond(i, j) < a.bond(i, j)
+            and has_text(r"\bni\b|nickel")
+            and has_text(r"\bh2\b|hydrogen")
+            and not has_text(r"raney|ra-?ni|lindlar|\bpd\b|\bpt\b")
+        ):
+            found.add(M341)
+
+    # Alkyne Metathesis (Mo/W carbyne / RCAM)
+    if (
+        has(r"alkynemetathesis|\brcam\b|mortreux|f[uü]rstner|carbyne|mo\(co\)6.*phenol|w\(=c")
+        and any(b.bond(i, j) == 3 and not a.bond(i, j) for i, j in new)
+    ):
+        found.add(M12)
+    # Intramolecular Ritter cyclization from diol/alkene + nitrile + strong acid
+    if has(r"mecn|ch3cn|phcn|nitrile") and has(r"h2so4|tfoh|msoh|ppa|bf3|ritter") and not has(r"oxime|nhoh"):
+        for ring in b.sixes + b.fives:
+            for k, i in enumerate(ring):
+                n = ring[(k + 1) % len(ring)]
+                if (
+                    b.el[i] == "C"
+                    and b.el[n] == "N"
+                    and b.bond(i, n) == 2
+                    and any(b.el[o] == "O" for o in ring if o in common)
+                    and not a.bond(n, ring[(k + 2) % len(ring)])
+                ):
+                    found.add(M334)
+
+
+
 def extended(a, b, t, common, new, lost_pi, found):
     """Match ranks 46–75 by local bond changes and conditions."""
 
@@ -1463,7 +2067,7 @@ def extended(a, b, t, common, new, lost_pi, found):
                     for k in b.near(i, "C") & b.near(j, "C")
                 ):
                     found.add(SS)
-    if len(new) >= 2 and has(r"co2\(co\)8|rh|molybdenum|mo\(co\)|cobalt|co\(co\)"):
+    if len(new) >= 2 and has(r"co2\(co\)8|(?<![a-z])rh(?![a-z])|rhodium|rh\(|molybdenum|mo\(co\)|cobalt|co\(co\)"):
         for ring in b.fives:
             for k, i in enumerate(ring):
                 if not b.carbonyl(i):
@@ -1568,7 +2172,7 @@ def extended(a, b, t, common, new, lost_pi, found):
                 if any(
                     not a.bond(i, j)
                     for j in b.near(i, "N") | b.near(i, "O")
-                    if not b.h[j]
+                    if b.el[j] == "N" or not b.h[j]
                 ):
                     found.add(SB)
         for j in a.near(i, "C"):
@@ -1638,7 +2242,7 @@ def extended(a, b, t, common, new, lost_pi, found):
                 and b.near(i, "C", 3)
                 and b.near(j, "C", 3)
             ):
-                if has("cu|copper") and a.h[i] and a.h[j]:
+                if has(r"cu(?:2o|br|cl|i|cn|o|so4|acac|oac|\(|,|;|$)|copper") and a.h[i] and a.h[j]:
                     found.add(GL)
             # A terminal allyl group can map in the reverse orientation.
             if (
@@ -2259,7 +2863,44 @@ def classify(lhs, rhs, description):
         found.discard(AL)
     additional(a, b, t, common, new, lost_pi, found)
     extended(a, b, t, common, new, lost_pi, found)
-    easy(a,b,t,common,new,found)
+    easy(a, b, t, common, new, found)
     simple(a, b, t, common, new, lost_pi, found)
     remaining_simple(a, b, t, common, new, lost_pi, found)
+    medium(a, b, text, t, common, new, lost_pi, found, explicit)
+    # Disambiguate specific vs overlapping general rules unless explicitly named.
+    if DK in found and L19 not in explicit:
+        found.discard(L19)
+    if L342 in found and WA not in explicit:
+        found.discard(WA)
+    if L227 in found and GR not in explicit:
+        found.discard(GR)
+    if L277 in found and HE not in explicit:
+        found.discard(HE)
+    if S346 in found and CO not in explicit:
+        found.discard(CO)
+    if HU in found:
+        if MN not in explicit:
+            found.discard(MN)
+        if MI not in explicit:
+            found.discard(MI)
+    if FA in found and FC not in explicit:
+        found.discard(FC)
+    if M102 in found and L332 not in explicit:
+        found.discard(L332)
+    if M357 in found and M23 not in explicit:
+        found.discard(M23)
+    if M266 in found and AL not in explicit:
+        found.discard(AL)
+    if M307 in found and WI not in explicit:
+        found.discard(WI)
+    if (M192 in found or M266 in found) and M321 not in explicit:
+        found.discard(M321)
+    if M327 in found and GR not in explicit:
+        found.discard(GR)
+    if M140 in found and M390 not in explicit:
+        found.discard(M390)
+    if M373 in found and MI not in explicit:
+        found.discard(MI)
+    if M377 in found and KN not in explicit:
+        found.discard(KN)
     return found | explicit, explicit

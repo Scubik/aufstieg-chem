@@ -105,7 +105,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
-  stats: 'Статистика ВсОШ',
+  stats: 'Статистика',
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
   admin: 'Админ-панель',
@@ -1913,6 +1913,16 @@ export const ModernApp: React.FC = () => {
             <VsoshStatsScreenV2
               searchQuery={statsQuery}
               onClearSearch={() => setStatsQuery('')}
+              allItems={allItems}
+              isDark={isDark}
+              onOpenReactionInTest2={(reactionId) => {
+                setTest2Item(null);
+                setTest2SeqStack([]);
+                setTest2SeqError(null);
+                setTestQuery(reactionId);
+                setOnlyNamed(true);
+                setSection('test2');
+              }}
             />
           )}
 

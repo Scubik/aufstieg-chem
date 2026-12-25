@@ -59,7 +59,16 @@ def parse_step(step, cond):
     left, _, right = re.split(r"(?<!-)>", step["reaction_smiles_mapped"])
     lhs, rhs = Chem.MolFromSmiles(left), Chem.MolFromSmiles(right)
     raw = step["reaction_smiles"]
-    hits, explicit = classify(lhs, rhs, cond.get("raw_description") or "")
+    raw_desc = cond.get("raw_description") or ""
+    extra_parts = []
+    raw_low = raw_desc.lower()
+    for field in ("GENERAL_REAGENTS", "CATALYSTS", "LIGANDS", "SOLVENTS", "MODIFIERS"):
+        for val in cond.get(field) or []:
+            v = str(val or "").strip()
+            if v and v.lower() not in raw_low:
+                extra_parts.append(v)
+    classify_text = f"{raw_desc}; {'; '.join(extra_parts)}" if extra_parts else raw_desc
+    hits, explicit = classify(lhs, rhs, classify_text)
     products = re.split(r"(?<!-)>", raw)[-1].split(".")
     product = max(products, key=lambda s: (len(re.findall("C(?!l)|c", s)), len(s)))
     # Identify substrates by the number of mapped atoms they contribute.

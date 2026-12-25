@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import type { CatalogItem } from '../../types/models';
 import { openExternalUrl } from '../../utils/telegram';
+import { SiteNamedStatsPanel } from './SiteNamedStatsPanel';
 
 interface ReactionDictEntry {
   canonical: string;
@@ -54,14 +56,23 @@ type TableSort = 'steps' | 'tasks' | 'final' | 'region' | 'name';
 interface VsoshStatsScreenV2Props {
   searchQuery?: string;
   onClearSearch?: () => void;
+  allItems?: CatalogItem[];
+  isDark?: boolean;
+  onOpenReactionInTest2?: (reactionId: string) => void;
 }
+
+type StatsTab = 'vsosh' | 'site';
 
 let cachedPayload: VsoshOrganicStatsPayload | null = null;
 
 export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
   searchQuery = '',
   onClearSearch,
+  allItems = [],
+  isDark = false,
+  onOpenReactionInTest2,
 }) => {
+  const [activeTab, setActiveTab] = useState<StatsTab>('vsosh');
   const [data, setData] = useState<VsoshOrganicStatsPayload | null>(cachedPayload);
   const [loading, setLoading] = useState(!cachedPayload);
   const [error, setError] = useState<string | null>(null);
@@ -307,6 +318,15 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
     onClearSearch?.();
   };
 
+  const vsoshCountsByName = useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (!data) return counts;
+    for (const st of data.steps) {
+      counts[st.reaction] = (counts[st.reaction] ?? 0) + 1;
+    }
+    return counts;
+  }, [data]);
+
   const focusReactionInTable = (canonical: string) => {
     setExpandedReaction((cur) => (cur === canonical ? null : canonical));
     requestAnimationFrame(() => {
@@ -346,28 +366,66 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
       <div className="v2-container">
         <div className="v2-page-header">
           <div>
-            <h1 className="v2-page-title">Статистика ВсОШ · Органика</h1>
+            <h1 className="v2-page-title">
+              {activeTab === 'site' ? 'Статистика сайта · Именные реакции' : 'Статистика ВсОШ · Органика'}
+            </h1>
             <div className="v2-page-subtitle">
-              Именные реакции в заданиях {data.years[0]}–{data.years[data.years.length - 1]} · версия таблицы v3
+              {activeTab === 'site'
+                ? 'Покрытие и частота распознанных именных реакций на видимых этапах синтезов Aufstieg'
+                : `Именные реакции в заданиях ${data.years[0]}–${data.years[data.years.length - 1]} · версия таблицы v3`}
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {hasActiveFilters && (
+            <div className="v2-segmented" role="tablist" aria-label="Источник статистики">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'vsosh'}
+                className={`v2-seg-item ${activeTab === 'vsosh' ? 'active' : ''}`}
+                onClick={() => setActiveTab('vsosh')}
+              >
+                ВсОШ
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'site'}
+                className={`v2-seg-item ${activeTab === 'site' ? 'active' : ''}`}
+                onClick={() => setActiveTab('site')}
+              >
+                На нашем сайте
+              </button>
+            </div>
+            {activeTab === 'vsosh' && hasActiveFilters && (
               <button type="button" className="v2-pill-btn" onClick={resetAllFilters}>
                 Сбросить фильтры
               </button>
             )}
-            <button
-              type="button"
-              className="v2-pill-btn"
-              onClick={() => openExternalUrl(data.sourceUrl)}
-            >
-              <span>Google Таблица</span>
-              <ExternalLink size={13} />
-            </button>
+            {activeTab === 'vsosh' && (
+              <button
+                type="button"
+                className="v2-pill-btn"
+                onClick={() => openExternalUrl(data.sourceUrl)}
+              >
+                <span>Google Таблица</span>
+                <ExternalLink size={13} />
+              </button>
+            )}
           </div>
         </div>
+
+        {activeTab === 'site' ? (
+          <SiteNamedStatsPanel
+            allItems={allItems}
+            isDark={isDark}
+            searchQuery={searchQuery}
+            vsoshCountsByName={vsoshCountsByName}
+            onClearSearch={onClearSearch}
+            onOpenReactionInTest2={onOpenReactionInTest2}
+          />
+        ) : (
+        <>
 
         {/* 4-cell Flat Summary Bar */}
         <div className="v2-stats-summary-bar">
@@ -817,6 +875,8 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

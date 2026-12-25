@@ -265,7 +265,9 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(levels), set(rx.NAMES))
         self.assertEqual(sum(v == 1 for v in levels.values()), 40)
         self.assertEqual(sum(v == 2 for v in levels.values()), 111)
-        self.assertEqual(len(levels), 182)
+        self.assertEqual(sum(v == 3 for v in levels.values()), 48)
+        self.assertEqual(sum(v == 4 for v in levels.values()), 15)
+        self.assertEqual(len(levels), 214)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)
@@ -324,6 +326,60 @@ class CatalogTests(unittest.TestCase):
                 hits = self.items[route]["rx"]
                 self.assertIn(step, hits[expected])
                 self.assertNotIn(step, hits.get(excluded, []))
+
+    def test_medium_and_bugfix_rules(self):
+        # Verify bug fixes and new Level 3 ("3. Средние") rules on real CbyD entries
+        for route, step, expected in [
+            ("alpha-Kainic_Acid_2007_Cohen", 9, rx.JO),  # TBS ether one-pot Jones
+            ("Callystatin_A_2002_Marshall", 28, rx.L375),  # Still-Gennari via SMILES
+            ("Azithromycin_2009_Kang", 16, rx.L427),  # Yamaguchi 2,4,6-TCBC
+            ("Diepoxin_sigma_2000_Wipf", 4, rx.S398),  # Cu2O Ullmann condensation
+            ("Amphidinolide_F_2022_Ferrie", 49, rx.S239),  # Liebeskind-Srogl cross-coupling
+            ("Branimycin_2010_Mulzer", 4, rx.M26),  # Barton Decarboxylation
+            ("Mikanokryptin_2017_Maimone", 13, rx.M32),  # Baylis-Hillman
+            ("Sparteine_2002_Aube", 16, rx.M33),  # Photo-Beckmann
+            ("ent-Seragakinone_A_2011_Suzuki", 8, rx.M36),  # Benzoin
+            ("Echinosporin_1989_Smith", 6, rx.M23),  # Bamford-Stevens
+            ("Compactin_1985_Heathcock", 7, rx.M357),  # Shapiro
+            ("Englerin_A_2013_Metz", 3, rx.M327),  # Reformatsky
+            ("Nortrilobolide_2017_Evans", 16, rx.M267),  # Mukaiyama Hydration
+            ("Amphidinolide_F_2022_Ferrie", 27, rx.M266),  # Mukaiyama Aldol
+            ("beta-Gorgonene_1975_Boeckman", 7, rx.M307),  # Peterson Olefination
+            ("ent-Hyperforin_2010_Shibasaki", 49, rx.M324),  # Pummerer
+            ("Ambiguine_P_2019_Sarpong", 4, rx.M280),  # Nicholas
+            ("Propylure_1971_Meyers", 7, rx.M334),  # Ritter
+            ("Brefeldin_A_2002_Romo", 6, rx.M102),  # Cross Metathesis
+        ]:
+            with self.subTest(route=route, step=step, expected=expected):
+                self.assertIn(step, self.items[route]["rx"].get(expected, []))
+
+        # Verify false positives caught during audit remain excluded
+        for route, step, excluded in [
+            ("Peganumine_A_2016_Zhu", 7, rx.M334),  # MeNHOH·HCl is not Ritter
+            ("Ambiguine_P_2019_Sarpong", 8, rx.M334),  # aldoxime is not Ritter
+            ("Oseltamivir_2006_Corey", 6, rx.M212),  # NBS/AIBN is Wohl-Ziegler, not Kharasch
+            ("Dictyodendrin_B_2013_Jia", 1, rx.M405),  # CuI arylation is not VNS
+            ("Discodermolide_2005_Smith", 33, rx.M321),  # Mukaiyama aldol is not Prins
+            ("Discodermolide_2007_Ardisson", 4, rx.M321),  # sparteine/Ti homoaldol is not Prins
+        ]:
+            with self.subTest(route=route, step=step, excluded=excluded):
+                self.assertNotIn(step, self.items[route]["rx"].get(excluded, []))
+
+        # Verify Sarett/Collins, Dakin/Baeyer-Villiger, and Saegusa/Wacker collisions are separated
+        # (unless the general name is explicitly annotated by the curator)
+        shards_cache = {}
+        for item in self.items.values():
+            rx_map = item["rx"]
+            ov_dbv = set(rx_map.get(rx.DK, [])) & set(rx_map.get(rx.L19, []))
+            if ov_dbv:
+                sh = item["sh"]
+                if sh not in shards_cache:
+                    shards_cache[sh] = read(DATA / "shards" / f"{sh:02d}.json")
+                steps = shards_cache[sh][item["id"]]["steps"]
+                for snum in ov_dbv:
+                    self.assertIn(rx.L19, steps[snum - 1].get("explicit", []))
+            self.assertFalse(set(rx_map.get(rx.L342, [])) & set(rx_map.get(rx.WA, [])))
+            self.assertFalse(set(rx_map.get(rx.S346, [])) & set(rx_map.get(rx.CO, [])))
 
     def test_test2_projection(self):
         index = read(DATA.parent / "test2_named_reactions_index.json")
