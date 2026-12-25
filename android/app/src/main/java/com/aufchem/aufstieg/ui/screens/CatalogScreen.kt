@@ -258,6 +258,8 @@ fun CatalogScreen(
                 Box {
                     val sortLabel = when (sort) {
                         SortOption.NAME_ASC -> "А→Я"
+                        SortOption.NAMED_DESC -> "Именные ↓"
+                        SortOption.NAMED_ASC -> "Именные ↑"
                         SortOption.YEAR_DESC -> "Новые"
                         SortOption.YEAR_ASC -> "Старые"
                         SortOption.AUTHOR_ASC -> "Автор"
@@ -286,6 +288,14 @@ fun CatalogScreen(
                         DropdownMenuItem(
                             text = { Text("По названию (А→Я)") },
                             onClick = { onSortChange(SortOption.NAME_ASC); sortMenuExpanded = false },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("По именным (больше)") },
+                            onClick = { onSortChange(SortOption.NAMED_DESC); sortMenuExpanded = false },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("По именным (меньше)") },
+                            onClick = { onSortChange(SortOption.NAMED_ASC); sortMenuExpanded = false },
                         )
                         DropdownMenuItem(
                             text = { Text("Сначала новые") },

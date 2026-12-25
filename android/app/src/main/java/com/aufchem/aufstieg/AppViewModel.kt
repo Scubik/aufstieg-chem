@@ -17,6 +17,7 @@ import com.aufchem.aufstieg.data.ElementGalaxy
 import com.aufchem.aufstieg.data.InorganicChainDetail
 import com.aufchem.aufstieg.data.InorganicChainMeta
 import com.aufchem.aufstieg.data.InorganicDatabase
+import com.aufchem.aufstieg.data.NamedReactionsRepository
 import com.aufchem.aufstieg.data.SequenceModel
 import com.aufchem.aufstieg.data.SortOption
 import com.aufchem.aufstieg.data.UserPreferences
@@ -59,6 +60,7 @@ data class InorganicChainUiState(
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     val db = CbydDatabase(application.applicationContext)
     val inorganicDb = InorganicDatabase(application.applicationContext)
+    val namedReactions = NamedReactionsRepository(application.applicationContext)
     val prefs = UserPreferences(application.applicationContext)
     private val cloudSync = CloudSyncManager(
         context = application.applicationContext,
@@ -98,7 +100,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _filter,
         _sort,
     ) { items, query, filter, sort ->
-        val trimmed = query.trim().lowercase()
+        namedReactions.ensureLoaded()
+        val trimmed = query.trim().lowercase().replace('ё', 'е')
+        val rxnSearch = namedReactions.search(query)
         val tokens = if (trimmed.isEmpty()) emptyList() else trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
 
         val filtered = items.filter { item ->
@@ -109,11 +113,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (!passFilter) return@filter false
             if (tokens.isEmpty()) return@filter true
+            val entry = namedReactions.chains[item.path]
+            if (rxnSearch.ids.isNotEmpty() && entry != null && entry.rxns.any { rxnSearch.ids.contains(it) }) {
+                return@filter true
+            }
+            if (rxnSearch.exact) return@filter false
             tokens.all { tok -> item.searchBlob.contains(tok) }
         }
 
         when (sort) {
             SortOption.NAME_ASC -> filtered.sortedBy { it.displayTitle.lowercase() }
+            SortOption.NAMED_DESC -> filtered.sortedWith(
+                compareByDescending<CatalogItem> { namedReactions.countFor(it.path) }.thenBy { it.displayTitle.lowercase() }
+            )
+            SortOption.NAMED_ASC -> filtered.sortedWith(
+                compareBy<CatalogItem> { namedReactions.countFor(it.path) }.thenBy { it.displayTitle.lowercase() }
+            )
             SortOption.YEAR_DESC -> filtered.sortedWith(compareByDescending<CatalogItem> { it.yearInt }.thenBy { it.displayTitle.lowercase() })
             SortOption.YEAR_ASC -> filtered.sortedWith(compareBy<CatalogItem> { if (it.yearInt == 0) 9999 else it.yearInt }.thenBy { it.displayTitle.lowercase() })
             SortOption.AUTHOR_ASC -> filtered.sortedWith(compareBy<CatalogItem> { it.author.lowercase().ifBlank { "zzz" } }.thenBy { it.displayTitle.lowercase() })
@@ -352,11 +367,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 pdfError = null,
             )
             try {
+                namedReactions.ensureLoaded()
+                val steps = if (!_synthesisState.value.isInSubsequence) namedReactions.stepsFor(item.path) else null
                 val uri = PdfExporter.exportSynthesisPdf(
                     context = getApplication(),
                     item = item,
                     sequence = seq,
                     revealedNodeIndices = revealedNodeIndices,
+                    highlightedSteps = steps,
+                    shortLabelOf = { namedReactions.shortLabel(it) },
+                    ruLabelOf = { namedReactions.ruLabel(it) },
                 )
                 cloudSync.incrementStat("pdfExportsCount")
                 _synthesisState.value = _synthesisState.value.copy(

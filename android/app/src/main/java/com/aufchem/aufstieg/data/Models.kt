@@ -62,7 +62,7 @@ enum class ViewMode { FEED, CANVAS }
 
 enum class CatalogFilter { ALL, DRUGS, NATURAL }
 
-enum class SortOption { NAME_ASC, YEAR_DESC, YEAR_ASC, AUTHOR_ASC }
+enum class SortOption { NAME_ASC, NAMED_DESC, NAMED_ASC, YEAR_DESC, YEAR_ASC, AUTHOR_ASC }
 
 sealed class DbInitState {
     data object Checking : DbInitState()

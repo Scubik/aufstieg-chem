@@ -223,6 +223,11 @@ private fun AufstiegApp(viewModel: AppViewModel) {
                             onExportPdf = { revealed -> viewModel.exportActivePdf(revealed) },
                             onPushSubsequence = { viewModel.pushSubsequence(it) },
                             onStepChanged = { viewModel.updateStepProgress(it) },
+                            highlightedSteps = synthesisState.item?.path?.let {
+                                viewModel.namedReactions.ensureLoaded()
+                                viewModel.namedReactions.stepsFor(it)
+                            },
+                            shortLabelOf = { viewModel.namedReactions.shortLabel(it) },
                         )
                         SnackbarHost(
                             hostState = snackbarHostState,

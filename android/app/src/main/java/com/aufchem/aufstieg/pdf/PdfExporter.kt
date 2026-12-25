@@ -14,6 +14,7 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.aufchem.aufstieg.data.CatalogItem
+import com.aufchem.aufstieg.data.NamedReactionsRepository
 import com.aufchem.aufstieg.data.SequenceModel
 import com.aufchem.aufstieg.layout.PDF_SNAKE_CONFIG
 import com.aufchem.aufstieg.layout.SnakeBoard
@@ -47,13 +48,46 @@ object PdfExporter {
         item: CatalogItem,
         sequence: SequenceModel,
         revealedNodeIndices: Set<Int> = emptySet(),
+        highlightedSteps: Map<Int, List<String>>? = null,
+        shortLabelOf: (String) -> String = { it },
+        ruLabelOf: (String) -> String = { it },
     ): Uri = withContext(Dispatchers.Default) {
         val pageBoardH = if (sequence.citation != null) SnakeLayoutEngine.A4_PAGE_H_CIT else SnakeLayoutEngine.A4_PAGE_H
-        val board = SnakeLayoutEngine.build(
+        val board1 = SnakeLayoutEngine.build(
             sequence = sequence,
             cfg = PDF_SNAKE_CONFIG,
             pageW = SnakeLayoutEngine.A4_PAGE_W,
             pageH = pageBoardH,
+        )
+        val hasAnyRxn = highlightedSteps?.values?.any { it.isNotEmpty() } == true
+        val seq2 = if (hasAnyRxn) {
+            sequence.copy(
+                steps = sequence.steps.mapIndexed { idx, step ->
+                    val names = highlightedSteps?.get(idx)
+                    if (names.isNullOrEmpty()) step
+                    else step.copy(
+                        reaction = step.reaction.copy(
+                            reagent = NamedReactionsRepository.captionedReagent(
+                                original = step.reaction.reagent,
+                                names = names,
+                                shortLabelOf = shortLabelOf,
+                                revealed = true,
+                                dark = false,
+                                pillHeight = 48,
+                                gap = 10,
+                                fontSize = 28f,
+                            )
+                        )
+                    )
+                }
+            )
+        } else sequence
+        val cfg2 = if (hasAnyRxn) PDF_SNAKE_CONFIG.copy(turnBlobPad = 108f) else PDF_SNAKE_CONFIG
+        val board2 = SnakeLayoutEngine.build(
+            sequence = seq2,
+            cfg = cfg2,
+            pageW = SnakeLayoutEngine.A4_PAGE_W,
+            pageH = pageBoardH - if (hasAnyRxn) 24f else 0f,
         )
 
         val pdf = PdfDocument()
@@ -64,7 +98,7 @@ object PdfExporter {
                 pageNumber = 1,
                 item = item,
                 sequence = sequence,
-                board = board,
+                board = board1,
                 showAnswers = false,
                 revealedNodeIndices = revealedNodeIndices,
                 logoBitmap = logoBitmap,
@@ -74,10 +108,12 @@ object PdfExporter {
                 pageNumber = 2,
                 item = item,
                 sequence = sequence,
-                board = board,
+                board = board2,
                 showAnswers = true,
                 revealedNodeIndices = emptySet(),
                 logoBitmap = logoBitmap,
+                highlightedSteps = highlightedSteps,
+                ruLabelOf = ruLabelOf,
             )
 
             val dir = File(context.cacheDir, "pdfs").apply { mkdirs() }
@@ -117,6 +153,8 @@ object PdfExporter {
         showAnswers: Boolean,
         revealedNodeIndices: Set<Int>,
         logoBitmap: Bitmap?,
+        highlightedSteps: Map<Int, List<String>>? = null,
+        ruLabelOf: (String) -> String = { it },
     ) {
         val pageInfo = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNumber).create()
         val page = pdf.startPage(pageInfo)
@@ -127,9 +165,14 @@ object PdfExporter {
 
         drawHeader(canvas, item, sequence, showAnswers)
 
-        // Compute scale to fit board neatly between header and footer
+        val uniqueRxns = if (showAnswers && highlightedSteps != null) {
+            highlightedSteps.keys.sorted().flatMap { highlightedSteps[it].orEmpty() }.distinct()
+        } else emptyList()
+        val legendH = if (uniqueRxns.isNotEmpty()) 18f else 0f
+
+        // Compute scale to fit board neatly between header and footer/legend
         val availW = PAGE_W - 2f * MARGIN_X
-        val availH = PAGE_H - HEADER_H - FOOTER_H - 12f
+        val availH = PAGE_H - HEADER_H - FOOTER_H - legendH - 12f
         val scale = min(availW / max(1f, board.width), availH / max(1f, board.height))
         val drawW = board.width * scale
         val drawH = board.height * scale
@@ -142,7 +185,7 @@ object PdfExporter {
 
         val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-        // Draw arrows
+        // Draw arrows (colored on page 2 when step has named reaction)
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(30, 41, 59)
             strokeWidth = max(4.5f, 1.35f / scale)
@@ -157,6 +200,10 @@ object PdfExporter {
         val headW = headLen * 0.45f
 
         for (a in board.arrows) {
+            val rxns = if (showAnswers) highlightedSteps?.get(a.stepIndex) else null
+            val col = if (!rxns.isNullOrEmpty()) NamedReactionsRepository.colorIntForId(rxns[0], false) else Color.rgb(30, 41, 59)
+            arrowPaint.color = col
+            arrowFillPaint.color = col
             val angle = atan2((a.y2 - a.y1).toDouble(), (a.x2 - a.x1).toDouble()).toFloat()
             val ex = a.x2 - cos(angle) * (headLen * 0.7f)
             val ey = a.y2 - sin(angle) * (headLen * 0.7f)
@@ -213,6 +260,26 @@ object PdfExporter {
         }
 
         canvas.restore()
+
+        if (uniqueRxns.isNotEmpty() && highlightedSteps != null) {
+            val stripText = "Именные реакции: " + uniqueRxns.joinToString(" · ") { id ->
+                val stepNums = highlightedSteps.entries
+                    .filter { it.value.contains(id) }
+                    .map { it.key + 1 }
+                    .sorted()
+                    .joinToString(", ")
+                "${ruLabelOf(id)} (ст. $stepNums)"
+            }
+            val legendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(51, 65, 85)
+                textSize = 7.6f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            val yTop = PAGE_H - FOOTER_H
+            val fm = legendPaint.fontMetrics
+            val ly = yTop - legendH / 2f - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(stripText.take(165), MARGIN_X, ly, legendPaint)
+        }
 
         drawFooter(canvas, sequence, logoBitmap)
         pdf.finishPage(page)

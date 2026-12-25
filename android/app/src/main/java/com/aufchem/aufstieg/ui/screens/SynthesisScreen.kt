@@ -111,6 +111,8 @@ fun SynthesisScreen(
     onExportPdf: (Set<Int>) -> Unit,
     onPushSubsequence: (SequenceModel) -> Unit,
     onStepChanged: (Int) -> Unit,
+    highlightedSteps: Map<Int, List<String>>? = null,
+    shortLabelOf: (String) -> String = { it },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -329,6 +331,8 @@ fun SynthesisScreen(
                             sequence = activeSeq,
                             revealedNodes = revealedSchemeNodes,
                             onRevealedNodesChange = { revealedSchemeNodes = it },
+                            highlightedSteps = if (!state.isInSubsequence) highlightedSteps else null,
+                            shortLabelOf = shortLabelOf,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
