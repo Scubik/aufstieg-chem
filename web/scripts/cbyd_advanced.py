@@ -161,6 +161,23 @@ ADV_NAMES = {
     "Woodward Reaction": r"\bwoodward\W*reaction\b",
     "Wulff-Dötz Reaction": r"wulff\W*d[oö]tz|\bd[oö]tz\b",
     "Zincke Reaction": r"\bzincke\b",
+    # Level 5 ("5. Очень сложные") remaining 16 distinct entries (+5 synonyms in namedReactions.ts)
+    "Arndt-Eistert Synthesis": r"arndt\W*eistert",
+    "Butlerov Formose Reaction": r"butlerov|formose",
+    "Catellani Reaction": r"\bcatellani\b",
+    "Corey-Seebach Reaction": r"corey\W*seebach",
+    "Directed ortho Metalation": r"directed\W*ortho\W*metal|\bdom\b",
+    "Gattermann Reaction": r"\bgattermann\b(?!\W*koch)",
+    "Lebedev Synthesis": r"\blebedev\b",
+    "Lobry-de Bruyn-van Ekenstein Rearrangement": r"lobry\W*de\W*bruyn|ekenstein",
+    "Markovnikov's Rule": r"markovnikov",
+    "Norrish Reaction": r"\bnorrish\b",
+    "Nucleophilic Substitution (S N 1 / S N 2)": r"\bsn[12]\b.*substit|nucleophilic\W*substitution",
+    "Ring Opening Metathesis (Polymerization)": r"\bromp\b|ring\W*opening\W*metathesis",
+    "Robinson Annulation": r"robinson\W*annul",
+    "Saytzeff's Rule": r"saytzeff|zaitsev",
+    "Seebach Umpolung": r"seebach\W*umpolung",
+    "Torgov Synthesis": r"\btorgov\b",
 }
 
 A_SHAD = "Sharpless Asymmetric Dihydroxylation"
@@ -482,3 +499,37 @@ def advanced(a, b, text, t, common, new, lost_pi, found, explicit):
             found.discard("Cross Metathesis")
     if A_OXC in found and A_COP not in explicit:
         found.discard(A_COP)
+    # Level 5 structural: Robinson Annulation (tandem Michael + Aldol forming cyclohexenone)
+    if (
+        "Michael Addition" in found
+        and "Aldol Condensation" in found
+        and any(
+            len(ring) == 6
+            and any(b.carbonyl(x) for x in ring)
+            and any(b.bond(ring[k], ring[(k + 1) % 6]) == 2 for k in range(6))
+            for ring in b.sixes
+            if all(b.el[x] == "C" for x in ring)
+        )
+    ):
+        found.add("Robinson Annulation")
+    # Arndt-Eistert homologation (acid chloride/acid + CH2N2 + Ag/hv/H2O)
+    if (
+        has(r"ch2n2|diazomethane|tmschn2")
+        and has(r"ag2o|agbz|ag\(o|arndt")
+        and any(a.carbonyl(i) and (a.near(i, "Cl") or a.near(i, "O")) for i in common if a.el[i] == "C")
+        and any(b.carbonyl(j) and (b.near(j, "O") or b.near(j, "N")) for j in common if b.el[j] == "C")
+    ):
+        found.add("Arndt-Eistert Synthesis")
+    # Corey-Seebach dithiane umpolung alkylation
+    if (
+        has(r"dithian|n-?buli|buli")
+        and any(
+            len(a.near(i, "S")) == 2 and a.h[i] > b.h[i]
+            and any(b.bond(i, j) == 1 and not a.bond(i, j) for j in b.near(i, "C") & common)
+            for i in common if a.el[i] == "C"
+        )
+    ):
+        found.add("Corey-Seebach Reaction")
+    # Catellani reaction (Pd + norbornene)
+    if has(r"pd|palladium") and has(r"norbornen|\bnbe\b"):
+        found.add("Catellani Reaction")

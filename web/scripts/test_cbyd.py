@@ -265,9 +265,10 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(levels), set(rx.NAMES))
         self.assertEqual(sum(v == 1 for v in levels.values()), 40)
         self.assertEqual(sum(v == 2 for v in levels.values()), 111)
-        self.assertEqual(sum(v == 3 for v in levels.values()), 47)
+        self.assertEqual(sum(v == 3 for v in levels.values()), 46)
         self.assertEqual(sum(v == 4 for v in levels.values()), 168)
-        self.assertEqual(len(levels), 366)
+        self.assertEqual(sum(v == 5 for v in levels.values()), 16)
+        self.assertEqual(len(levels), 381)
 
     def test_branched_routes_and_examples(self):
         self.assertEqual(self.items["Strychnine_2011_MacMillan"]["target"], 12)

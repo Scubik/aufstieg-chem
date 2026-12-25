@@ -122,7 +122,7 @@ export const ModernApp: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('./data/test2_named_reactions_index.json?v=10')
+    fetch('./data/test2_named_reactions_index.json?v=11')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { chains?: Record<string, { rxns: string[]; steps: Record<number, string[]> }> } | null) => {
         if (!cancelled && data?.chains) setRxnChains(data.chains);

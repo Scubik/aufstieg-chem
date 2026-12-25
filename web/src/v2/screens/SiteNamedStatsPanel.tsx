@@ -91,7 +91,7 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
     if (cachedIndex) return;
     let cancelled = false;
     setLoading(true);
-    fetch('./data/test2_named_reactions_index.json?v=10')
+    fetch('./data/test2_named_reactions_index.json?v=11')
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<Test2IndexPayload>;

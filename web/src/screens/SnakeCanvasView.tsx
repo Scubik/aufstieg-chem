@@ -1,4 +1,4 @@
-import { REACTION_MAP, reactionColorById, reactionStyleById } from '../data/namedReactions';
+import { REACTION_MAP, reactionColorById } from '../data/namedReactions';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, Maximize2, Minus, Plus } from 'lucide-react';
 import type { ChemBitmap, SequenceModel } from '../types/models';
@@ -17,38 +17,79 @@ interface SnakeCanvasViewProps {
 }
 
 // Reserve space before placing nodes and turns. Captions participate in board bounds.
-function captionedReagent(original: ChemBitmap | null, names: string[], active: string | null): ChemBitmap {
+function captionedReagent(
+  original: ChemBitmap | null,
+  names: string[],
+  active: string | null,
+  revealed: boolean,
+  dark: boolean,
+): ChemBitmap {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   const font = '600 35px "Segoe UI", sans-serif';
   ctx.font = font;
-  const lines = names.map(name => {
-    const label = REACTION_MAP[name]?.short ?? name;
-    return { name, label, width: Math.ceil(ctx.measureText(label).width) + 52 };
-  });
-  const width = Math.max(original?.width ?? 0, ...lines.map(l => l.width));
-  const offset = lines.length * 72;
+  const lines = revealed
+    ? names.map((name) => {
+        const label = REACTION_MAP[name]?.short ?? name;
+        return { name, label, width: Math.ceil(ctx.measureText(label).width) + 52 };
+      })
+    : [
+        {
+          name: '__hidden__',
+          label: names.length > 1 ? `Реакции (${names.length})` : 'Реакция',
+          width: Math.ceil(ctx.measureText(names.length > 1 ? `Реакции (${names.length})` : 'Реакция').width) + 46,
+        },
+      ];
+  // Always reserve height matching the full revealed pill stack so toggling never shifts layout
+  const maxLines = Math.max(1, names.length);
+  const fullW = Math.max(
+    original?.width ?? 0,
+    ...lines.map((l) => l.width),
+    ...names.map((name) => Math.ceil(ctx.measureText(REACTION_MAP[name]?.short ?? name).width) + 52),
+  );
+  const offset = maxLines * 72;
   const height = offset + (original?.height ?? 0);
-  canvas.width = width;
+  canvas.width = fullW;
   canvas.height = height;
   ctx.font = font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  lines.forEach(({name, label, width: w}, i) => {
-    const color = reactionColorById(name);
-    const y = 72 * i + 3;
+
+  if (revealed) {
+    lines.forEach(({ name, label, width: w }, i) => {
+      const color = reactionColorById(name, dark);
+      const y = 72 * i + 3;
+      ctx.beginPath();
+      ctx.roundRect((fullW - w) / 2 + 2, y, w - 4, 56, 16);
+      ctx.fillStyle = name === active ? color : dark ? '#0D1117' : '#fff';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = name === active ? (dark ? '#0f172a' : '#fff') : color;
+      ctx.fillText(label, fullW / 2, y + 27);
+    });
+  } else {
+    const { label, width: w } = lines[0];
+    const y = (maxLines - 1) * 72 + 3;
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect((width - w) / 2 + 2, y, w - 4, 56, 16);
-    ctx.fillStyle = name === active ? color : '#fff';
+    ctx.roundRect((fullW - w) / 2 + 2, y, w - 4, 56, 16);
+    ctx.fillStyle = dark ? '#1E293B' : '#F1F5F9';
     ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 7]);
+    ctx.strokeStyle = dark ? '#475569' : '#94A3B8';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctx.fillStyle = name === active ? '#fff' : color;
-    ctx.fillText(label, width / 2, y + 27);
-  });
-  if (original) ctx.drawImage(original.canvas, (width - original.width) / 2, offset, original.width, original.height);
-  return { canvas, width, height, isColored: true };
+    ctx.restore();
+    ctx.fillStyle = dark ? '#94A3B8' : '#64748B';
+    ctx.fillText(label, fullW / 2, y + 28);
+  }
+
+  if (original) {
+    ctx.drawImage(original.canvas, (fullW - original.width) / 2, offset, original.width, original.height);
+  }
+  return { canvas, width: fullW, height, isColored: true };
 }
 
 function tintCanvas(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
@@ -76,19 +117,40 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Named reactions on the scheme start HIDDEN and toggle open/closed on LKM click
+  const [revealedReactions, setRevealedReactions] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    setRevealedReactions(new Set());
+  }, [sequence]);
+
+  const useDarkBoard = isDark && adaptiveDark;
+  const inkColor = useDarkBoard ? '#E6EDF3' : '#0F172A';
+
+  const rxnStepIndices = useMemo(
+    () =>
+      Object.entries(highlightedSteps ?? {})
+        .filter(([, arr]) => arr.length > 0)
+        .map(([k]) => Number(k)),
+    [highlightedSteps],
+  );
 
   const board = useMemo(() => {
     if (!highlightedSteps) return buildSnakeBoard(sequence, SCREEN_SNAKE_CONFIG);
     const steps = sequence.steps.map((step, index) => {
       const names = highlightedSteps[index];
       if (!names?.length) return step;
-      const reagent = captionedReagent(step.reaction.reagent, names, activeHighlightReaction);
+      const reagent = captionedReagent(
+        step.reaction.reagent,
+        names,
+        activeHighlightReaction,
+        revealedReactions.has(index),
+        useDarkBoard,
+      );
       return { ...step, reaction: { ...step.reaction, reagent } };
     });
     return buildSnakeBoard({ ...sequence, steps }, { ...SCREEN_SNAKE_CONFIG, turnBlobPad: 124, reserveCaptions: true });
-  }, [sequence, highlightedSteps, activeHighlightReaction]);
-  const useDarkBoard = isDark && adaptiveDark;
-  const inkColor = useDarkBoard ? '#E6EDF3' : '#0F172A';
+  }, [sequence, highlightedSteps, activeHighlightReaction, revealedReactions, useDarkBoard]);
 
   // Prepare tinted monochrome canvases once per board/theme
   const drawableMap = useMemo(() => {
@@ -112,11 +174,15 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     () => board.nodes.filter((n) => n.hiddenByDefault).length,
     [board],
   );
-  const allRevealed = hiddenCount > 0 && revealedNodes.size >= hiddenCount;
+  const allRevealed =
+    (hiddenCount === 0 || revealedNodes.size >= hiddenCount) &&
+    (rxnStepIndices.length === 0 || rxnStepIndices.every((i) => revealedReactions.has(i))) &&
+    (hiddenCount > 0 || rxnStepIndices.length > 0);
 
   const transformRef = useRef({ scale: 1, panX: 0, panY: 0, fitScale: 1 });
   const [size, setSize] = useState({ w: 300, h: 300 });
   const fittedBoardRef = useRef<typeof board | null>(null);
+  const fittedSeqRef = useRef<SequenceModel | null>(null);
   const drawRef = useRef<() => void>(() => {});
 
   const draw = useCallback(() => {
@@ -155,11 +221,12 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
 
     for (const a of board.arrows) {
       const rxns = highlightedSteps?.[a.stepIndex];
-      const hasRxn = Boolean(rxns && rxns.length > 0);
+      const rxnRevealed = revealedReactions.has(a.stepIndex);
+      const hasRxn = Boolean(rxns && rxns.length > 0 && rxnRevealed);
       const isFocused = Boolean(
         hasRxn && activeHighlightReaction && rxns!.includes(activeHighlightReaction),
       );
-      const primary = isFocused ? activeHighlightReaction : rxns?.[0];
+      const primary = hasRxn ? (isFocused ? activeHighlightReaction : rxns?.[0]) : undefined;
       const strokeCol = primary ? reactionColorById(primary, useDarkBoard) : inkColor;
 
       const angle = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
@@ -251,7 +318,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     }
 
     ctx.restore();
-  }, [board, drawableMap, inkColor, revealedNodes, size, useDarkBoard, highlightedSteps, activeHighlightReaction]);
+  }, [board, drawableMap, inkColor, revealedNodes, revealedReactions, size, useDarkBoard, highlightedSteps, activeHighlightReaction]);
 
   const resetFit = useCallback(() => {
     // Compute tight bounding box across nodes, labels, and arrows for accurate fit-to-screen
@@ -293,8 +360,9 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
       panY: size.h / 2 - cy * fitScale,
     };
     fittedBoardRef.current = board;
+    fittedSeqRef.current = sequence;
     drawRef.current();
-  }, [board, size]);
+  }, [board, sequence, size]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -322,13 +390,13 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     const resized =
       Math.abs(size.w - fittedSizeRef.current.w) > 16 ||
       Math.abs(size.h - fittedSizeRef.current.h) > 16;
-    if (fittedBoardRef.current !== board || resized) {
+    if (fittedSeqRef.current !== sequence || resized) {
       fittedSizeRef.current = { w: size.w, h: size.h };
       resetFit();
     } else {
       drawRef.current();
     }
-  }, [board, size.w, size.h, resetFit]);
+  }, [sequence, board, size.w, size.h, resetFit]);
 
   useEffect(() => {
     draw();
@@ -454,23 +522,23 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         return;
       }
 
-      // Clicking a named reaction label on an arrow reveals that step's product
+      // Clicking a named reaction pill/label toggles that reaction open/closed on LKM
       const hitLabel = board.labels.find(
         (l) =>
           highlightedSteps?.[l.stepIndex]?.length &&
-          bx >= l.x - 10 &&
-          bx <= l.x + l.width + 10 &&
-          by >= l.y - 10 &&
-          by <= l.y + l.height + 10,
+          bx >= l.x - 14 &&
+          bx <= l.x + l.width + 14 &&
+          by >= l.y - 14 &&
+          by <= l.y + l.height + 14,
       );
       if (hitLabel) {
-        const prodNode = board.nodes.find((n) => n.index === hitLabel.stepIndex + 1);
-        if (prodNode && prodNode.hiddenByDefault && !revealedNodes.has(prodNode.index)) {
-          hapticLight();
-          const next = new Set(revealedNodes);
-          next.add(prodNode.index);
-          onRevealedNodesChange(next);
-        }
+        hapticLight();
+        setRevealedReactions((prev) => {
+          const next = new Set(prev);
+          if (next.has(hitLabel.stepIndex)) next.delete(hitLabel.stepIndex);
+          else next.add(hitLabel.stepIndex);
+          return next;
+        });
         return;
       }
 
@@ -515,46 +583,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     }
   };
 
-  const jumps = Object.entries(highlightedSteps ?? {}).flatMap(([step, names]) =>
-    names.map(name => ({ step: Number(step), name }))
-  ).sort((a,b) => Number(b.name === activeHighlightReaction) - Number(a.name === activeHighlightReaction));
-
-  function jumpTo(index: number) {
-    const labels = board.labels.filter(l => l.stepIndex === index);
-    if (!labels.length) return;
-    const left = Math.min(...labels.map(l => l.x));
-    const top = Math.min(...labels.map(l => l.y));
-    const width = Math.max(...labels.map(l => l.x + l.width)) - left;
-    const height = Math.max(...labels.map(l => l.y + l.height)) - top;
-    const t = transformRef.current;
-    t.scale = Math.max(t.fitScale, Math.min(1.25, size.w * .83 / width, size.h * .66 / height));
-    t.panX = size.w / 2 - (left + width / 2) * t.scale;
-    t.panY = size.h * .45 - (top + height / 2) * t.scale;
-    draw();
-  }
-
   return (
-    <>
-    {jumps.length > 0 && (
-      <nav aria-label="Именные реакции на схеме" className="rxn-jumps">
-        {jumps.map(({step, name}) => (
-          <button type="button" className="v2-chip" key={step + name}
-            style={reactionStyleById(name, isDark, activeHighlightReaction === name)}
-            title={`${REACTION_MAP[name]?.ru ?? name} (${name})`}
-            onClick={() => {
-              jumpTo(step);
-              const prodNode = board.nodes.find((n) => n.index === step + 1);
-              if (prodNode && prodNode.hiddenByDefault && !revealedNodes.has(prodNode.index)) {
-                const next = new Set(revealedNodes);
-                next.add(prodNode.index);
-                onRevealedNodesChange(next);
-              }
-            }}>
-            {step + 1} · {REACTION_MAP[name]?.short ?? name}
-          </button>
-        ))}
-      </nav>
-    )}
     <div ref={containerRef} className="snake-container">
       <canvas
         ref={canvasRef}
@@ -591,7 +620,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         >
           <Plus size={18} />
         </button>
-        {hiddenCount > 0 && (
+        {(hiddenCount > 0 || rxnStepIndices.length > 0) && (
           <button
             type="button"
             className="snake-reveal-all-btn"
@@ -599,10 +628,12 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
               hapticLight();
               if (allRevealed) {
                 onRevealedNodesChange(new Set());
+                setRevealedReactions(new Set());
               } else {
                 onRevealedNodesChange(
                   new Set(board.nodes.filter((n) => n.hiddenByDefault).map((n) => n.index)),
                 );
+                setRevealedReactions(new Set(rxnStepIndices));
               }
             }}
             aria-label={allRevealed ? 'Скрыть всё' : 'Открыть всё'}
@@ -614,6 +645,5 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         )}
       </div>
     </div>
-    </>
   );
 };

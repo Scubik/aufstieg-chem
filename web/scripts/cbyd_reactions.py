@@ -1458,8 +1458,7 @@ def remaining_simple(a, b, t, common, new, lost_pi, found):
             found.discard(general)
 
 
-# Level 3 ("3. Средние"): 32 new rules (+ 6 synonyms mapped in namedReactions.ts)
-M10 = "Aldol Addition"
+# Level 3 ("3. Средние"): 31 new rules (Aldol Addition merged into Aldol Condensation)
 M12 = "Alkyne Metathesis"
 M23 = "Bamford-Stevens Reaction"
 M26 = "Barton Decarboxylation"
@@ -1494,7 +1493,6 @@ M405 = "Vicarious Nucleophilic Substitution"
 
 NAMES.update(
     {
-        M10: r"\baldol\W*add",
         M12: r"\balkyne\W*metathesis|\brcam\b",
         M23: r"\bbamford\W*stevens\b",
         M26: r"\bbarton\W*decarbox",
@@ -1645,17 +1643,7 @@ def medium(a, b, text, t, common, new, lost_pi, found, explicit):
             if ord_ij != 1:
                 continue
 
-            # Aldol Addition (non-dehydrated beta-hydroxy carbonyl)
-            if (
-                ket_or_ald(a, i)
-                and b.alcohol(i)
-                and not b.carbonyl(i)
-                and not any(a.near(j, x) for x in ("Br", "Cl", "I", "P", "Mg", "Zn", "Sn", "B", "Si"))
-                and a.h[j] > b.h[j]
-                and any(a.carbonyl(c) and b.carbonyl(c) for c in a.near(j, "C"))
-                and not has(r"reformatsky|barbier|smi2|pinacol|mukaiyama")
-            ):
-                found.add(M10)
+            # Aldol Addition is merged into Aldol Condensation to avoid duplicate badges.
 
             # Mukaiyama Aldol Addition (silyl enol ether or ketene silyl acetal -> beta-OH/OR carbonyl)
             if (

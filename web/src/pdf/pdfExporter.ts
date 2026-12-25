@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import type { CatalogItem, SequenceModel } from '../types/models';
+import type { CatalogItem, ChemBitmap, SequenceModel } from '../types/models';
 import {
   A4_PAGE_H,
   A4_PAGE_H_CIT,
@@ -60,6 +60,63 @@ function drawRoundedRect(
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+// Reserve real layout height above each reagent bitmap so named-reaction pills
+// NEVER collide with reagents, yields, arrows, or neighboring structures.
+function captionedPdfReagent(original: ChemBitmap | null, names: string[]): ChemBitmap {
+  const pillH = 50;
+  const pillGap = 10;
+  const font = '600 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const measCanvas = document.createElement('canvas');
+  const mctx = measCanvas.getContext('2d')!;
+  mctx.font = font;
+
+  const pills = names.map((name) => {
+    const label = REACTION_MAP[name]?.short ?? name;
+    const width = Math.ceil(mctx.measureText(label).width) + 42;
+    return { name, label, width };
+  });
+
+  const maxPillW = Math.max(...pills.map((p) => p.width));
+  const width = Math.max(original?.width ?? 0, maxPillW) + 8;
+  const stackH = pills.length * pillH + (pills.length - 1) * pillGap;
+  const topPad = stackH + 16;
+  const height = topPad + (original?.height ?? 0);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  pills.forEach(({ name, label, width: pw }, i) => {
+    const col = reactionColorById(name, false);
+    const px = (width - pw) / 2;
+    const py = i * (pillH + pillGap) + 2;
+    drawRoundedRect(ctx, px, py, pw, pillH - 4, (pillH - 4) / 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.fillText(label, width / 2, py + (pillH - 4) / 2 + 1);
+  });
+
+  if (original) {
+    ctx.drawImage(
+      original.canvas,
+      (width - original.width) / 2,
+      topPad,
+      original.width,
+      original.height,
+    );
+  }
+
+  return { canvas, width, height, isColored: true };
 }
 
 function renderPdfPageToCanvas(
@@ -128,9 +185,21 @@ function renderPdfPageToCanvas(
   ctx.lineTo(PAGE_W - MARGIN_X, HEADER_H);
   ctx.stroke();
 
+  // Check if page 2 needs a dedicated legend bar above the footer
+  const uniqueRxns = showAnswers && highlightedSteps
+    ? Array.from(
+        new Set(
+          Object.keys(highlightedSteps)
+            .sort((x, y) => Number(x) - Number(y))
+            .flatMap((k) => highlightedSteps[Number(k)] ?? []),
+        ),
+      )
+    : [];
+  const legendH = uniqueRxns.length > 0 ? 18 : 0;
+
   // Board
   const availW = PAGE_W - 2 * MARGIN_X;
-  const availH = PAGE_H - HEADER_H - FOOTER_H - 12;
+  const availH = PAGE_H - HEADER_H - FOOTER_H - legendH - 12;
   const scale = Math.min(availW / Math.max(1, board.width), availH / Math.max(1, board.height));
   const drawW = board.width * scale;
   const drawH = board.height * scale;
@@ -141,7 +210,7 @@ function renderPdfPageToCanvas(
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
 
-  // Arrows (page 2 colors arrows that have named reactions)
+  // Arrows (colored on page 2 for steps with named reactions)
   const strokeW = Math.max(4.5, 1.35 / scale);
   const headLen = Math.max(22, 6.5 / scale);
   const headW = headLen * 0.45;
@@ -167,39 +236,11 @@ function renderPdfPageToCanvas(
     ctx.lineTo(a.x2 - Math.cos(angle) * headLen - Math.sin(angle) * headW, a.y2 - Math.sin(angle) * headLen + Math.cos(angle) * headW);
     ctx.closePath();
     ctx.fill();
-
-    // Draw compact named-reaction pill below/above arrow on Page 2 (answers)
-    if (stepRxns?.length) {
-      const mx = (a.x1 + a.x2) / 2;
-      const my = (a.y1 + a.y2) / 2;
-      const fontSize = Math.max(24, Math.min(34, 8.5 / scale));
-      ctx.save();
-      ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      stepRxns.slice(0, 2).forEach((rxnId, ri) => {
-        const lbl = REACTION_MAP[rxnId]?.short ?? rxnId;
-        const col = reactionColorById(rxnId, false);
-        const tw = ctx.measureText(lbl).width + fontSize * 0.9;
-        const th = fontSize * 1.45;
-        const px = mx - tw / 2;
-        const py = my + fontSize * 1.0 + ri * (th + fontSize * 0.25);
-        drawRoundedRect(ctx, px, py, tw, th, th / 2);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = Math.max(2.5, 0.9 / scale);
-        ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.fillText(lbl, mx, py + th / 2 + fontSize * 0.04);
-      });
-      ctx.restore();
-    }
   }
   ctx.strokeStyle = '#1E293B';
   ctx.fillStyle = '#1E293B';
 
-  // Reaction labels
+  // Reaction labels (already contain cleanly reserved pills above reagents on page 2!)
   for (const l of board.labels) {
     ctx.drawImage(l.bitmap.canvas, l.x, l.y, l.width, l.height);
   }
@@ -233,36 +274,28 @@ function renderPdfPageToCanvas(
 
   ctx.restore();
 
-  // On Page 2, show a compact named-reactions summary strip right above the footer if present
-  if (showAnswers && highlightedSteps) {
-    const uniqueRxns = Array.from(
-      new Set(
-        Object.keys(highlightedSteps)
-          .sort((x, y) => Number(x) - Number(y))
-          .flatMap((k) => highlightedSteps[Number(k)] ?? []),
-      ),
-    );
-    if (uniqueRxns.length > 0) {
-      const stripText = 'Именные реакции: ' + uniqueRxns
-        .map((id) => {
-          const stepNums = Object.entries(highlightedSteps)
-            .filter(([, arr]) => arr.includes(id))
-            .map(([s]) => Number(s) + 1)
-            .sort((a, b) => a - b)
-            .join(', ');
-          return `${REACTION_MAP[id]?.ru ?? id} (ст. ${stepNums})`;
-        })
-        .join(' · ');
-      ctx.save();
-      ctx.fillStyle = '#334155';
-      ctx.font = '600 8px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(stripText, MARGIN_X, PAGE_H - FOOTER_H - 4, PAGE_W - MARGIN_X * 2);
-      ctx.restore();
-    }
+  // Dedicated legend strip cleanly separated from footer & citation
+  const yTop = PAGE_H - FOOTER_H;
+  if (uniqueRxns.length > 0 && highlightedSteps) {
+    const stripText = 'Именные реакции: ' + uniqueRxns
+      .map((id) => {
+        const stepNums = Object.entries(highlightedSteps)
+          .filter(([, arr]) => arr.includes(id))
+          .map(([s]) => Number(s) + 1)
+          .sort((a, b) => a - b)
+          .join(', ');
+        return `${REACTION_MAP[id]?.ru ?? id} (ст. ${stepNums})`;
+      })
+      .join(' · ');
+    ctx.save();
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 8px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(stripText, MARGIN_X, yTop - legendH / 2, PAGE_W - MARGIN_X * 2);
+    ctx.restore();
   }
 
   // Footer
-  const yTop = PAGE_H - FOOTER_H;
   ctx.strokeStyle = '#E2E8F0';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
@@ -305,13 +338,34 @@ export async function exportSynthesisPdf(
   highlightedSteps?: Record<number, string[]>,
 ): Promise<void> {
   const pageBoardH = sequence.citation ? A4_PAGE_H_CIT : A4_PAGE_H;
-  const board = buildSnakeBoard(sequence, PDF_SNAKE_CONFIG, A4_PAGE_W, pageBoardH);
+  const board1 = buildSnakeBoard(sequence, PDF_SNAKE_CONFIG, A4_PAGE_W, pageBoardH);
+
+  // Page 2 reserves exact vertical space above each reagent for its named-reaction pill(s)
+  const hasAnyRxn = Boolean(highlightedSteps && Object.values(highlightedSteps).some((a) => a.length > 0));
+  const seq2: SequenceModel = hasAnyRxn
+    ? {
+        ...sequence,
+        steps: sequence.steps.map((step, index) => {
+          const names = highlightedSteps?.[index];
+          if (!names?.length) return step;
+          return {
+            ...step,
+            reaction: { ...step.reaction, reagent: captionedPdfReagent(step.reaction.reagent, names) },
+          };
+        }),
+      }
+    : sequence;
+  const cfg2 = hasAnyRxn
+    ? { ...PDF_SNAKE_CONFIG, turnBlobPad: 112, reserveCaptions: true }
+    : PDF_SNAKE_CONFIG;
+  const board2 = buildSnakeBoard(seq2, cfg2, A4_PAGE_W, pageBoardH - (hasAnyRxn ? 24 : 0));
+
   const logoImg = await loadLogoImage();
 
   // Page 1: identical to before (problem sheet, no named reactions revealed)
-  const page1Canvas = renderPdfPageToCanvas(item, sequence, board, false, revealedNodeIndices, logoImg);
-  // Page 2: solutions + named reactions
-  const page2Canvas = renderPdfPageToCanvas(item, sequence, board, true, new Set(), logoImg, highlightedSteps);
+  const page1Canvas = renderPdfPageToCanvas(item, sequence, board1, false, revealedNodeIndices, logoImg);
+  // Page 2: solutions + cleanly laid out named reactions
+  const page2Canvas = renderPdfPageToCanvas(item, sequence, board2, true, new Set(), logoImg, highlightedSteps);
 
   const doc = new jsPDF({
     orientation: 'landscape',
