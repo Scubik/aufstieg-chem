@@ -128,7 +128,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
   admin: 'Админ-панель',
-  developments: 'Разработки',
+  developments: 'В разработке',
   support: 'Поддержать проект',
 };
 
@@ -1424,11 +1424,11 @@ export const ModernApp: React.FC = () => {
               type="button"
               className={`v2-nav-item ${section === 'developments' ? 'active' : ''}`}
               onClick={() => setSection('developments')}
-              title="Разработки"
+              title="В разработке"
             >
               <span className="v2-nav-item-left">
                 <Telescope size={17} />
-                <span className="v2-nav-label">Разработки</span>
+                <span className="v2-nav-label">В разработке</span>
               </span>
             </button>
             <button
@@ -2177,7 +2177,7 @@ export const ModernApp: React.FC = () => {
               >
                 <span className="v2-nav-item-left">
                   <Telescope size={17} />
-                  <span>Разработки</span>
+                  <span>В разработке</span>
                 </span>
               </button>
               <button
