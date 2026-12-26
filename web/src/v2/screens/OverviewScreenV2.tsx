@@ -1,3 +1,4 @@
+import { PeriodicPreview } from '../components/PeriodicPreview';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -637,6 +638,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
             </div>
           </div>
         </section>
+        <PeriodicPreview items={inorganicItems} completed={completedInorganic} onOpen={onOpenPeriodicTable}/>
       </div>
     </div>
   );

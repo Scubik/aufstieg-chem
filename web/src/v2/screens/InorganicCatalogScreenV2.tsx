@@ -1,3 +1,4 @@
+import { CHAIN_BY_Z } from '../components/periodicChains';
 import { track } from '../../data/traffic';
 import { StatusBadge } from '../../Membership';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -53,29 +54,6 @@ for (const g of ELEMENT_GALAXIES) {
     if (s.chainId) STAR_BY_CHAIN_ID.set(s.chainId, s);
   }
 }
-
-const CHAIN_BY_Z = new Map<number, string>([
-  // Period 2
-  [3, 'li'], [4, 'be'], [5, 'b'], [6, 'c'], [7, 'n'], [8, 'o'], [9, 'f'],
-  // Period 3
-  [11, 'na'], [12, 'mg'], [13, 'al'], [14, 'si'], [15, 'p'], [16, 's'], [17, 'cl'],
-  // Period 4
-  [19, 'k'], [20, 'ca'], [21, 'sc'], [22, 'ti'], [23, 'v'], [24, 'cr'], [25, 'mn'],
-  [26, 'fe'], [27, 'co'], [28, 'ni'], [29, 'cu'], [30, 'zn'], [31, 'ga'], [32, 'ge'],
-  [33, 'as'], [34, 'se'], [35, 'br'], [36, 'kr'],
-  // Period 5
-  [37, 'rb'], [38, 'sr'], [39, 'y'], [40, 'zr'], [41, 'nb'], [42, 'mo'], [43, 'tc'],
-  [44, 'ru'], [45, 'rh'], [46, 'pd'], [47, 'ag'], [48, 'cd'], [49, 'in'], [50, 'sn'],
-  [51, 'sb'], [52, 'te'], [53, 'i'], [54, 'xe'],
-  // Period 6
-  [55, 'cs'], [56, 'ba'], [72, 'hf'], [73, 'ta'], [74, 'w'], [75, 're'], [76, 'os'],
-  [77, 'ir'], [78, 'pt'], [79, 'au'], [80, 'hg'], [81, 'tl'], [82, 'pb'], [83, 'bi'],
-  // Lanthanides (aggregate chain)
-  [57, 'ln'], [58, 'ln'], [59, 'ln'], [60, 'ln'], [61, 'ln'], [62, 'ln'], [63, 'ln'],
-  [64, 'ln'], [65, 'ln'], [66, 'ln'], [67, 'ln'], [68, 'ln'], [69, 'ln'], [70, 'ln'], [71, 'ln'],
-  // Actinides
-  [89, 'ac'], [90, 'th'], [91, 'pa'], [92, 'u'], [93, 'np'], [94, 'pu'], [95, 'am'],
-]);
 
 function InteractiveTable({
   items,
