@@ -28,6 +28,7 @@ export const ChemDiagramImage: React.FC<ChemDiagramImageProps> = ({
 }) => {
   const isColored = Boolean(chem?.isColored);
   const needsPaperPlate = isColored || (isDark && !adaptiveDark);
+  const src = useMemo(() => (chem ? getChemDataUrl(chem) : ''), [chem]);
 
   if (svgTuple && !isColored) {
     const [sw, sh, pathD] = svgTuple;
@@ -51,7 +52,6 @@ export const ChemDiagramImage: React.FC<ChemDiagramImageProps> = ({
     return svgEl;
   }
 
-  const src = useMemo(() => (chem ? getChemDataUrl(chem) : ''), [chem]);
   if (!chem) return null;
 
   // Monochrome black-ink PNGs invert cleanly to light ink (#E6EDF3-like) in adaptive dark mode

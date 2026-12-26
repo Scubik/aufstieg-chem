@@ -22,6 +22,7 @@ interface CollectionScreenV2Props {
   searchQuery?: string;
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
   onToggleFavorite: (path: string) => void;
   onToggleCompleted: (path: string) => void;
   onToggleInorganicFavorite: (id: string) => void;
@@ -58,6 +59,7 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
   searchQuery = '',
   isDark,
   adaptiveDark,
+  useSvg = true,
   onToggleFavorite,
   onToggleCompleted,
   onToggleInorganicFavorite,
@@ -288,6 +290,7 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
                         isCompleted={completed.has(item.path)}
                         isDark={isDark}
                         adaptiveDark={adaptiveDark}
+                        useSvg={useSvg}
                         onToggleFavorite={onToggleFavorite}
                         onToggleCompleted={onToggleCompleted}
                         onOpen={onOpenItem}
@@ -334,6 +337,7 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
                         isCompleted
                         isDark={isDark}
                         adaptiveDark={adaptiveDark}
+                        useSvg={useSvg}
                         onToggleFavorite={onToggleFavorite}
                         onToggleCompleted={onToggleCompleted}
                         onOpen={onOpenItem}
@@ -373,6 +377,7 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
                     isCompleted={completed.has(item.path)}
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
+                    useSvg={useSvg}
                     trailingBadge={badge}
                     onToggleFavorite={onToggleFavorite}
                     onToggleCompleted={onToggleCompleted}

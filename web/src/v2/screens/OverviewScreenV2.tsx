@@ -15,8 +15,10 @@ import type {
   GalaxyId,
   HistoryEntry,
   InorganicChainMeta,
+  SvgMoleculeTuple,
 } from '../../types/models';
 import { repository } from '../../data/cbydRepository';
+import { svgRepository } from '../../data/svgRepository';
 import { ELEMENT_GALAXIES, type GalaxyElementStar } from '../../data/galaxies';
 import { ElementGalaxyObservatory } from '../../components/ElementGalaxyObservatory';
 import { ChemDiagramImage } from '../../components/ChemDiagramImage';
@@ -31,6 +33,7 @@ interface OverviewScreenV2Props {
   recentInorganic: InorganicChainMeta[];
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
   onSelectGalaxy: (galaxyId: GalaxyId) => void;
   onOpenInorganicChain: (chainId: string) => void;
   onGoSection: (section: AppSection) => void;
@@ -81,6 +84,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   recentInorganic,
   isDark,
   adaptiveDark,
+  useSvg = true,
   onSelectGalaxy,
   onOpenInorganicChain,
   onGoSection,
@@ -253,6 +257,53 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
     };
   }, [organicPathKey, organicSlots, dailyOrganicItem]);
 
+  const [svgPreviewMap, setSvgPreviewMap] = useState<Record<string, SvgMoleculeTuple | undefined>>(() => {
+    const init: Record<string, SvgMoleculeTuple | undefined> = {};
+    if (!useSvg) return init;
+    for (const slot of organicSlots) {
+      init[slot.item.path] = svgRepository.getCachedTargetSvg(slot.item.path);
+    }
+    if (dailyOrganicItem) {
+      init[dailyOrganicItem.path] = svgRepository.getCachedTargetSvg(dailyOrganicItem.path);
+    }
+    return init;
+  });
+
+  useEffect(() => {
+    if (!useSvg) return;
+    let cancelled = false;
+    const paths = Array.from(
+      new Set([
+        ...organicSlots.map((s) => s.item.path),
+        ...(dailyOrganicItem ? [dailyOrganicItem.path] : []),
+      ]),
+    );
+    const immediate: Record<string, SvgMoleculeTuple | undefined> = {};
+    const toLoad: string[] = [];
+    for (const p of paths) {
+      const cached = svgRepository.getCachedTargetSvg(p);
+      if (cached) immediate[p] = cached;
+      else toLoad.push(p);
+    }
+    if (Object.keys(immediate).length > 0) {
+      setSvgPreviewMap((prev) => ({ ...prev, ...immediate }));
+    }
+    if (toLoad.length === 0) return;
+    Promise.all(
+      toLoad.map((p) => svgRepository.loadTargetSvg(p).then((tup) => [p, tup ?? undefined] as const)),
+    ).then((entries) => {
+      if (cancelled) return;
+      setSvgPreviewMap((prev) => {
+        const next = { ...prev };
+        for (const [p, tup] of entries) next[p] = tup;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [organicPathKey, organicSlots, dailyOrganicItem, useSvg]);
+
   const orgPct =
     allItems.length > 0 ? Math.min(100, (completedOrganic.size / allItems.length) * 100) : 0;
   const inorgPct =
@@ -263,6 +314,9 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
   const dailyStar = dailyInorganicItem ? STAR_BY_CHAIN_ID.get(dailyInorganicItem.id) : undefined;
   const dailyOrganicPreview = dailyOrganicItem
     ? previewMap[dailyOrganicItem.path] ?? repository.getCachedPreview(dailyOrganicItem.path) ?? undefined
+    : undefined;
+  const dailyOrganicSvg = dailyOrganicItem && useSvg
+    ? svgPreviewMap[dailyOrganicItem.path] ?? svgRepository.getCachedTargetSvg(dailyOrganicItem.path)
     : undefined;
 
   return (
@@ -307,6 +361,9 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
               {organicSlots.length > 0 ? (
                 organicSlots.map((slot) => {
                   const preview = previewMap[slot.item.path] ?? repository.getCachedPreview(slot.item.path) ?? undefined;
+                  const svgTuple = useSvg
+                    ? svgPreviewMap[slot.item.path] ?? svgRepository.getCachedTargetSvg(slot.item.path)
+                    : undefined;
                   const metaText =
                     slot.isHistory && slot.history && slot.history.totalSteps > 0
                       ? `Шаг ${Math.min(slot.history.lastStep + 1, slot.history.totalSteps)} из ${slot.history.totalSteps}`
@@ -325,9 +382,10 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                         <span className="v2-resume-meta">{metaText}</span>
                       </div>
                       <div className="v2-resume-plate">
-                        {preview ? (
+                        {preview || svgTuple ? (
                           <ChemDiagramImage
                             chem={preview}
+                            svgTuple={useSvg ? svgTuple : null}
                             alt={slot.item.displayTitle}
                             isDark={isDark}
                             adaptiveDark={adaptiveDark}
@@ -524,9 +582,10 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                   </span>
                 </div>
                 <div className="v2-resume-plate">
-                  {dailyOrganicPreview ? (
+                  {dailyOrganicPreview || dailyOrganicSvg ? (
                     <ChemDiagramImage
                       chem={dailyOrganicPreview}
+                      svgTuple={useSvg ? dailyOrganicSvg : null}
                       alt={dailyOrganicItem.displayTitle}
                       isDark={isDark}
                       adaptiveDark={adaptiveDark}

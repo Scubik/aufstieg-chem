@@ -1880,6 +1880,7 @@ export const ModernApp: React.FC = () => {
               recentInorganic={recentInorganic}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
+              useSvg={organicRenderMode === 'svg'}
               onSelectGalaxy={(galaxyId) => {
                 setInorganicGalaxy(galaxyId);
                 setSection('inorganic');
@@ -2025,6 +2026,7 @@ export const ModernApp: React.FC = () => {
               searchQuery={collectionQuery}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
+              useSvg={organicRenderMode === 'svg'}
               onToggleFavorite={toggleFavorite}
               onToggleCompleted={toggleCompleted}
               onToggleInorganicFavorite={toggleInorganicFavorite}

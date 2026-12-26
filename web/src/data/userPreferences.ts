@@ -78,7 +78,7 @@ export function saveDefaultViewMode(mode: ViewMode): void {
 }
 
 export function loadOrganicRenderMode(): OrganicRenderMode {
-  return readString(KEYS.organicRenderMode) === 'svg' ? 'svg' : 'png';
+  return readString(KEYS.organicRenderMode) === 'png' ? 'png' : 'svg';
 }
 
 export function saveOrganicRenderMode(mode: OrganicRenderMode): void {
