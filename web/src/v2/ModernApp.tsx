@@ -1,6 +1,6 @@
 import { track } from '../data/traffic';
 import { useTraffic } from '../screens/Traffic';
-import { HeaderMembership } from '../Membership';
+import { HeaderMembership, useMembership } from '../Membership';
 import { Developments } from './screens/Developments';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -243,6 +243,9 @@ export const ModernApp: React.FC = () => {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const isAdmin = isAdminUser(authUser);
+  const membership = useMembership();
+  const statsAvailable = isAdmin || !!(authUser && membership?.uid === authUser.uid &&
+    (membership.label === 'Pro' || membership.label === 'Pro+'));
 
   const latestSyncDataRef = useRef<UserSyncData>({
     favorites: favoritesList,
@@ -289,7 +292,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if ((section === 'admin' || section === 'stats') && !isAdmin) {
+    if (section === 'admin' && !isAdmin) {
       setSection('overview');
     }
   }, [section, isAdmin]);
@@ -380,7 +383,7 @@ export const ModernApp: React.FC = () => {
     section === 'ptable' ||
     section === 'resources' ||
     section === 'collection' ||
-    section === 'stats';
+    (section === 'stats' && statsAvailable);
 
   useEffect(() => {
     if (section !== 'ptable') {
@@ -1368,19 +1371,17 @@ export const ModernApp: React.FC = () => {
               </span>
             </button>
 
-            {isAdmin && (
-              <button
-                type="button"
-                className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
-                onClick={() => setSection('stats')}
-                title="Статистика ВсОШ"
-              >
-                <span className="v2-nav-item-left">
-                  <BarChart3 size={17} />
-                  <span className="v2-nav-label">Статистика ВсОШ</span>
-                </span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
+              onClick={() => setSection('stats')}
+              title="Статистика ВсОШ"
+            >
+              <span className="v2-nav-item-left">
+                <BarChart3 size={17} />
+                <span className="v2-nav-label">Статистика ВсОШ</span>
+              </span><span className="vsosh-pro">PRO</span>
+            </button>
 
             <button
               type="button"
@@ -1989,8 +1990,12 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'stats' && isAdmin && (
+          {section === 'stats' && (
             <VsoshStatsScreenV2
+              key={authUser?.uid||'guest'}
+              user={authUser}
+              ready={authReady}
+              subscribe={()=>setSection('support')}
               searchQuery={statsQuery}
               onClearSearch={() => setStatsQuery('')}
               allItems={allItems}
@@ -2159,21 +2164,19 @@ export const ModernApp: React.FC = () => {
                 </span>
               </button>
 
-              {isAdmin && (
-                <button
-                  type="button"
-                  className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
-                  onClick={() => {
-                    setSection('stats');
-                    setMobileMoreOpen(false);
-                  }}
-                >
-                  <span className="v2-nav-item-left">
-                    <BarChart3 size={17} />
-                    <span>Статистика ВсОШ</span>
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('stats');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <BarChart3 size={17} />
+                  <span>Статистика ВсОШ</span>
+                </span><span className="vsosh-pro">PRO</span>
+              </button>
 
               <button
                 type="button"

@@ -1,4 +1,7 @@
-import {auth,isAdminUser} from '../../firebase';
+import type {User} from 'firebase/auth';
+import {useMembership} from '../../Membership';
+import {StatsPreview} from './StatsPreview';
+import {isAdminUser} from '../../firebase';
 import {fetchVsoshStats} from '../../data/traffic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
@@ -56,6 +59,9 @@ type RankMetric = 'steps' | 'tasks';
 type TableSort = 'steps' | 'tasks' | 'final' | 'region' | 'name';
 
 interface VsoshStatsScreenV2Props {
+  user: User|null;
+  ready: boolean;
+  subscribe: ()=>void;
   searchQuery?: string;
   onClearSearch?: () => void;
   allItems?: CatalogItem[];
@@ -67,7 +73,21 @@ type StatsTab = 'vsosh' | 'site';
 
 
 
-export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
+export function VsoshStatsScreenV2(props:VsoshStatsScreenV2Props){
+  const status=useMembership();
+  const {user,ready,subscribe}=props;
+  const admin=isAdminUser(user);
+  if(!ready||(!admin&&user&&(status?.uid!==user.uid||status.loading)))
+    return <div className="center-screen" role="status">Проверяем доступ…</div>;
+  if(!admin&&user&&status?.error)
+    return <div className="center-screen" role="alert">Не удалось проверить подписку. Обновите страницу.</div>;
+  if(!user||(!admin&&status?.label!=='Pro'&&status?.label!=='Pro+'))
+    return <StatsPreview subscribe={subscribe}/>;
+  return <Report {...props} user={user}/>;
+}
+
+const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
+  user, subscribe,
   searchQuery = '',
   onClearSearch,
   allItems = [],
@@ -89,23 +109,17 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
-    const user=auth?.currentUser;
-    if(!user || !isAdminUser(user)){
-      setError('Доступно только администраторам.');
-      setLoading(false);
-      return;
-    }
     const controller=new AbortController();
     fetchVsoshStats(user,controller.signal)
       .then(json=>{if(!controller.signal.aborted)setData(json)})
       .catch(error=>{
         if(!controller.signal.aborted)setError(error.message==='blocked'
-          ? 'Войдите под аккаунтом администратора.'
+          ? 'blocked'
           : 'Не удалось загрузить статистику ВсОШ. Попробуйте ещё раз.');
       })
       .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
     return ()=>controller.abort();
-  }, []);
+  }, [user]);
 
   const filteredSteps = useMemo(() => {
     if (!data) return [];
@@ -344,6 +358,7 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
     );
   }
 
+  if (error==='blocked') return <StatsPreview subscribe={subscribe}/>;
   if (error || !data) {
     return (
       <div className="v2-scroll">

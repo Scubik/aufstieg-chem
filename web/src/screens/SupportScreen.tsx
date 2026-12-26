@@ -40,7 +40,7 @@ export function SupportScreen({ user, signIn, busy }: {
       <section className="support-page" aria-labelledby="support-title">
         <header>
           <h1 id="support-title"><Heart size={22} strokeWidth={1.75} aria-hidden="true" /> Поддержать проект</h1>
-          <p>Спасибо, что помогаете развивать Aufstieg. Каталоги синтезов, цепочки и учебные материалы остаются бесплатными.</p>
+          <p>Спасибо, что помогаете развивать Aufstieg. Каталоги синтезов и цепочки остаются бесплатными. Подписка Pro или Pro+ открывает статистику ВсОШ.</p>
         </header>
         <div className="support-box support-account">
           <div>
@@ -70,6 +70,7 @@ export function SupportScreen({ user, signIn, busy }: {
         {once ? (
           <div className="support-box">
             <h2>Разовая поддержка авторов</h2>
+            <p>Разовый перевод даёт значок «Поддержал». Для доступа к статистике ВсОШ выберите Pro или Pro+.</p>
             <div className="support-options" role="group" aria-label="Сумма перевода">
               {[100, 250, 500, 1000].map(value => (
                 <button type="button" key={value} aria-pressed={Number(amount) === value}
@@ -93,6 +94,7 @@ export function SupportScreen({ user, signIn, busy }: {
                 onClick={() => setSelected(i)}>
                 <span className="support-name">{plan.name}</span>
                 <strong>{rubles(price(plan))} <small>{period ? 'за 6 месяцев' : 'за месяц'}</small></strong>
+                <span>Доступ к статистике ВсОШ</span>
                 {period === 1 && <span>Экономия {rubles(plan.monthly * 6 - plan.halfYear)}</span>}
                 <span className="support-choice">{selected === i && <CheckCircle2 size={16} strokeWidth={1.75} />} {selected === i ? 'Выбрано' : 'Выбрать'}</span>
               </button>
@@ -124,7 +126,7 @@ export function SupportScreen({ user, signIn, busy }: {
         <div className="support-box">
           <h2>Частые вопросы</h2>
           <details><summary>Чем отличаются Pro и Pro+?</summary>
-            <p>Суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц или полгода с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
+            <p>Оба тарифа открывают статистику ВсОШ. Они отличаются суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц или полгода с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
           </details>
           <details><summary>Как подтвердить перевод?</summary>
             <p>Укажите ID аккаунта и сумму в чате с автором. Когда автор проверит перевод и подтвердит его в админке, значок появится справа вверху. Разовая поддержка даёт бессрочное сердечко. Пока действует Pro или Pro+, отображается тариф.</p>
