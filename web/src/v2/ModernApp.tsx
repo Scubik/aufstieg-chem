@@ -289,7 +289,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (section === 'admin' && !isAdmin) {
+    if ((section === 'admin' || section === 'stats') && !isAdmin) {
       setSection('overview');
     }
   }, [section, isAdmin]);
@@ -1368,17 +1368,19 @@ export const ModernApp: React.FC = () => {
               </span>
             </button>
 
-            <button
-              type="button"
-              className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
-              onClick={() => setSection('stats')}
-              title="Статистика ВсОШ"
-            >
-              <span className="v2-nav-item-left">
-                <BarChart3 size={17} />
-                <span className="v2-nav-label">Статистика ВсОШ</span>
-              </span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
+                onClick={() => setSection('stats')}
+                title="Статистика ВсОШ"
+              >
+                <span className="v2-nav-item-left">
+                  <BarChart3 size={17} />
+                  <span className="v2-nav-label">Статистика ВсОШ</span>
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1987,7 +1989,7 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'stats' && (
+          {section === 'stats' && isAdmin && (
             <VsoshStatsScreenV2
               searchQuery={statsQuery}
               onClearSearch={() => setStatsQuery('')}
@@ -2157,19 +2159,21 @@ export const ModernApp: React.FC = () => {
                 </span>
               </button>
 
-              <button
-                type="button"
-                className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('stats');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <BarChart3 size={17} />
-                  <span>Статистика ВсОШ</span>
-                </span>
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`v2-nav-item ${section === 'stats' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSection('stats');
+                    setMobileMoreOpen(false);
+                  }}
+                >
+                  <span className="v2-nav-item-left">
+                    <BarChart3 size={17} />
+                    <span>Статистика ВсОШ</span>
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"

@@ -18,6 +18,11 @@ async function post(path: string, payload: object, user?: User | null, signal?: 
   return response;
 }
 
+export async function fetchVsoshStats(user: User, signal: AbortSignal) {
+  const response = await post('report', {vsosh:true}, user, signal);
+  return response.json();
+}
+
 export async function fetchReport(user: User, audience: Audience, since: number, signal: AbortSignal) {
   const rows: TrafficRow[] = [];
   let cursor = 0;

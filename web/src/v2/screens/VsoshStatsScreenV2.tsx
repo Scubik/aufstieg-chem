@@ -1,3 +1,5 @@
+import {auth,isAdminUser} from '../../firebase';
+import {fetchVsoshStats} from '../../data/traffic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import type { CatalogItem } from '../../types/models';
@@ -63,7 +65,7 @@ interface VsoshStatsScreenV2Props {
 
 type StatsTab = 'vsosh' | 'site';
 
-let cachedPayload: VsoshOrganicStatsPayload | null = null;
+
 
 export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
   searchQuery = '',
@@ -73,8 +75,8 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
   onOpenReactionInTest2,
 }) => {
   const [activeTab, setActiveTab] = useState<StatsTab>('vsosh');
-  const [data, setData] = useState<VsoshOrganicStatsPayload | null>(cachedPayload);
-  const [loading, setLoading] = useState(!cachedPayload);
+  const [data, setData] = useState<VsoshOrganicStatsPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
@@ -87,30 +89,22 @@ export const VsoshStatsScreenV2: React.FC<VsoshStatsScreenV2Props> = ({
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
-    if (cachedPayload) return;
-    let cancelled = false;
-    setLoading(true);
-    fetch('./data/vsosh_organic_stats.json')
-      .then((resp) => {
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        return resp.json() as Promise<VsoshOrganicStatsPayload>;
+    const user=auth?.currentUser;
+    if(!user || !isAdminUser(user)){
+      setError('Доступно только администраторам.');
+      setLoading(false);
+      return;
+    }
+    const controller=new AbortController();
+    fetchVsoshStats(user,controller.signal)
+      .then(json=>{if(!controller.signal.aborted)setData(json)})
+      .catch(error=>{
+        if(!controller.signal.aborted)setError(error.message==='blocked'
+          ? 'Войдите под аккаунтом администратора.'
+          : 'Не удалось загрузить статистику ВсОШ. Попробуйте ещё раз.');
       })
-      .then((json) => {
-        cachedPayload = json;
-        if (!cancelled) {
-          setData(json);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : String(err));
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
+    return ()=>controller.abort();
   }, []);
 
   const filteredSteps = useMemo(() => {
