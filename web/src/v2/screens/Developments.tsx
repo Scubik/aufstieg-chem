@@ -1,23 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { readAnnouncement, defaultAnnouncement } from '../../data/announcement';
+import { readAnnouncements, type Announcement } from '../../data/announcement';
 import { Send } from 'lucide-react';
 import { getTgWebApp } from '../../utils/telegram';
 import './developments.css';
 
 export function Developments() {
-  const [news,setNews]=useState(defaultAnnouncement);
+  const [news,setNews]=useState<Announcement[]>();
+  const [failed,setFailed]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    readAnnouncement(controller.signal).then(result=>{
+    readAnnouncements(controller.signal).then(result=>{
       if(!controller.signal.aborted)setNews(result);
-    }).catch(()=>{ /* Keep the original text if the service is offline. */ });
+    }).catch(()=>{ if(!controller.signal.aborted)setFailed(true) });
     return ()=>controller.abort();
   },[]);
-  return <section className="auf-dev" aria-labelledby="auf-dev-title">
+  return <section className="auf-dev" aria-label="В разработке">
     <div>
       <span className="auf-dev-status">В разработке</span>
-      <h1 id="auf-dev-title">{news.title}</h1>
-      <p>{news.body}</p>
+      {!news ? <p role="status">{failed?'Не удалось загрузить анонсы. Попробуйте обновить страницу.':'Загружаем анонсы…'}</p> :
+        news.length===0 ? <p>Пока нет анонсов. Следите за новостями в нашем Telegram-канале.</p> :
+        news.map((item,i)=><article key={item.id}>
+          {i===0?<h1>{item.title}</h1>:<h2>{item.title}</h2>}
+          <p>{item.body}</p>
+        </article>)}
       <a href="https://t.me/Aufchem" target="_blank" rel="noopener noreferrer"
         onClick={event=>{
           const tg=getTgWebApp();

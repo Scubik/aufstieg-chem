@@ -34,3 +34,12 @@
 .news-preview { padding:16px; border-radius:14px; background:var(--v2-surface-2); }
 .news-preview h3 { margin:0; }
 .news-preview p { color:inherit; font-size:16px; }
+.auf-dev article + article { border-top:1px solid var(--v2-border); padding-top:22px; }
+.auf-dev article h2 { font-size:clamp(22px,2.4vw,30px); line-height:1.2; margin:0 0 12px; overflow-wrap:anywhere; }
+.auf-dev:has(article + article) > svg { align-self:start; }
+.news-list { list-style:none; padding:0; max-height:50dvh; overflow:auto; }
+.news-list li { border-top:1px solid var(--v2-border); padding:16px 0; }
+.news-list li p { margin:6px 0 12px; white-space:pre-wrap; font-size:14px; }
+.news-editor .news-list .note-actions { justify-content:flex-start; }
+.news-editor button.news-delete { background:transparent; color:var(--v2-ink); }
+.news-editor button.confirm-delete { background:#b42328; color:#fff; }
