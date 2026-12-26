@@ -54,7 +54,7 @@ function timeline(days: number, now: number) {
 }
 
 export function summarize(rows: TrafficRow[], ticks: number[], now: number) {
-  const visitors = new Map<string, { source?:string|null;country?:string|null;visits: Set<string>; seconds: number; opened: number; solved: number; pdf: number; seen: number; converted: boolean }>();
+  const visitors = new Map<string, { city?:string|null;source?:string|null;country?:string|null;visits: Set<string>; seconds: number; opened: number; solved: number; pdf: number; seen: number; converted: boolean }>();
   const buckets = ticks.map(() => new Set<string>());
   let organic = 0, inorganic = 0, pdf = 0, solved = 0, seconds = 0;
   for (const row of rows) {
@@ -69,6 +69,7 @@ export function summarize(rows: TrafficRow[], ticks: number[], now: number) {
       person.seen=row.seen;
       person.source=row.source;
       person.country=row.country;
+      person.city=row.city;
     }
     person.converted ||= row.converted;
     visitors.set(row.uid, person);
@@ -164,7 +165,7 @@ function locationName(code?:string|null){
   return code ? countryNames?.of(code) || code : '—';
 }
 
-function GuestNetwork({uid,close}:{uid?:string;close:()=>void}){
+function NetworkHistory({audience,label,uid,close}:{audience:Audience;label:(uid:string)=>string;uid?:string;close:()=>void}){
   const dialog=React.useRef<HTMLDialogElement>(null);
   const [offset,setOffset]=useState(0);
   const [retry,setRetry]=useState(0);
@@ -179,24 +180,24 @@ function GuestNetwork({uid,close}:{uid?:string;close:()=>void}){
     setError(false);setPage(undefined);
     const user=auth?.currentUser;
     if(!user){setError(true);return}
-    fetchNetwork(user,uid,offset,controller.signal)
+    fetchNetwork(user,audience,uid,offset,controller.signal)
       .then(result=>{if(!controller.signal.aborted)setPage(result)})
       .catch(()=>{if(!controller.signal.aborted)setError(true)});
     return ()=>controller.abort();
-  },[uid,offset,retry]);
+  },[audience,uid,offset,retry]);
   return <dialog className="note-dialog guest-network" ref={dialog} onCancel={close} aria-labelledby="guest-ip-heading">
     <div className="traffic-row">
-      <h2 id="guest-ip-heading">История IP · {uid?'Гость #'+uid.slice(0,8):'Все гости'}</h2>
+      <h2 id="guest-ip-heading">История IP · {uid?label(uid):audience==='guest'?'Все гости':'Все аккаунты'}</h2>
       <button onClick={close}>Закрыть</button>
     </div>
-    <p>За всё время с начала сбора IP. Время московское. Страна определяется по сети и может отличаться от местоположения гостя. Прочерк означает, что данных нет.</p>
+    <p>За всё время с начала сбора IP. Время московское. Город и страна определяются по IP приблизительно. При использовании VPN может отображаться город сервера. Прочерк означает, что данных нет.</p>
     {error?<p role="alert">Не удалось загрузить историю. <button onClick={()=>setRetry(n=>n+1)}>Повторить</button></p>:
       !page?<p>Загрузка…</p>:!page.rows.length?<p>Адресов пока нет.</p>:
       <div className="traffic-scroll"><table>
-        <thead><tr>{!uid&&<th>Гость</th>}<th>IP-адрес</th><th>Страна</th><th>Источник</th><th>Первый запрос</th><th>Последний запрос</th></tr></thead>
+        <thead><tr>{!uid&&<th>{audience==='guest'?'Гость':'Аккаунт'}</th>}<th>IP-адрес</th><th>Страна</th><th>Город</th><th>Источник</th><th>Первый запрос</th><th>Последний запрос</th></tr></thead>
         <tbody>{page.rows.map((r,i)=><tr key={i}>
-          {!uid&&<td>#{r.uid.slice(0,8)}</td>}<td><code>{r.ip||'—'}</code></td>
-          <td>{locationName(r.country)}</td><td>{r.source||'—'}</td>
+          {!uid&&<td>{label(r.uid)}</td>}<td><code>{r.ip||'—'}</code></td>
+          <td>{locationName(r.country)}</td><td>{r.city||'—'}</td><td>{r.source||'—'}</td>
           <td>{stamp(r.firstSeen)}</td><td>{stamp(r.lastSeen)}</td>
         </tr>)}</tbody>
       </table></div>}
@@ -262,18 +263,18 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
     uid,recent:v.seen,duration:v.seconds,first:directory.profiles?.get(uid)?.firstSeen,
     registered:directory.profiles?.get(uid)?.registered||names.get(uid)?.createdAtMs||null
   });
-  const list = stats.people.filter(([uid,v]) => (label(uid) + ' ' + (v.source||'') + ' ' + locationName(v.country) + ' ' + (names.get(uid)?.email || '') + ' ' + (directory.profiles?.get(uid)?.note||'')).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort.compare(fields(a),fields(b)));
+  const list = stats.people.filter(([uid,v]) => (label(uid) + ' ' + (v.city||'') + ' ' + (v.source||'') + ' ' + locationName(v.country) + ' ' + (names.get(uid)?.email || '') + ' ' + (directory.profiles?.get(uid)?.note||'')).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort.compare(fields(a),fields(b)));
   const max = Math.max(1,...stats.bars);
   const metrics = [['Посетители',stats.people.length],['Визиты',stats.visits],['Онлайн · 2 мин',stats.online],['Время активности',time(stats.seconds)],['Открыто синтезов',stats.organic],['Открыто цепочек',stats.inorganic],['Отмечено решёнными',stats.solved],['Экспорт PDF',stats.pdf]];
   return <section className="traffic">
     <div className="traffic-row"><h2>{guests ? 'Активность гостей' : 'Активность аккаунтов'}</h2>
       <div className="traffic-toggle">{[1,7,30,365,999].map((n,i)=><button key={n} aria-pressed={days===n} onClick={()=>{if((n>30)!==archive)setStatus('loading');setDays(n)}}>{['24 часа','7 дней','30 дней','Год','Всё время'][i]}</button>)}</div>
     </div>
-    {guests&&<div className="traffic-row guest-origin">
-      <p>Страна и источник последнего визита за период. История IP доступна за всё время с начала сбора.</p>
-      <button type="button" className="admin-note" onClick={()=>setNetwork('')}>История IP всех гостей</button>
-    </div>}
-    {guests&&network!==null&&<GuestNetwork uid={network||undefined} close={()=>setNetwork(null)}/>}
+    <div className="traffic-row guest-origin">
+      <p>Страна, примерный город и источник последнего визита за период. История IP доступна за всё время с начала сбора.</p>
+      <button type="button" className="admin-note" onClick={()=>setNetwork('')}>{guests?'История IP всех гостей':'История IP всех аккаунтов'}</button>
+    </div>
+    {network!==null&&<NetworkHistory audience={audience} label={label} uid={network||undefined} close={()=>setNetwork(null)}/>}
     {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : archive ? history && <ArchiveChart data={history} all={days===999} guests={guests}/> : <>
       <p>Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
       <div className="traffic-metrics">{metrics.map(([title,value])=><div key={title}><span>{title}</span><b>{value}</b></div>)}</div>
@@ -288,14 +289,14 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
       <div className="traffic-top">{([['Синтезы и цепочки',stats.chains],['Элементы',stats.elements]] as const).map(([name,items])=>
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>
-      <div className="traffic-row"><h3>Посетители за период</h3>{sort.controls}<input type="search" value={search} aria-label="Найти посетителя" placeholder={guests?'Гость, страна или сайт':'Имя или почта'} onChange={e=>setSearch(e.target.value)}/></div>
+      <div className="traffic-row"><h3>Посетители за период</h3>{sort.controls}<input type="search" value={search} aria-label="Найти посетителя" placeholder={guests?'Гость, город или сайт':'Имя, почта или город'} onChange={e=>setSearch(e.target.value)}/></div>
       {sort.summary(list.map(([uid])=>uid))}
-      <div className="traffic-scroll"><table><thead><tr>{[guests?'Гость':'Аккаунт',...(guests?['Страна и источник']:[]),'Заметка','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <div className="traffic-scroll"><table><thead><tr>{[guests?'Гость':'Аккаунт','Место и источник','Заметка','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
         <tbody>{list.map(([uid,v])=><tr key={uid} hidden={!sort.matches(uid)}><td><b>{label(uid)}</b> {!guests&&<AccountStatus uid={uid} rank={sort.rank} identity={names.get(uid)?.email||uid}/>}
         {!guests&&names.get(uid)?.displayName&&<div>{names.get(uid)?.email}</div>}
         <ProfileDates guest={guests} profile={directory.profiles?.get(uid)} created={names.get(uid)?.createdAtMs}/>
-        </td>{guests&&<td><b>{locationName(v.country)}</b><div>{v.source||'—'}</div>
-        <button type="button" className="admin-note" onClick={()=>setNetwork(uid)}>История IP</button></td>}<td>{directory.note(uid,label(uid))}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{stamp(v.seen)}</td></tr>)}</tbody></table>
+        </td><td><b>{[v.city,v.country && locationName(v.country)].filter(Boolean).join(', ')||'—'}</b><div>{v.source||'—'}</div>
+        <button type="button" className="admin-note" onClick={()=>setNetwork(uid)}>История IP</button></td><td>{directory.note(uid,label(uid))}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{stamp(v.seen)}</td></tr>)}</tbody></table>
         {!list.length && <p>{search?'Никого не найдено':'За этот период данных пока нет.'}</p>}</div>
     </>}
   </section>;

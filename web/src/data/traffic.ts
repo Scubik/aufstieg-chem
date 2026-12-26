@@ -64,11 +64,11 @@ export function choice() {
 
 export type Audience = 'guest' | 'member';
 export type NetworkPage = {
-  rows:{uid:string;ip:string;country:string;source:string;firstSeen:number;lastSeen:number}[];
+  rows:{uid:string;ip:string;city:string;country:string;source:string;firstSeen:number;lastSeen:number}[];
   next:number;
 };
-export async function fetchNetwork(user:User,uid:string|undefined,cursor:number,signal:AbortSignal):Promise<NetworkPage>{
-  const response=await post('report',{network:true,audience:'guest',uid,cursor},user,signal);
+export async function fetchNetwork(user:User,audience:Audience,uid:string|undefined,cursor:number,signal:AbortSignal):Promise<NetworkPage>{
+  const response=await post('report',{network:true,audience,uid,cursor},user,signal);
   return response.json();
 }
 function referralDomain(){
@@ -79,7 +79,7 @@ function referralDomain(){
 }
 
 export type TrafficRow = {
-  source?:string|null; country?:string|null;
+  city?:string|null; source?:string|null; country?:string|null;
   uid: string; audience: Audience; visit: string; seen: number; seconds: number;
   organic: number; inorganic: number; solved: number; pdf: number; converted: boolean;
   chains: Record<string, number>; elements: Record<string, number>;
@@ -138,7 +138,7 @@ function startVisit(user: User | null, uid: string, audience: Audience) {
     const target = id;
     // Absolute snapshots prevent retrying a request from doubling counts.
     void post(user ? 'member' : 'visit', {
-      ...metrics, id, ...(user?{}:{network:true,source:previous.source}), registered: user ? Date.parse(user.metadata.creationTime||'') || undefined : undefined, revision: ++revision, guest: user ? undefined : visitor,
+      ...metrics, id, network:true,source:previous.source, registered: user ? Date.parse(user.metadata.creationTime||'') || undefined : undefined, revision: ++revision, guest: user ? undefined : visitor,
     }, user)
       .catch(() => { if (id === target) dirty = true; });
   };
@@ -152,7 +152,7 @@ function startVisit(user: User | null, uid: string, audience: Audience) {
       const resume = gap < idleLimit && previous?.uid === uid && now - previous.last < idleLimit;
       const visit = resume ? previous.visit : crypto.randomUUID();
       previous = { uid, visit, start: resume ? previous.start : now, last: now,
-        source: user ? '' : resume ? previous.source : previous ? '' : referralDomain() };
+        source: resume || (user && previous && now-previous.last < idleLimit) ? previous.source : previous ? '' : referralDomain() };
       bucket = Math.floor(now / hour);
       id = crypto.randomUUID();
       elapsed = 0;
