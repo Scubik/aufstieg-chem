@@ -83,13 +83,12 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
 }
 .oa-countries a { text-decoration: none; min-height: 65px; box-sizing: border-box; }
-.oa-countries b {
-  background: var(--v2-surface-2);
-  color: var(--v2-accent-text);
-  font: 700 13px/36px monospace;
-  text-align: center;
+.oa-countries .oa-flag {
   flex: 0 0 36px;
-  border-radius: 10px;
+  width: 36px;
+  height: 27px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--v2-border), 0 2px 4px rgb(0 0 0 / 8%);
 }
 .oa-countries svg { margin-left: auto; color: var(--v2-ink-muted); }
 .oa-countries small { display: block; margin-top: 3px; font-size: 12px; }

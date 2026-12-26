@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { openExternalUrl } from '../../utils/telegram';
+import { countryFlags } from './countryFlags';
 import { regions } from './olympiadCountries';
 import './olympiadArchive.css';
 
@@ -76,7 +77,7 @@ export function OlympiadArchive() {
               {r.countries.map(([code, name, source, url]) => (
                 <a key={code} target="_blank" rel="noopener noreferrer" onClick={follow}
                   href={url || 'https://www.chemistry-olympiad.com/chemistry/' + code + '/'}>
-                  <b aria-hidden="true">{code.toUpperCase()}</b>
+                  <img className="oa-flag" src={countryFlags[code]} width={36} height={27} alt="" />
                   <span>{name}{source && <small>{source}</small>}</span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
