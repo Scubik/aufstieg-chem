@@ -82,7 +82,7 @@ import { InorganicChainScreenV2 } from './screens/InorganicChainScreenV2';
 import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
-import { Test2ScreenV2, type NamedSort } from './screens/Test2ScreenV2';
+import { Test2ScreenV2 } from './screens/Test2ScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { AdminStatsScreen } from '../screens/AdminStatsScreen';
@@ -172,10 +172,6 @@ export const ModernApp: React.FC = () => {
   const [collectionQuery, setCollectionQuery] = useState('');
   const [statsQuery, setStatsQuery] = useState('');
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
-  const [testQuery, setTestQuery] = useState('');
-  const [onlyNamed, setOnlyNamed] = useState(false);
-  const [namedSort, setNamedSort] = useState<NamedSort>('default');
-  const testRandom = useRef<(() => void) | null>(null);
   const topSearchRef = useRef<HTMLInputElement | null>(null);
   const topSearchWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -208,10 +204,7 @@ export const ModernApp: React.FC = () => {
   const [seqError, setSeqError] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  const [test2Item, setTest2Item] = useState<CatalogItem | null>(null);
-  const [test2SeqStack, setTest2SeqStack] = useState<SequenceModel[]>([]);
-  const [test2SeqLoading, setTest2SeqLoading] = useState(false);
-  const [test2SeqError, setTest2SeqError] = useState<string | null>(null);
+  const [test2SelectedId, setTest2SelectedId] = useState<string | null>(null);
 
   const [activeChainId, setActiveChainId] = useState<string | null>(null);
   const [activeChain, setActiveChain] = useState<InorganicChainDetail | null>(null);
@@ -364,9 +357,7 @@ export const ModernApp: React.FC = () => {
     }
   }, [authBusy, showToast]);
 
-  const testCatalog = section === 'test2' && !test2Item;
   const isSearchableSection =
-    testCatalog ||
     section === 'organic' ||
     section === 'inorganic' ||
     section === 'ptable' ||
@@ -400,7 +391,7 @@ export const ModernApp: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (testCatalog || (isSearchableSection && !activeItem && !activeChainId)) {
+        if (isSearchableSection && !activeItem && !activeChainId) {
           topSearchRef.current?.focus();
           topSearchRef.current?.select();
         } else {
@@ -415,7 +406,7 @@ export const ModernApp: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [testCatalog, isSearchableSection, activeItem, activeChainId]);
+  }, [isSearchableSection, activeItem, activeChainId]);
 
   // Telegram & system theme
   useEffect(() => {
@@ -875,41 +866,13 @@ export const ModernApp: React.FC = () => {
     }
   }, []);
 
-  const openTest2Item = useCallback(async (item: CatalogItem) => {
-    setTest2Item(item);
-    setTest2SeqError(null);
-    track('organic', item.displayTitle);
-    if (authUser) {
-      incrementUserStat(authUser.uid, 'organicOpenedCount');
-    }
-    const cached = repository.getCachedSequence(item.path);
-    if (cached) {
-      setTest2SeqStack([cached]);
-      setTest2SeqLoading(false);
-      return;
-    }
-    setTest2SeqStack([]);
-    setTest2SeqLoading(true);
-    try {
-      const seq = await repository.loadSequence(item.path);
-      if (seq) setTest2SeqStack([seq]);
-      else setTest2SeqError('Синтез не найден');
-    } catch (err) {
-      setTest2SeqError(err instanceof Error ? err.message : 'Не удалось загрузить синтез');
-    } finally {
-      setTest2SeqLoading(false);
-    }
+  const openTest2Item = useCallback((id: string) => {
+    setTest2SelectedId(id);
   }, []);
 
   const handleBackFromTest2 = useCallback(() => {
-    if (test2SeqStack.length > 1) {
-      setTest2SeqStack((prev) => prev.slice(0, -1));
-    } else {
-      setTest2Item(null);
-      setTest2SeqStack([]);
-      setTest2SeqError(null);
-    }
-  }, [test2SeqStack.length]);
+    setTest2SelectedId(null);
+  }, []);
 
   // Browser History API (Back / Forward) synchronization
   const isPoppingRef = useRef(false);
@@ -923,8 +886,7 @@ export const ModernApp: React.FC = () => {
       section,
       activePath: activeItem?.path ?? null,
       seqDepth: activeItem ? Math.max(1, seqStack.length) : 0,
-      test2Path: test2Item?.path ?? null,
-      test2Depth: test2Item ? Math.max(1, test2SeqStack.length) : 0,
+      test2SelectedId,
       activeChainId: activeChainId ?? null,
       quickSearchOpen,
       mobileMoreOpen,
@@ -934,8 +896,7 @@ export const ModernApp: React.FC = () => {
       section,
       activeItem?.path,
       seqStack.length,
-      test2Item?.path,
-      test2SeqStack.length,
+      test2SelectedId,
       activeChainId,
       quickSearchOpen,
       mobileMoreOpen,
@@ -1004,27 +965,7 @@ export const ModernApp: React.FC = () => {
         }
       }
 
-      if (!st.test2Path) {
-        setTest2Item(null);
-        setTest2SeqStack([]);
-        setTest2SeqError(null);
-      } else if (test2Item?.path === st.test2Path) {
-        const targetDepth = Math.max(1, Number(st.test2Depth) || 1);
-        setTest2SeqStack((prev) => (prev.length > targetDepth ? prev.slice(0, targetDepth) : prev));
-      } else {
-        const it = itemsByPath.get(st.test2Path);
-        if (it) {
-          const cached = repository.getCachedSequence(it.path);
-          if (cached) {
-            setTest2Item(it);
-            setTest2SeqStack([cached]);
-            setTest2SeqError(null);
-            setTest2SeqLoading(false);
-          } else {
-            void openTest2Item(it);
-          }
-        }
-      }
+      setTest2SelectedId(typeof st.test2SelectedId === 'string' ? st.test2SelectedId : null);
 
       if (!st.activeChainId) {
         openChainReqIdRef.current += 1;
@@ -1046,7 +987,7 @@ export const ModernApp: React.FC = () => {
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [section, activeItem?.path, test2Item?.path, activeChainId, itemsByPath, openSynthesis, openInorganicChain, openTest2Item]);
+  }, [section, activeItem?.path, activeChainId, itemsByPath, openSynthesis, openInorganicChain]);
 
   useEffect(() => {
     const bb = getTgWebApp()?.BackButton;
@@ -1227,7 +1168,7 @@ export const ModernApp: React.FC = () => {
     new Set([...favoritesList, ...completedList]).size +
     new Set([...inorgFavList, ...inorgCompList]).size;
 
-  const activeSearchValue = testCatalog ? testQuery :
+  const activeSearchValue =
     section === 'organic'
       ? query
       : section === 'inorganic' || section === 'ptable'
@@ -1241,15 +1182,14 @@ export const ModernApp: React.FC = () => {
               : '';
 
   const setActiveSearchValue = (val: string) => {
-    if (testCatalog) setTestQuery(val);
-    else if (section === 'organic') setQuery(val);
+    if (section === 'organic') setQuery(val);
     else if (section === 'inorganic' || section === 'ptable') setInorganicQuery(val);
     else if (section === 'resources') setResourcesQuery(val);
     else if (section === 'collection') setCollectionQuery(val);
     else if (section === 'stats') setStatsQuery(val);
   };
 
-  const activeSearchPlaceholder = testCatalog ? 'Реакция или синтез' :
+  const activeSearchPlaceholder =
     section === 'organic'
       ? 'Поиск синтеза'
       : section === 'inorganic' || section === 'ptable'
@@ -1492,7 +1432,7 @@ export const ModernApp: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="v2-workspace">
-        <header className={`v2-topbar ${testCatalog ? 'is-test-catalog' : ''} ${section === 'ptable' ? 'is-inorganic' : ''}`}>
+        <header className={`v2-topbar ${section === 'ptable' ? 'is-inorganic' : ''}`}>
           <div className="v2-topbar-left">
             <button
               type="button"
@@ -1526,7 +1466,7 @@ export const ModernApp: React.FC = () => {
                   value={activeSearchValue}
                   onChange={(e) => setActiveSearchValue(e.target.value)}
                   placeholder={activeSearchPlaceholder}
-                  aria-label={testCatalog ? 'Поиск реакции, синтеза, автора или года' : activeSearchPlaceholder}
+                  aria-label={activeSearchPlaceholder}
                   enterKeyHint="search"
                 />
                 {activeSearchValue && (
@@ -1566,30 +1506,9 @@ export const ModernApp: React.FC = () => {
                 aria-label="Глобальный поиск"
               >
                 <Search size={15} color="var(--v2-ink-muted)" />
-                <span className="v2-cmd-trigger-text">{section === 'test2' ? 'Поиск реакции или синтеза' : activeSearchPlaceholder}</span>
+                <span className="v2-cmd-trigger-text">{activeSearchPlaceholder}</span>
                 <span className="v2-kbd">Ctrl K</span>
               </button>
-            )}
-
-            {testCatalog && (
-              <>
-                <button type="button" className={`v2-chip named-filter ${onlyNamed ? 'active' : ''}`}
-                  aria-pressed={onlyNamed} onClick={() => setOnlyNamed(v => !v)}>
-                  <BookOpen size={15} /> С именными
-                </button>
-                <label className={`v2-chip named-sort ${namedSort === 'default' ? '' : 'active'}`}
-                  title="Сортировка по количеству разных именных реакций">
-                  {namedSort === 'default' ? <ArrowUpDown size={15} /> :
-                    namedSort === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
-                  <span>{namedSort === 'default' ? 'Сортировка' : namedSort === 'desc' ? 'Сначала больше' : 'Сначала меньше'}</span>
-                  <select value={namedSort} aria-label="Сортировка по количеству именных реакций"
-                    onChange={e => setNamedSort(e.target.value as NamedSort)}>
-                    <option value="default">По умолчанию</option>
-                    <option value="desc">Больше именных реакций</option>
-                    <option value="asc">Меньше именных реакций</option>
-                  </select>
-                </label>
-              </>
             )}
 
             {filterPopoverOpen && section === 'organic' && (
@@ -1822,7 +1741,7 @@ export const ModernApp: React.FC = () => {
             <button
               type="button"
               className="v2-icon-btn"
-              onClick={() => testCatalog ? testRandom.current?.() :
+              onClick={() =>
                 section === 'inorganic' || section === 'ptable'
                   ? handleSelectRandomInorganic()
                   : handleSelectRandomOrganic()
@@ -2026,26 +1945,10 @@ export const ModernApp: React.FC = () => {
 
           {section === 'test2' && (
             <Test2ScreenV2
-              query={testQuery}
-              onlyWithNamed={onlyNamed}
-              sort={namedSort}
-              randomRef={testRandom}
-              onClear={() => { setTestQuery(''); setOnlyNamed(false); }}
-              allItems={allItems}
-              favorites={favorites}
-              completed={completed}
-              defaultViewMode={defaultViewMode}
               isDark={isDark}
-              adaptiveDark={adaptiveDark}
-              selectedItem={test2Item}
-              seqStack={test2SeqStack}
-              seqLoading={test2SeqLoading}
-              seqError={test2SeqError}
-              onOpenItem={openTest2Item}
+              selectedId={test2SelectedId}
+              onSelectId={openTest2Item}
               onBack={handleBackFromTest2}
-              onPushSubsequence={(sub) => setTest2SeqStack((prev) => [...prev, sub])}
-              onToggleFavorite={toggleFavorite}
-              onToggleCompleted={toggleCompleted}
             />
           )}
 
