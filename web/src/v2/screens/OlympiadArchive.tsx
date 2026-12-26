@@ -1,46 +1,22 @@
 import React, { useState } from 'react';
 import { CountryArchive } from './CountryArchive';
-import { ChevronRight, ArrowUpRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
-import { openExternalUrl } from '../../utils/telegram';
+import { ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
+import { competitions, season, type Competition } from './competitions';
+import { CompetitionArchive } from './CompetitionArchive';
 import { countryFlags } from './countryFlags';
 import { regions } from './olympiadCountries';
 import './olympiadArchive.css';
 
 const groups = [
-  {
-    title: 'Национальные олимпиады', icon: Flag, color: '#3478ed',
-    links: [],
-  },
-  {
-    title: 'ВсОШ', icon: Trophy, color: '#d58a14',
-    links: [
-      ['Все этапы ВсОШ по химии', 'От школьного до заключительного · Олимпиада.ру', 'https://olimpiada.ru/activity/76/tasks/'],
-      ['Региональный и заключительный этапы', 'Задания, критерии оценивания и разборы · ЕДСОО', 'https://vserosolimp.edsoo.ru/chemistry'],
-    ],
-  },
-  {
-    title: 'Перечневые олимпиады', icon: GraduationCap, color: '#8b60d9',
-    links: [
-      ['«Высшая проба»', 'Задания по химии · НИУ ВШЭ', 'https://olymp.hse.ru/mmo/tasks-chemistry'],
-      ['«Ломоносов»', 'Задания по химии · Олимпиада.ру', 'https://olimpiada.ru/activity/350/tasks'],
-    ],
-  },
-  {
-    title: 'Международные этапы', icon: Globe2, color: '#09978a',
-    links: [
-      ['Международная химическая олимпиада · IChO', 'Теоретические и практические туры', 'https://www.icho.sk/competition-problems/'],
-      ['Подготовка к IChO', 'Подборки тренировочных задач по годам', 'https://www.icho.sk/preparatory-problems/'],
-    ],
-  },
+  { title: 'Национальные олимпиады', icon: Flag },
+  { title: 'ВсОШ', icon: Trophy },
+  { title: 'Перечневые олимпиады', icon: GraduationCap },
+  { title: 'Международные этапы', icon: Globe2 },
 ];
 
-function follow(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  openExternalUrl(event.currentTarget.href);
-}
-
 export function OlympiadArchive() {
+  const [event, setEvent] = useState<Competition | null>(null);
+  const [level, setLevel] = useState(0);
   const [country, setCountry] = useState<{code:string; name:string} | null>(null);
   const [tab, setTab] = useState(0);
   const [region, setRegion] = useState('');
@@ -53,10 +29,11 @@ export function OlympiadArchive() {
   const total = results.reduce((sum, r) => sum + r.countries.length, 0);
   return <>
     {country && <CountryArchive {...country} onBack={() => setCountry(null)} />}
-    <div className="v2-scroll" style={country ? {display:'none'} : undefined}>
+    {event && <CompetitionArchive event={event} onBack={() => setEvent(null)} />}
+    <div className="v2-scroll" style={country || event ? {display:'none'} : undefined}>
       <div className="v2-container">
         <h1 className="v2-page-title">Архив олимпиад</h1>
-        <p className="v2-page-subtitle">{tab === 0 ? 'Выберите страну и год, чтобы посмотреть задания и решения.' : 'Выберите олимпиаду, чтобы открыть материалы на сайте источника.'}</p>
+        <p className="v2-page-subtitle">{tab === 0 ? 'Выберите страну и год, чтобы посмотреть задания и решения.' : 'Выберите подборку, чтобы посмотреть задания и решения по годам.'}</p>
         <div className="oa-tabs" role="group" aria-label="Категория олимпиады">
           {groups.map(({ title, icon: Icon }, index) => (
             <button type="button" key={title} aria-pressed={tab === index} onClick={() => setTab(index)}>
@@ -88,19 +65,25 @@ export function OlympiadArchive() {
           </section>)}
           {!total && <p>Страна не найдена. <button className="v2-btn" type="button"
             onClick={() => { setRegion(''); setQuery(''); }}>Сбросить фильтры</button></p>}
-        </div> : <div className="olympiad-grid">
-          {groups.slice(tab, tab + 1).map(({ title, icon: Icon, color, links }) => (
-            <section key={title}>
-              <h2><Icon size={22} style={{ color }} aria-hidden="true" />{title}</h2>
-              {links.map(([name, description, url]) => (
-                <a key={url} href={url} target="_blank" rel="noopener noreferrer"
-                  onClick={follow}>
-                  <span>{name}<small>{description}</small></span>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-              ))}
-            </section>
-          ))}
+        </div> : <div className="oa-collections">
+          {tab === 2 && <>
+            <div className="oa-tabs oa-levels" role="group" aria-label="Уровень олимпиады">
+              {['Все уровни', 'I уровень', 'II уровень', 'III уровень'].map((text, i) =>
+                <button key={text} type="button" aria-pressed={i === level} onClick={() => setLevel(i)}>{text}</button>)}
+            </div>
+            <p className="v2-page-subtitle">Профиль «Химия» · Уровни на 2026/27 учебный год по приказу Минобрнауки России № 521 от 31.08.2026.</p>
+          </>}
+          <div className="oa-events">
+            {competitions[tab - 1].filter(item => tab !== 2 || !level || item.level === level).map(item =>
+              <button type="button" key={item.code} onClick={() => setEvent(item)}>
+                <span>
+                  {item.level && <b>{['','I','II','III'][item.level]} уровень</b>}
+                  <strong>{item.name}</strong>
+                  <small>{item.years.length === 1 ? season(item,item.years[0]) : 'Последний сезон в архиве · ' + season(item,item.years[0])}</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true"/>
+              </button>)}
+          </div>
         </div>}
       </div>
     </div>
