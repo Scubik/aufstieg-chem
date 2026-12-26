@@ -1,4 +1,6 @@
-import { usePapers, useProgress, YearProgress } from './archiveProgress';
+import { useYears, YearProgress, EmptyResults, Score, Filters } from './archiveProgress';
+import { group } from './archivePapers';
+import { Mark, useGroups, type Material } from './archiveVariants';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { countryFlags } from './countryFlags';
@@ -8,9 +10,8 @@ import './countryArchive.css';
 type Props = { code: string; name: string; onBack: () => void };
 
 export function CountryArchive({ code, name, onBack }: Props) {
-  const { suffix } = useProgress();
-  const years = yearsFor(code);
-  const [year, setYear] = useState(years[0]);
+  const { options, year, setYear, suffix } = useYears(code, yearsFor(code));
+  const { visible, pending, failed } = useGroups(code, year, year ? [group(documentsFor(code, year))] : []);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !document.fullscreenElement && !(event.target instanceof HTMLSelectElement)) onBack();
@@ -26,19 +27,22 @@ export function CountryArchive({ code, name, onBack }: Props) {
       </button>
       <header>
         <img className="oa-flag" src={countryFlags[code]} alt="" width={36} height={27}/>
-        <h1 className="v2-page-title">{name}</h1>
-        <label>Год
+        <h1 className="v2-page-title">{name} <Score code={code}/></h1>
+        {!!year && <label>Год
           <select value={year} onChange={event => {
             setYear(Number(event.target.value));
           }}>
-            {years.map(y => <option key={y} value={y}>
+            {options.map(y => <option key={y} value={y}>
               {['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}{suffix(y)}
             </option>)}
           </select>
-        </label>
-        <YearProgress year={year}/>
+        </label>}
+        {!!year && <YearProgress code={code} year={year}/>}
       </header>
-      <MaterialViewer key={year} name={name} code={code} year={year} docs={documentsFor(code, year)} />
+      <Filters/>
+      {failed ? <p role="alert">Не удалось определить варианты. Обновите страницу.</p> :
+        pending && year ? <p role="status">Подбираем варианты…</p> : visible.length ?
+        <MaterialViewer key={year} name={name} code={code} year={year} docs={visible[0].papers} /> : <EmptyResults/>}
     </div>
   </div>;
 }
@@ -47,14 +51,14 @@ type ReaderProps = {
   code: string;
   year: number;
   name: string;
-  docs: { kind: string; label: string; url: string }[];
+  docs: Material[];
 };
 
 export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
-  const [selected, setSelected] = useState(0);
+  const [choice, setChoice] = useState('');
+  const selected = Math.max(0, docs.findIndex(d => d.url === choice));
   const [alternate, setAlternate] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  const { done, action } = usePapers(docs, year, selected);
   const current = docs[selected];
   const pdf = /\.pdf($|#)/i.test(current.url);
   const useOnlineViewer = pdf && (alternate !== (navigator.pdfViewerEnabled === false));
@@ -71,14 +75,14 @@ export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
         <h2>Материалы · {docs.length}</h2>
         <div className="oa-papers">
           {docs.map((d,i) => <button key={d.url} type="button" aria-pressed={i === selected}
-            onClick={() => setSelected(i)}>
-            <span><strong>{done(i) && <span className="oa-tick" aria-label="Решено">✓ </span>}{d.kind}</strong>{title(d)}</span>
+            onClick={() => setChoice(d.url)}>
+            <span><strong>{d.done && <span className="oa-tick" aria-label="Решено">✓ </span>}{d.kind}</strong>{title(d)}</span>
             <ChevronRight size={16}/>
           </button>)}
         </div>
         <select className="oa-mobile-doc" aria-label="Материал" value={selected}
-          onChange={e => setSelected(Number(e.target.value))}>
-          {docs.map((d,i) => <option key={d.url} value={i}>{done(i) && '✓ '}{d.kind} {title(d) && '· ' + title(d)}</option>)}
+          onChange={e => setChoice(docs[Number(e.target.value)].url)}>
+          {docs.map((d,i) => <option key={d.url} value={i}>{d.done && '✓ '}{d.kind} {title(d) && '· ' + title(d)}</option>)}
         </select>
         {!docs.some(d => /решени|ответ|критери/i.test(d.kind)) &&
           <small>Отдельных решений для этой подборки в архиве нет.</small>}
@@ -86,7 +90,7 @@ export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
       <div className="oa-reader" ref={frame}>
         <div className="oa-reader-bar">
           <strong aria-live="polite">{current.kind} {title(current) && '· ' + title(current)}</strong>
-          {action}
+          <Mark code={code} current={current}/>
           {pdf && <button type="button" onClick={() => setAlternate(v => !v)}>
             {useOnlineViewer ? 'Просмотр в браузере' : 'Через Google Docs'}
           </button>}

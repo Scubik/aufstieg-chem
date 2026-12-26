@@ -5,7 +5,7 @@ import { competitions, season, type Competition } from './competitions';
 import { CompetitionArchive } from './CompetitionArchive';
 import { countryFlags } from './countryFlags';
 import { regions } from './olympiadCountries';
-import { ArchiveProgress, type Account } from './archiveProgress';
+import { ArchiveProgress, type Account, useProgress, Score, Filters, EmptyResults } from './archiveProgress';
 import './olympiadArchive.css';
 
 const groups = [
@@ -16,6 +16,11 @@ const groups = [
 ];
 
 export function OlympiadArchive(account: Account) {
+  return <ArchiveProgress key={account.user?.uid || ''} {...account}><ArchiveContent/></ArchiveProgress>;
+}
+
+function ArchiveContent() {
+  const { progress, filter, setFilter } = useProgress();
   const [event, setEvent] = useState<Competition | null>(null);
   const [level, setLevel] = useState(0);
   const [country, setCountry] = useState<{code:string; name:string} | null>(null);
@@ -25,15 +30,14 @@ export function OlympiadArchive(account: Account) {
   const search = query.trim().toLowerCase().replace(/ё/g, 'е');
   const results = regions.filter(r => !region || region === r.title).map(r => ({
     ...r, countries: r.countries.filter(([code, name, source]) =>
-      [code, name, source].some(v => v?.toLowerCase().replace(/ё/g, 'е').includes(search))),
+      progress(code).matches && [code, name, source].some(v => v?.toLowerCase().replace(/ё/g, 'е').includes(search))),
   })).filter(r => r.countries.length);
   const total = results.reduce((sum, r) => sum + r.countries.length, 0);
-  const code = country?.code || event?.code;
+  const events = (competitions[tab - 1] || []).filter(item =>
+    (tab !== 2 || !level || item.level === level) && progress(item.code).matches);
   return <>
-    {code && <ArchiveProgress key={JSON.stringify([code, account.user?.uid])} code={code} {...account}>
       {country && <CountryArchive {...country} onBack={() => setCountry(null)} />}
       {event && <CompetitionArchive event={event} onBack={() => setEvent(null)} />}
-    </ArchiveProgress>}
     <div className="v2-scroll" style={country || event ? {display:'none'} : undefined}>
       <div className="v2-container">
         <h1 className="v2-page-title">Архив олимпиад</h1>
@@ -45,6 +49,7 @@ export function OlympiadArchive(account: Account) {
             </button>
           ))}
         </div>
+        <Filters/>
         {tab === 0 ? <div className="oa-catalog">
           <div className="oa-tools">
             <input type="search" aria-label="Поиск по странам" placeholder="Найти страну" value={query}
@@ -61,14 +66,14 @@ export function OlympiadArchive(account: Account) {
               {r.countries.map(([code, name, source]) => (
                 <button key={code} type="button" onClick={() => setCountry({code, name})}>
                   <img className="oa-flag" src={countryFlags[code]} width={36} height={27} alt="" />
-                  <span>{name}{source && <small>{source}</small>}</span>
+                  <span className="oa-country-info"><span>{name} <Score code={code}/></span>{source && <small>{source}</small>}</span>
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ))}
             </div>
           </section>)}
-          {!total && <p>Страна не найдена. <button className="v2-btn" type="button"
-            onClick={() => { setRegion(''); setQuery(''); }}>Сбросить фильтры</button></p>}
+          {!total && <p>{filter === 'all' ? 'Страна не найдена.' : 'Нет стран с подходящими вариантами.'} <button className="v2-btn" type="button"
+            onClick={() => { setRegion(''); setQuery(''); setFilter('all'); }}>Сбросить фильтры</button></p>}
         </div> : <div className="oa-collections">
           {tab === 2 && <>
             <div className="oa-tabs oa-levels" role="group" aria-label="Уровень олимпиады">
@@ -77,23 +82,24 @@ export function OlympiadArchive(account: Account) {
             </div>
             <p className="v2-page-subtitle">Профиль «Химия» · Уровни на 2026/27 учебный год по приказу Минобрнауки России № 521 от 31.08.2026.</p>
           </>}
-          {tab === 2 ? [1,2,3].filter(n => !level || n === level).map(n => {
-            const items = competitions[1].filter(item => item.level === n);
+          {!events.length ? <EmptyResults/> : tab === 2 ? [1,2,3].filter(n => !level || n === level).map(n => {
+            const items = events.filter(item => item.level === n);
+            if (!items.length) return null;
             return <section className="oa-level-group" key={n}>
               <h2><span>{['','I','II','III'][n]}</span> уровень <small>{items.length}</small></h2>
               <div className="oa-events">
                 {items.map(item => <button type="button" key={item.code} onClick={() => setEvent(item)}>
-                  <strong>{item.name}</strong>
+                  <strong>{item.name} <Score code={item.code}/></strong>
                   <small>{season(item,item.years[0])}</small>
                   <ChevronRight size={17} aria-hidden="true"/>
                 </button>)}
               </div>
             </section>;
           }) : <div className="oa-events">
-            {competitions[tab - 1].map(item =>
+            {events.map(item =>
               <button type="button" key={item.code} onClick={() => setEvent(item)}>
                 <span>
-                  <strong>{item.name}</strong>
+                  <strong>{item.name} <Score code={item.code}/></strong>
                   <small>{item.years.length === 1 ? season(item,item.years[0]) : 'Последний сезон в архиве · ' + season(item,item.years[0])}</small>
                 </span>
                 <ChevronRight size={18} aria-hidden="true"/>
