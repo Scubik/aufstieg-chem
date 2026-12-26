@@ -96,7 +96,9 @@ const months = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','
 const periodName = (key: string) => key.length === 4 ? key : months[Number(key.slice(5))-1]+' '+key.slice(0,4);
 const show = (metric: Metric, value: number) => metric==='seconds' ? time(value) : value.toLocaleString('ru');
 
-function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boolean}) {
+type PlaceSelection={name:string;visits:TrafficRow[];period:string};
+type OpenPlace=(selection:PlaceSelection)=>void;
+function ArchiveChart({data,all,guests,open}:{data:HistoryData;all:boolean;guests:boolean;open:OpenPlace}) {
   const [metric,setMetric]=useState<Metric>('reach');
   const [selected,setSelected]=useState('');
   const [monthly,setMonthly]=useState(false);
@@ -156,7 +158,7 @@ function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boo
       })}</div>
       <p>Выберите показатель и столбец для просмотра значения. Охват учитывает {guests?'каждый браузер':'каждый аккаунт'} один раз за период. Прочерк означает, что данных нет. <a href="https://db-ip.com/" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a></p>
     </div>
-    <ArchivePlaces key={all?'all':year} data={data} audience={guests?'guest':'member'} year={all?'':year}/>
+    <ArchivePlaces open={open} key={all?'all':year} data={data} audience={guests?'guest':'member'} year={all?'':year}/>
   </>;
 }
 
@@ -167,7 +169,7 @@ function locationName(code?:string|null){
   return code ? countryNames?.of(code) || code : '—';
 }
 
-function ArchivePlaces({data,audience,year}:{data:HistoryData;audience:Audience;year:string}){
+function ArchivePlaces({data,audience,year,open}:{open:OpenPlace;data:HistoryData;audience:Audience;year:string}){
   const [rows,setRows]=useState<TrafficRow[]>();
   const [error,setError]=useState(false);
   useEffect(()=>{
@@ -183,7 +185,7 @@ function ArchivePlaces({data,audience,year}:{data:HistoryData;audience:Audience;
     return ()=>controller.abort();
   },[data,audience,year]);
   if(error)return <p>Не удалось загрузить географию визитов.</p>;
-  return rows?<Places rows={rows}/>:<p>Загружаем географию визитов…</p>;
+  return rows?<Places rows={rows} open={open} period={year||"Всё время"}/>:<p>Загружаем географию визитов…</p>;
 }
 
 function groupPlaces(rows:TrafficRow[]){
@@ -194,44 +196,89 @@ function groupPlaces(rows:TrafficRow[]){
     const known=!!(row.city||row.country);
     if(!old || (known && (!old.city&&!old.country || row.seen>=old.seen))) visits.set(key,row);
   }
-  const countries=new Map<string,number>(),cities=new Map<string,number>();
-  for(const {country,city} of visits.values()){
+  const countries=new Map<string,TrafficRow[]>(),cities=new Map<string,TrafficRow[]>();
+  for(const row of visits.values()){
+    const {country,city}=row;
     const region=country?locationName(country):'';
     const place=city?.trim()?[city.trim(),region].filter(Boolean).join(', '):'';
-    countries.set(region,(countries.get(region)||0)+1);
-    cities.set(place,(cities.get(place)||0)+1);
+    if(!countries.has(region))countries.set(region,[]);
+    if(!cities.has(place))cities.set(place,[]);
+    countries.get(region)!.push(row);
+    cities.get(place)!.push(row);
   }
   return {countries,cities,total:visits.size};
 }
 
-function PlaceRanking({title,counts,total}:{title:string;counts:Map<string,number>;total:number}){
+function PlaceRanking({title,counts,total,select}:{title:string;counts:Map<string,TrafficRow[]>;total:number;select:(name:string,visits:TrafficRow[])=>void}){
   const [expanded,setExpanded]=useState(false);
-  const items=[...counts].filter(([name])=>name).sort(([a,x],[b,y])=>y-x||a.localeCompare(b,'ru'));
-  const unknown=counts.get('')||0;
+  const items=[...counts].filter(([name])=>name).sort(([a,x],[b,y])=>y.length-x.length||a.localeCompare(b,'ru'));
+  const unknown=counts.get('')?.length||0;
   const percent=(n:number)=>n*100/total<0.1?'<0,1%':(n*100/total).toLocaleString('ru',{maximumFractionDigits:1})+'%';
   return <section className="traffic-panel place-ranking" aria-label={title}>
     <div className="traffic-row"><h3>{title} · {items.length}</h3><span>Визиты · доля</span></div>
-    <ol>{items.slice(0,expanded?items.length:5).map(([name,n])=>
-      <li key={name}><div><span>{name}</span><b>{n.toLocaleString('ru')} <small>{percent(n)}</small></b></div>
-        <div className="place-track" aria-hidden="true"><i style={{width:100*n/total+'%'}}/></div></li>)}</ol>
+    <ol>{items.slice(0,expanded?items.length:5).map(([name,visits])=>
+      <li key={name}><button type="button" className="place-link" aria-haspopup="dialog" onClick={()=>select(name,visits)}>
+        <span><span>{name}</span><b>{visits.length.toLocaleString('ru')} <small>{percent(visits.length)}</small></b></span>
+        <span className="place-track" aria-hidden="true"><i style={{width:100*visits.length/total+'%'}}/></span>
+      </button></li>)}</ol>
     {items.length>5&&<button type="button" className="admin-note" aria-expanded={expanded}
       onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Показать все ('+items.length+')'}</button>}
     {unknown>0&&<div className="place-unknown"><span>Не определено</span><b>{unknown.toLocaleString('ru')} <small>{percent(unknown)}</small></b></div>}
   </section>;
 }
 
-function Places({rows}:{rows:TrafficRow[]}){
+function Places({rows,open,period}:{rows:TrafficRow[];open:OpenPlace;period:string}){
+  const select=(name:string,visits:TrafficRow[])=>open({name,visits,period});
   const {countries,cities,total}=useMemo(()=>groupPlaces(rows),[rows]);
   return <section className="traffic-places" aria-label="География визитов">
     <h3>География визитов</h3>
     {!total?<p>За этот период визитов нет.</p>:<>
-      <p>Всего визитов за период · {total.toLocaleString('ru')}. Каждый визит учитывается один раз по последнему известному месту подключения. Город определяется приблизительно.</p>
+      <p>Всего визитов за период · {total.toLocaleString('ru')}. Каждый визит учитывается один раз по последнему известному месту подключения. Город определяется приблизительно. Нажмите на страну или город, чтобы увидеть посетителей.</p>
       <div className="traffic-top">
-        <PlaceRanking title="Страны" counts={countries} total={total}/>
-        <PlaceRanking title="Города" counts={cities} total={total}/>
+        <PlaceRanking select={select} title="Страны" counts={countries} total={total}/>
+        <PlaceRanking select={select} title="Города" counts={cities} total={total}/>
       </div>
     </>}
   </section>;
+}
+
+function PlaceVisitors({selection,guests,label,email,close}:{
+  selection:PlaceSelection;guests:boolean;label:(uid:string)=>string;email:(uid:string)=>string;close:()=>void
+}){
+  const dialog=React.useRef<HTMLDialogElement>(null);
+  const [query,setQuery]=useState('');
+  useEffect(()=>{
+    const el=dialog.current;
+    el?.showModal();
+    return ()=>el?.close();
+  },[]);
+  const people=useMemo(()=>{
+    const grouped=new Map<string,{count:number;last:number;cities:Set<string>}>();
+    for(const {uid,seen,city} of selection.visits){
+      const person=grouped.get(uid)??{count:0,last:0,cities:new Set<string>()};
+      person.count++;
+      person.last=Math.max(person.last,seen);
+      if(city?.trim())person.cities.add(city.trim());
+      grouped.set(uid,person);
+    }
+    return [...grouped].sort((a,b)=>b[1].last-a[1].last);
+  },[selection]);
+  const filtered=people.filter(([uid])=>(label(uid)+' '+email(uid)).toLowerCase().includes(query.trim().toLowerCase()));
+  return <dialog className="note-dialog place-visitors" ref={dialog} onCancel={close} aria-labelledby="place-heading">
+    <div className="traffic-row"><h2 id="place-heading">{selection.name}</h2><button type="button" onClick={close}>Закрыть</button></div>
+    <p>{selection.period} · {guests?'Гости':'Зарегистрированные'} · {people.length} · Визиты · {selection.visits.length}</p>
+    <input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Поиск по посетителям"
+      placeholder={guests?'Номер гостя':'Имя или почта'}/>
+    <ul>{filtered.map(([uid,v])=>{
+      const name=label(uid),mail=email(uid);
+      return <li key={uid}>
+        <div><b>{name}</b>{mail&&mail!==name&&<div>{mail}</div>}
+          {v.cities.size>0&&<div>{[...v.cities].join(', ')}</div>}</div>
+        <div><b>Визиты · {v.count}</b><div>Последний · {stamp(v.last)} МСК</div></div>
+      </li>;
+    })}</ul>
+    {!filtered.length&&<p>Никого не найдено</p>}
+  </dialog>;
 }
 
 function NetworkHistory({audience,label,uid,close}:{audience:Audience;label:(uid:string)=>string;uid?:string;close:()=>void}){
@@ -288,6 +335,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
   const [now, setNow] = useState(Date.now);
   const [records, setRecords] = useState<TrafficRow[]>([]);
   const [status, setStatus] = useState<'loading'|'ready'|'error'|'blocked'>('loading');
+  const [place,setPlace]=useState<PlaceSelection>();
   const [network,setNetwork]=useState<string|null>(null);
   const [search, setSearch] = useState('');
   const [retry, setRetry] = useState(0);
@@ -337,7 +385,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
   const guests = audience === 'guest';
   const names = new Map(accounts.map(a => [a.uid, a]));
   const label = (uid: string) => guests ? 'Гость #'+uid.slice(0,8) :
-    names.get(uid)?.displayName || names.get(uid)?.email || 'Аккаунт #'+uid.slice(0,8);
+    names.get(uid)?.displayName || directory.profiles?.get(uid)?.name || names.get(uid)?.email || directory.profiles?.get(uid)?.email || 'Аккаунт #'+uid.slice(0,8);
   const sort=useUserSort(guests);
   const fields=([uid,v]:typeof stats.people[number])=>({
     uid,recent:v.seen,duration:v.seconds,first:directory.profiles?.get(uid)?.firstSeen,
@@ -354,8 +402,10 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
       <p>Страна, примерный город и источник последнего визита за период. История IP доступна за всё время с начала сбора. <a href="https://db-ip.com/" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a></p>
       <button type="button" className="admin-note" onClick={()=>setNetwork('')}>{guests?'История IP всех гостей':'История IP всех аккаунтов'}</button>
     </div>
+    {place&&<PlaceVisitors selection={place} guests={guests} label={label}
+      email={uid=>guests?'':names.get(uid)?.email||directory.profiles?.get(uid)?.email||''} close={()=>setPlace(undefined)}/>}
     {network!==null&&<NetworkHistory audience={audience} label={label} uid={network||undefined} close={()=>setNetwork(null)}/>}
-    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : archive ? history && <ArchiveChart data={history} all={days===999} guests={guests}/> : <>
+    {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : archive ? history && <ArchiveChart open={setPlace} data={history} all={days===999} guests={guests}/> : <>
       <p>Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
       <div className="traffic-metrics">{metrics.map(([title,value])=><div key={title}><span>{title}</span><b>{value}</b></div>)}</div>
       {guests && <p className="traffic-conversion">Гости, создавшие аккаунт в той же вкладке ·  <strong>{stats.converted} из {stats.people.length} · {stats.people.length ? (100*stats.converted/stats.people.length).toLocaleString('ru',{maximumFractionDigits:1})+'%' : '—'}</strong></p>}
@@ -366,7 +416,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
           return <div key={t} title={title+' · '+stats.bars[i]}><small>{stats.bars[i]||''}</small><i style={{height: (2+stats.bars[i]*78/max)+'px'}}/><span>{days===7 || i% (days===1?4:5)===0 ? title : ''}</span></div>;
         })}</div>
       </div>
-      <Places rows={periodRows}/>
+      <Places rows={periodRows} open={setPlace} period={days===1?"24 часа":days===7?"7 дней":"30 дней"}/>
       <div className="traffic-top">{([['Синтезы и цепочки',stats.chains],['Элементы',stats.elements]] as const).map(([name,items])=>
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>

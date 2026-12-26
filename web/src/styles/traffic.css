@@ -123,12 +123,23 @@
 .place-ranking .traffic-row { padding:0; }
 .place-ranking ol { margin:0; padding:0; list-style:none; max-height:420px; overflow:auto; }
 .place-ranking li { margin:14px 0 4px; }
-.place-ranking li > div:first-child, .place-unknown { display:flex; justify-content:space-between; gap:10px; font-size:14px; overflow-wrap:anywhere; }
+.place-link > span:first-child, .place-unknown { display:flex; justify-content:space-between; gap:10px; font-size:14px; overflow-wrap:anywhere; }
 .place-ranking b { white-space:nowrap; font-variant-numeric:tabular-nums; }
 .place-ranking small, .place-ranking .traffic-row > span, .place-unknown { color:var(--v2-ink-muted); font-size:12px; }
 .place-ranking small { display:inline-block; text-align:right; min-width:50px; font-weight:500; }
-.place-track { height:6px; background:var(--v2-surface-2); border-radius:8px; margin-top:6px; }
+.place-track { display:block; height:6px; background:var(--v2-surface-2); border-radius:8px; margin-top:6px; }
 .place-track i { display:block; min-width:2px; height:100%; border-radius:inherit; background:var(--v2-accent); }
 .place-ranking + .place-ranking .place-track i { background:#149889; }
 .place-unknown { margin-top:12px; padding-top:10px; border-top:1px solid var(--v2-border); }
 .place-ranking .admin-note { margin-top:12px; }
+.place-ranking .place-link { display:block; width:100%; text-align:left; color:inherit; font:inherit; background:none; padding:3px 0; border:0; border-radius:4px; cursor:pointer; }
+.place-link > span:first-child > span::after { content:' ›'; color:var(--v2-accent); font-weight:bold; }
+.place-link:hover, .place-link:focus-visible { color:var(--v2-accent-text); background:var(--v2-accent-soft); }
+.note-dialog.place-visitors { width:min(660px,94vw); }
+.place-visitors h2 { margin:0; }
+.place-visitors input { width:100%; box-sizing:border-box; cursor:text; }
+.place-visitors ul { padding:0; margin:10px 0 0; max-height:50dvh; overflow:auto; }
+.place-visitors li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; padding:12px 0; border-bottom:1px solid var(--v2-border); font-size:13px; line-height:1.55; color:var(--v2-ink-muted); }
+.place-visitors li b { color:var(--v2-ink); font-size:14px; }
+.place-visitors li > div { min-width:0; }
+@media(max-width:540px){ .place-visitors li {display:grid;grid-template-columns:minmax(0,1fr)} }
