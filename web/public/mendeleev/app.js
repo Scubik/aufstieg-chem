@@ -781,7 +781,7 @@
       .map((item, idx) => {
         const el = BY_Z.get(item.z);
         const hue = interpolateHue(enHueStops, idx / Math.max(1, enRow.length - 1));
-        const nameRu = el ? el.nameRu : item.symbol;
+        const nameRu = el ? (el.ruName || el.nameRu || item.symbol) : item.symbol;
         return `
           <button
             type="button"
@@ -806,7 +806,7 @@
 
     potRow.forEach((item, idx) => {
       const el = BY_Z.get(item.z);
-      const nameRu = el ? el.nameRu : item.red;
+      const nameRu = el ? (el.ruName || el.nameRu || item.red) : item.red;
       let hue = 210;
       if (item.zone === "no-water") {
         hue = interpolateHue([194, 224], idx / 10);
@@ -2749,7 +2749,7 @@
         const el = BY_Z.get(z);
         const readout = document.getElementById("enReadout");
         if (readout && item) {
-          readout.textContent = `${item.symbol} (${el ? el.nameRu : item.symbol}) · χ = ${item.en}`;
+          readout.textContent = `${item.symbol} (${el ? (el.ruName || el.nameRu || item.symbol) : item.symbol}) · χ = ${item.en}`;
           readout.classList.add("is-active");
         }
         setGridRefHover(z);

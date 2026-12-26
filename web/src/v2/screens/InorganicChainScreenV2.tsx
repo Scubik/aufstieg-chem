@@ -154,16 +154,33 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
     return () => cancelAnimationFrame(id);
   }, [chain?.id, fitBoard, compoundKeys]);
 
+  const fittedBoardSizeRef = useRef({ w: 0, h: 0 });
   useEffect(() => {
-    window.addEventListener('resize', fitBoard);
     const panel = panelRef.current;
+    if (panel) {
+      fittedBoardSizeRef.current = { w: panel.clientWidth, h: panel.clientHeight };
+    }
+    const onResize = () => {
+      const p = panelRef.current;
+      if (!p) return;
+      const w = p.clientWidth;
+      const h = p.clientHeight;
+      if (
+        Math.abs(w - fittedBoardSizeRef.current.w) > 24 ||
+        Math.abs(h - fittedBoardSizeRef.current.h) > 140
+      ) {
+        fittedBoardSizeRef.current = { w, h };
+        fitBoard();
+      }
+    };
+    window.addEventListener('resize', onResize);
     let ro: ResizeObserver | null = null;
     if (panel && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => fitBoard());
+      ro = new ResizeObserver(onResize);
       ro.observe(panel);
     }
     return () => {
-      window.removeEventListener('resize', fitBoard);
+      window.removeEventListener('resize', onResize);
       ro?.disconnect();
     };
   }, [fitBoard, chain?.id, isLoading]);
@@ -533,9 +550,20 @@ export const InorganicChainScreenV2: React.FC<InorganicChainScreenV2Props> = ({
                         width={box.w}
                         height={box.h}
                         rx={1.5}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Вещество X${xKey}: открыть`}
                         className={`chain-box-rect ${isHov ? 'hovered' : ''}`}
                         onMouseEnter={() => setHoveredX(xKey)}
                         onMouseLeave={() => setHoveredX((cur) => (cur === xKey ? null : cur))}
+                        onFocus={() => setHoveredX(xKey)}
+                        onBlur={() => setHoveredX((cur) => (cur === xKey ? null : cur))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectX(xKey);
+                          }
+                        }}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (dragMovedRef.current) return;

@@ -99,6 +99,22 @@ import {
   type UserSyncData,
 } from '../data/cloudSync';
 
+const safeGetStorage = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const safeSetStorage = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore restricted WebView storage errors
+  }
+};
+
 const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
@@ -136,7 +152,7 @@ export const ModernApp: React.FC = () => {
     return 'overview';
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
-    localStorage.getItem('aufstieg_v2_sidebar_collapsed') === 'true',
+    safeGetStorage('aufstieg_v2_sidebar_collapsed') === 'true',
   );
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -370,13 +386,13 @@ export const ModernApp: React.FC = () => {
 
   useEffect(() => {
     if (!filterPopoverOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (topSearchWrapRef.current && !topSearchWrapRef.current.contains(e.target as Node)) {
         setFilterPopoverOpen(false);
       }
     };
-    window.addEventListener('mousedown', onPointerDown);
-    return () => window.removeEventListener('mousedown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [filterPopoverOpen]);
 
   // Ctrl+K / Cmd+K Command Palette or focus topbar search
@@ -394,6 +410,7 @@ export const ModernApp: React.FC = () => {
       } else if (e.key === 'Escape') {
         setQuickSearchOpen(false);
         setFilterPopoverOpen(false);
+        setMobileMoreOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -586,7 +603,7 @@ export const ModernApp: React.FC = () => {
   }, [inorganicHistoryIds, inorganicById]);
 
   const quickSearchResults = useMemo(() => {
-    const q = quickSearchQuery.trim().toLowerCase();
+    const q = quickSearchQuery.trim().toLowerCase().replace(/ё/g, 'е');
     if (!q) {
       return {
         inorganic: inorganicItems.slice(0, 5),
@@ -597,11 +614,11 @@ export const ModernApp: React.FC = () => {
       .filter(
         (c) =>
           c.element.toLowerCase().includes(q) ||
-          c.title.toLowerCase().includes(q) ||
-          c.groupTitle.toLowerCase().includes(q),
+          c.title.toLowerCase().replace(/ё/g, 'е').includes(q) ||
+          c.groupTitle.toLowerCase().replace(/ё/g, 'е').includes(q),
       )
       .slice(0, 7);
-    const org = allItems.filter((it) => it.searchBlob.includes(q)).slice(0, 12);
+    const org = allItems.filter((it) => it.searchBlob.replace(/ё/g, 'е').includes(q)).slice(0, 12);
     return { inorganic: inorg, organic: org };
   }, [quickSearchQuery, inorganicItems, allItems]);
 
@@ -617,67 +634,62 @@ export const ModernApp: React.FC = () => {
 
   const toggleFavorite = useCallback(
     (path: string) => {
-      setFavoritesList((prev) => {
-        const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
-        saveFavorites(next);
-        syncPatchToCloud({ favorites: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.favorites;
+      const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
+      setFavoritesList(next);
+      saveFavorites(next);
+      syncPatchToCloud({ favorites: next });
     },
     [syncPatchToCloud],
   );
 
   const toggleCompleted = useCallback(
     (path: string) => {
-      if (!completed.has(path)) track('solved');
-      setCompletedList((prev) => {
-        const next = prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path];
-        saveCompleted(next);
-        syncPatchToCloud({ completed: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.completed;
+      const adding = !prev.includes(path);
+      if (adding) track('solved');
+      const next = adding ? [...prev, path] : prev.filter((p) => p !== path);
+      setCompletedList(next);
+      saveCompleted(next);
+      syncPatchToCloud({ completed: next });
     },
-    [syncPatchToCloud, completed],
+    [syncPatchToCloud],
   );
 
   const toggleInorganicFavorite = useCallback(
     (id: string) => {
-      setInorgFavList((prev) => {
-        const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
-        saveInorganicFavorites(next);
-        syncPatchToCloud({ inorganicFavorites: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.inorganicFavorites;
+      const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
+      setInorgFavList(next);
+      saveInorganicFavorites(next);
+      syncPatchToCloud({ inorganicFavorites: next });
     },
     [syncPatchToCloud],
   );
 
   const toggleInorganicCompleted = useCallback(
     (id: string) => {
-      if (!inorganicCompleted.has(id)) track('solved');
-      setInorgCompList((prev) => {
-        const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
-        saveInorganicCompleted(next);
-        syncPatchToCloud({ inorganicCompleted: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.inorganicCompleted;
+      const adding = !prev.includes(id);
+      if (adding) track('solved');
+      const next = adding ? [...prev, id] : prev.filter((p) => p !== id);
+      setInorgCompList(next);
+      saveInorganicCompleted(next);
+      syncPatchToCloud({ inorganicCompleted: next });
     },
-    [syncPatchToCloud, inorganicCompleted],
+    [syncPatchToCloud],
   );
 
   const toggleInorganicRevealCompound = useCallback(
     (chainId: string, xKey: string) => {
       const token = `${chainId}:${xKey}`;
-      let didReveal = false;
-      setInorgRevealedList((prev) => {
-        const exists = prev.includes(token);
-        const next = exists ? prev.filter((t) => t !== token) : [...prev, token].slice(0, 5000);
-        didReveal = !exists;
-        saveInorganicRevealed(next);
-        syncPatchToCloud({ inorganicRevealed: next });
-        return next;
-      });
-      if (didReveal && authUser) {
+      const prev = latestSyncDataRef.current.inorganicRevealed;
+      const exists = prev.includes(token);
+      const next = exists ? prev.filter((t) => t !== token) : [...prev, token].slice(0, 5000);
+      setInorgRevealedList(next);
+      saveInorganicRevealed(next);
+      syncPatchToCloud({ inorganicRevealed: next });
+      if (!exists && authUser) {
         incrementUserStat(authUser.uid, 'inorganicRevealsCount');
       }
     },
@@ -687,31 +699,29 @@ export const ModernApp: React.FC = () => {
   const setAllInorganicRevealedForChain = useCallback(
     (chainId: string, xKeys: string[], reveal: boolean) => {
       const prefix = `${chainId}:`;
-      setInorgRevealedList((prev) => {
-        const base = prev.filter((t) => !t.startsWith(prefix));
-        const next = reveal
-          ? [...base, ...xKeys.map((k) => `${prefix}${k}`)].slice(0, 5000)
-          : base;
-        saveInorganicRevealed(next);
-        syncPatchToCloud({ inorganicRevealed: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.inorganicRevealed;
+      const base = prev.filter((t) => !t.startsWith(prefix));
+      const next = reveal
+        ? [...base, ...xKeys.map((k) => `${prefix}${k}`)].slice(0, 5000)
+        : base;
+      setInorgRevealedList(next);
+      saveInorganicRevealed(next);
+      syncPatchToCloud({ inorganicRevealed: next });
     },
     [syncPatchToCloud],
   );
 
   const recordHistory = useCallback(
     (path: string, lastStep: number, totalSteps: number) => {
-      setHistory((prev) => {
-        const filtered = prev.filter((e) => e.path !== path);
-        const next: HistoryEntry[] = [
-          { path, lastStep, totalSteps, timestamp: Date.now() },
-          ...filtered,
-        ].slice(0, 60);
-        saveHistory(next);
-        syncPatchToCloud({ history: next });
-        return next;
-      });
+      const prev = latestSyncDataRef.current.history;
+      const filtered = prev.filter((e) => e.path !== path);
+      const next: HistoryEntry[] = [
+        { path, lastStep, totalSteps, timestamp: Date.now() },
+        ...filtered,
+      ].slice(0, 60);
+      setHistory(next);
+      saveHistory(next);
+      syncPatchToCloud({ history: next });
     },
     [syncPatchToCloud],
   );
@@ -741,8 +751,13 @@ export const ModernApp: React.FC = () => {
     syncPatchToCloud({ defaultViewMode: v });
   };
 
+  const openSeqReqIdRef = useRef(0);
+  const openChainReqIdRef = useRef(0);
+
   const openSynthesis = useCallback(
     async (item: CatalogItem) => {
+      const reqId = ++openSeqReqIdRef.current;
+      openChainReqIdRef.current += 1;
       setActiveChainId(null);
       setActiveChain(null);
       setActiveItem(item);
@@ -764,6 +779,7 @@ export const ModernApp: React.FC = () => {
       setSeqLoading(true);
       try {
         const seq = await repository.loadSequence(item.path);
+        if (openSeqReqIdRef.current !== reqId) return;
         if (!seq) {
           setSeqError('Схема синтеза не найдена в данных.');
         } else {
@@ -775,9 +791,10 @@ export const ModernApp: React.FC = () => {
           }
         }
       } catch (err) {
+        if (openSeqReqIdRef.current !== reqId) return;
         setSeqError(err instanceof Error ? err.message : String(err));
       } finally {
-        setSeqLoading(false);
+        if (openSeqReqIdRef.current === reqId) setSeqLoading(false);
       }
     },
     [recordHistory, authUser],
@@ -794,6 +811,8 @@ export const ModernApp: React.FC = () => {
 
   const openInorganicChain = useCallback(
     async (chainId: string) => {
+      const reqId = ++openChainReqIdRef.current;
+      openSeqReqIdRef.current += 1;
       setActiveItem(null);
       setSeqStack([]);
       setActiveChainId(chainId);
@@ -815,6 +834,7 @@ export const ModernApp: React.FC = () => {
       setChainLoading(true);
       try {
         const detail = await inorganicRepository.loadChain(chainId);
+        if (openChainReqIdRef.current !== reqId) return;
         setActiveChain(detail);
         track('inorganic', detail.title);
         recordInorganicHistory(chainId);
@@ -822,17 +842,21 @@ export const ModernApp: React.FC = () => {
           incrementUserStat(authUser.uid, 'inorganicOpenedCount');
         }
       } catch (err) {
+        if (openChainReqIdRef.current !== reqId) return;
         setChainError(err instanceof Error ? err.message : String(err));
       } finally {
-        setChainLoading(false);
+        if (openChainReqIdRef.current === reqId) setChainLoading(false);
       }
     },
     [authUser, recordInorganicHistory],
   );
 
   const handleBackFromSynthesis = useCallback(() => {
+    openSeqReqIdRef.current += 1;
     if (seqStack.length > 1) {
       setSeqStack((prev) => prev.slice(0, -1));
+    } else if (histDepthRef.current > 0) {
+      window.history.back();
     } else {
       setActiveItem(null);
       setSeqStack([]);
@@ -841,9 +865,14 @@ export const ModernApp: React.FC = () => {
   }, [seqStack.length]);
 
   const handleBackFromChain = useCallback(() => {
-    setActiveChainId(null);
-    setActiveChain(null);
-    setChainError(null);
+    openChainReqIdRef.current += 1;
+    if (histDepthRef.current > 0) {
+      window.history.back();
+    } else {
+      setActiveChainId(null);
+      setActiveChain(null);
+      setChainError(null);
+    }
   }, []);
 
   const openTest2Item = useCallback(async (item: CatalogItem) => {
@@ -893,7 +922,7 @@ export const ModernApp: React.FC = () => {
       aufstiegNav: true as const,
       section,
       activePath: activeItem?.path ?? null,
-      seqDepth: seqStack.length,
+      seqDepth: activeItem ? Math.max(1, seqStack.length) : 0,
       test2Path: test2Item?.path ?? null,
       test2Depth: test2Item ? Math.max(1, test2SeqStack.length) : 0,
       activeChainId: activeChainId ?? null,
@@ -953,6 +982,7 @@ export const ModernApp: React.FC = () => {
       }
 
       if (!st.activePath) {
+        openSeqReqIdRef.current += 1;
         setActiveItem(null);
         setSeqStack([]);
         setSeqError(null);
@@ -962,9 +992,15 @@ export const ModernApp: React.FC = () => {
       } else {
         const it = itemsByPath.get(st.activePath);
         if (it) {
-          setActiveItem(it);
           const cached = repository.getCachedSequence(it.path);
-          if (cached) setSeqStack([cached]);
+          if (cached) {
+            setActiveItem(it);
+            setSeqStack([cached]);
+            setSeqError(null);
+            setSeqLoading(false);
+          } else {
+            void openSynthesis(it);
+          }
         }
       }
 
@@ -978,26 +1014,39 @@ export const ModernApp: React.FC = () => {
       } else {
         const it = itemsByPath.get(st.test2Path);
         if (it) {
-          setTest2Item(it);
           const cached = repository.getCachedSequence(it.path);
-          if (cached) setTest2SeqStack([cached]);
+          if (cached) {
+            setTest2Item(it);
+            setTest2SeqStack([cached]);
+            setTest2SeqError(null);
+            setTest2SeqLoading(false);
+          } else {
+            void openTest2Item(it);
+          }
         }
       }
 
       if (!st.activeChainId) {
+        openChainReqIdRef.current += 1;
         setActiveChainId(null);
         setActiveChain(null);
         setChainError(null);
       } else if (activeChainId !== st.activeChainId) {
-        setActiveChainId(st.activeChainId);
         const cached = inorganicRepository.getCachedChain(st.activeChainId);
-        if (cached) setActiveChain(cached);
+        if (cached) {
+          setActiveChainId(st.activeChainId);
+          setActiveChain(cached);
+          setChainError(null);
+          setChainLoading(false);
+        } else {
+          void openInorganicChain(st.activeChainId);
+        }
       }
     };
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [section, activeItem?.path, test2Item?.path, activeChainId, itemsByPath]);
+  }, [section, activeItem?.path, test2Item?.path, activeChainId, itemsByPath, openSynthesis, openInorganicChain, openTest2Item]);
 
   useEffect(() => {
     const bb = getTgWebApp()?.BackButton;
@@ -1174,8 +1223,9 @@ export const ModernApp: React.FC = () => {
     );
   }
 
-  const totalStudied = completed.size + inorganicCompleted.size;
-  const totalFavoritesCount = favorites.size + inorganicFavorites.size;
+  const uniqueCollectionCount =
+    new Set([...favoritesList, ...completedList]).size +
+    new Set([...inorgFavList, ...inorgCompList]).size;
 
   const activeSearchValue = testCatalog ? testQuery :
     section === 'organic'
@@ -1199,18 +1249,18 @@ export const ModernApp: React.FC = () => {
     else if (section === 'stats') setStatsQuery(val);
   };
 
-  const activeSearchPlaceholder = testCatalog ? 'Реакция или синтез…' :
+  const activeSearchPlaceholder = testCatalog ? 'Реакция или синтез' :
     section === 'organic'
-      ? 'Поиск синтеза, реакции, автора или года…'
+      ? 'Поиск синтеза'
       : section === 'inorganic' || section === 'ptable'
-        ? 'Поиск элемента или символа…'
+        ? 'Элемент'
         : section === 'resources'
-          ? 'Поиск ресурса, темы или домена…'
+          ? 'Поиск ресурса'
           : section === 'collection'
-            ? 'Поиск в избранном, изученном и истории…'
+            ? 'Поиск'
             : section === 'stats'
-              ? 'Поиск именной реакции, реагента или задачи…'
-              : 'Поиск синтеза, автора или элемента…';
+              ? 'Реакция'
+              : 'Поиск';
 
   const activeFilterCount =
     section === 'organic'
@@ -1247,7 +1297,7 @@ export const ModernApp: React.FC = () => {
             onClick={() => {
               if (sidebarCollapsed) {
                 setSidebarCollapsed(false);
-                localStorage.setItem('aufstieg_v2_sidebar_collapsed', 'false');
+                safeSetStorage('aufstieg_v2_sidebar_collapsed', 'false');
               } else {
                 setSection('overview');
               }
@@ -1267,7 +1317,7 @@ export const ModernApp: React.FC = () => {
             className="v2-collapse-btn"
             onClick={() => {
               setSidebarCollapsed(true);
-              localStorage.setItem('aufstieg_v2_sidebar_collapsed', 'true');
+              safeSetStorage('aufstieg_v2_sidebar_collapsed', 'true');
             }}
             aria-label="Свернуть боковую панель"
             title="Свернуть панель"
@@ -1282,7 +1332,7 @@ export const ModernApp: React.FC = () => {
             className="v2-nav-item"
             onClick={() => {
               setSidebarCollapsed(false);
-              localStorage.setItem('aufstieg_v2_sidebar_collapsed', 'false');
+              safeSetStorage('aufstieg_v2_sidebar_collapsed', 'false');
             }}
             title="Развернуть панель"
           >
@@ -1395,8 +1445,8 @@ export const ModernApp: React.FC = () => {
                 <Bookmark size={17} />
                 <span className="v2-nav-label">Коллекция</span>
               </span>
-              {totalFavoritesCount + totalStudied > 0 && (
-                <span className="v2-nav-badge">{totalFavoritesCount + totalStudied}</span>
+              {uniqueCollectionCount > 0 && (
+                <span className="v2-nav-badge">{uniqueCollectionCount}</span>
               )}
             </button>
 
@@ -1648,7 +1698,7 @@ export const ModernApp: React.FC = () => {
                         setFilterPopoverOpen(false);
                       }}
                     >
-                      Все блоки ({inorganicItems.length})
+                      {section === 'ptable' ? 'Все элементы' : `Все блоки (${inorganicItems.length})`}
                     </button>
                     {ELEMENT_GALAXIES.map((g) => {
                       const cnt = inorganicItems.filter((it) => it.galaxyId === g.id).length;
@@ -2082,7 +2132,10 @@ export const ModernApp: React.FC = () => {
           <button
             type="button"
             className={`v2-mobile-tab ${isMoreSectionActive ? 'active' : ''}`}
-            onClick={() => setMobileMoreOpen(true)}
+            onClick={() => {
+              setFilterPopoverOpen(false);
+              setMobileMoreOpen(true);
+            }}
           >
             <MoreHorizontal size={19} />
             <span>Ещё</span>
@@ -2098,7 +2151,12 @@ export const ModernApp: React.FC = () => {
               <span style={{ fontFamily: 'var(--v2-font-display)', fontSize: 16, fontWeight: 700 }}>
                 Разделы и настройки
               </span>
-              <button type="button" className="v2-icon-btn" onClick={() => setMobileMoreOpen(false)}>
+              <button
+                type="button"
+                className="v2-icon-btn"
+                aria-label="Закрыть меню"
+                onClick={() => setMobileMoreOpen(false)}
+              >
                 <X size={16} />
               </button>
             </div>
@@ -2128,7 +2186,7 @@ export const ModernApp: React.FC = () => {
               >
                 <span className="v2-nav-item-left">
                   <BookOpen size={17} />
-                  <span>Библиотека ресурсов</span>
+                  <span>Ресурсы</span>
                 </span>
               </button>
 

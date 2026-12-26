@@ -422,13 +422,13 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
             По текущему запросу и фильтрам реакции не найдены
           </div>
         ) : (
-          <div className="v2-stats-table-wrap">
-            <div className="v2-stats-table-head" style={{ gridTemplateColumns: '36px minmax(200px, 1.8fr) minmax(120px, 1fr) 80px 80px 32px' }}>
+          <div className="v2-stats-table-wrap v2-stats-table-site">
+            <div className="v2-stats-table-head">
               <div>#</div>
               <div>Реакция</div>
-              <div>Синтезов</div>
-              <div>Этапов</div>
-              <div>ВсОШ</div>
+              <div className="v2-stats-col-hide-sm">Синтезов</div>
+              <div className="v2-stats-col-hide-sm">Этапов</div>
+              <div className="v2-stats-col-hide-sm">ВсОШ</div>
               <div />
             </div>
 
@@ -449,7 +449,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
                   <button
                     type="button"
                     className="v2-stats-row"
-                    style={{ gridTemplateColumns: '36px minmax(200px, 1.8fr) minmax(120px, 1fr) 80px 80px 32px' }}
                     onClick={() => setExpandedId((cur) => (cur === rx.id ? null : rx.id))}
                     aria-expanded={isExpanded}
                   >

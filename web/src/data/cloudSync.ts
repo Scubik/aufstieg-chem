@@ -279,13 +279,15 @@ export function subscribeUserSync(
   }
 
   let isFirstSnapshot = true;
+  let disposed = false;
   const uid = user.uid;
   const ref = doc(db, 'users', uid);
   onStatusChange('syncing');
 
-  return onSnapshot(
+  const unsub = onSnapshot(
     ref,
     async (snap) => {
+      if (disposed) return;
       try {
         if (isFirstSnapshot) {
           isFirstSnapshot = false;
@@ -316,13 +318,14 @@ export function subscribeUserSync(
               },
               { merge: true },
             );
-            onStatusChange('synced');
+            if (!disposed) onStatusChange('synced');
             return;
           }
 
           const rawData = snap.data();
           const remote = parseRemoteData(rawData);
           const merged = mergeSyncData(local, remote);
+          if (disposed) return;
           onMergedOrRemote(merged);
 
           const needsCreatedAt = !rawData?.createdAt;
@@ -354,11 +357,11 @@ export function subscribeUserSync(
               { merge: true },
             );
           }
-          onStatusChange('synced');
+          if (!disposed) onStatusChange('synced');
           return;
         }
 
-        if (snap.metadata.hasPendingWrites) {
+        if (snap.metadata.hasPendingWrites || disposed) {
           return;
         }
 
@@ -379,13 +382,21 @@ export function subscribeUserSync(
         }
         onStatusChange('synced');
       } catch (e) {
-        onStatusChange('error', e instanceof Error ? e.message : 'Ошибка синхронизации');
+        if (!disposed) {
+          onStatusChange('error', e instanceof Error ? e.message : 'Ошибка синхронизации');
+        }
       }
     },
     (err) => {
-      onStatusChange('error', err.message || 'Нет доступа к Firestore');
+      if (!disposed) {
+        onStatusChange('error', err.message || 'Нет доступа к Firestore');
+      }
     },
   );
+  return () => {
+    disposed = true;
+    unsub();
+  };
 }
 
 export async function fetchAllUsersStats(): Promise<AdminUserStatsRow[]> {

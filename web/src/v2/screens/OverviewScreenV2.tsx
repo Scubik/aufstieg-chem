@@ -53,6 +53,17 @@ interface InorganicSlot {
   kicker: string;
 }
 
+const ruPlural = (n: number, one: string, few: string, many: string): string => {
+  const abs = Math.abs(n) % 100;
+  const last = abs % 10;
+  if (abs >= 11 && abs <= 19) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+};
+
+const formatXCount = (n: number) => `${n} ${ruPlural(n, 'вещество', 'вещества', 'веществ')} X`;
+
 const STAR_BY_CHAIN_ID = new Map<string, GalaxyElementStar>();
 for (const gal of ELEMENT_GALAXIES) {
   for (const st of gal.stars) {
@@ -170,7 +181,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
         slots.push({
           item: candidate,
           isHistory: false,
-          kicker: !hasAnyHistory && slots.length === 0 ? 'Начать с элемента' : 'Элемент дня',
+          kicker: !hasAnyHistory && slots.length === 0 ? 'Начать с элемента' : 'Рекомендуемый элемент',
         });
       }
     }
@@ -366,7 +377,9 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                 <div>
                   <h2 className="v2-track-title">Неорганическая химия</h2>
                   <div className="v2-track-sub v2-track-sub-wrap">
-                    <span>{inorganicItems.length} элементов и схем превращений</span>
+                    <span>
+                      {inorganicItems.length} {ruPlural(inorganicItems.length, 'элемент', 'элемента', 'элементов')} и {ruPlural(inorganicItems.length, 'схема', 'схемы', 'схем')} превращений
+                    </span>
                     <span className="v2-track-author-pill">Н.&nbsp;В.&nbsp;Мещеряков</span>
                   </div>
                 </div>
@@ -401,7 +414,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                         <span className="v2-kicker teal">{slot.kicker}</span>
                         <span className="v2-resume-name">{slot.item.title}</span>
                         <span className="v2-resume-meta">
-                          {`${slot.item.xCount} веществ X · ${star?.visualLabel || slot.item.groupTitle}`}
+                          {`${formatXCount(slot.item.xCount)} · ${star?.visualLabel || slot.item.groupTitle}`}
                         </span>
                       </div>
                       <div className="v2-resume-el-plate">
@@ -576,7 +589,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                   <span className="v2-kicker teal">Выбор дня</span>
                   <span className="v2-resume-name">{dailyInorganicItem.title}</span>
                   <span className="v2-resume-meta">
-                    {`${dailyInorganicItem.xCount} веществ X · ${dailyStar?.visualLabel || dailyInorganicItem.groupTitle}`}
+                    {`${formatXCount(dailyInorganicItem.xCount)} · ${dailyStar?.visualLabel || dailyInorganicItem.groupTitle}`}
                   </span>
                 </div>
                 <div className="v2-resume-el-plate">

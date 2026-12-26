@@ -144,6 +144,9 @@ class CbydRepository {
       if (resp.status === 200) {
         // Fallback if a dev proxy ignores Range and returns the whole chunk
         const fullBuf = await resp.arrayBuffer();
+        if (start < 0 || item.length < 0 || start + item.length > fullBuf.byteLength) {
+          throw new Error('Некорректный ответ сервера при загрузке данных синтеза');
+        }
         const slice = new Uint8Array(fullBuf, start, item.length);
         const copy = new Uint8Array(slice.byteLength);
         copy.set(slice);
@@ -280,16 +283,12 @@ class CbydRepository {
     if (!item || item.chunkIndex < 0) return null;
 
     const priority = options?.priority ?? 'normal';
-    const signal = options?.signal;
-
     const promise = (async () => {
-      const acquired = await this.acquirePreviewSlot(priority, signal);
+      const acquired = await this.acquirePreviewSlot(priority);
       if (!acquired) return null;
       try {
         const again = this.previewCache.get(path);
         if (again) return again;
-
-        if (signal?.aborted) return null;
 
         const blob = await this.fetchBlob(item);
         if (!blob) return null;
@@ -308,11 +307,28 @@ class CbydRepository {
     })();
 
     this.inflightPreviews.set(path, promise);
-    try {
-      return await promise;
-    } finally {
+    promise.finally(() => {
       this.inflightPreviews.delete(path);
+    });
+    if (options?.signal) {
+      const sig = options.signal;
+      if (sig.aborted) return null;
+      return new Promise<ChemBitmap | null>((resolve) => {
+        const onAbort = () => resolve(null);
+        sig.addEventListener('abort', onAbort, { once: true });
+        promise.then(
+          (val) => {
+            sig.removeEventListener('abort', onAbort);
+            resolve(val);
+          },
+          () => {
+            sig.removeEventListener('abort', onAbort);
+            resolve(null);
+          },
+        );
+      });
     }
+    return promise;
   }
 }
 

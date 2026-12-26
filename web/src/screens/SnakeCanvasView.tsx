@@ -16,6 +16,32 @@ interface SnakeCanvasViewProps {
   onNodeContextMenu?: (slotKey: string, clientX: number, clientY: number) => void;
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, rad);
+    return;
+  }
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
 // Reserve space before placing nodes and turns. Captions participate in board bounds.
 function captionedReagent(
   original: ChemBitmap | null,
@@ -59,8 +85,7 @@ function captionedReagent(
     lines.forEach(({ name, label, width: w }, i) => {
       const color = reactionColorById(name, dark);
       const y = 72 * i + 3;
-      ctx.beginPath();
-      ctx.roundRect((fullW - w) / 2 + 2, y, w - 4, 56, 16);
+      drawRoundedRect(ctx, (fullW - w) / 2 + 2, y, w - 4, 56, 16);
       ctx.fillStyle = name === active ? color : dark ? '#0D1117' : '#fff';
       ctx.fill();
       ctx.strokeStyle = color;
@@ -73,8 +98,7 @@ function captionedReagent(
     const { label, width: w } = lines[0];
     const y = (maxLines - 1) * 72 + 3;
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect((fullW - w) / 2 + 2, y, w - 4, 56, 16);
+    drawRoundedRect(ctx, (fullW - w) / 2 + 2, y, w - 4, 56, 16);
     ctx.fillStyle = dark ? '#1E293B' : '#F1F5F9';
     ctx.fill();
     ctx.setLineDash([10, 7]);
@@ -274,8 +298,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     for (const l of board.labels) {
       if (l.bitmap.isColored && useDarkBoard) {
         ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.roundRect(l.x - 8, l.y - 8, l.width + 16, l.height + 16, 14);
+        drawRoundedRect(ctx, l.x - 8, l.y - 8, l.width + 16, l.height + 16, 14);
         ctx.fill();
       }
       const img = drawableMap.get(l.bitmap.canvas) ?? l.bitmap.canvas;
@@ -294,8 +317,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         ctx.fillStyle = maskFill;
         ctx.strokeStyle = maskStroke;
         ctx.lineWidth = Math.max(4, 1.5 / scale);
-        ctx.beginPath();
-        ctx.roundRect(n.x, n.y, n.width, n.height, cr);
+        drawRoundedRect(ctx, n.x, n.y, n.width, n.height, cr);
         ctx.fill();
         ctx.stroke();
 
@@ -308,8 +330,7 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
       } else {
         if (n.bitmap.isColored && useDarkBoard) {
           ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.roundRect(n.x - 10, n.y - 10, n.width + 20, n.height + 20, 16);
+          drawRoundedRect(ctx, n.x - 10, n.y - 10, n.width + 20, n.height + 20, 16);
           ctx.fill();
         }
         const img = drawableMap.get(n.bitmap.canvas) ?? n.bitmap.canvas;
@@ -383,14 +404,13 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     drawRef.current = draw;
   }, [draw]);
 
-  // Fit on initial open, board change, or major viewport resize (e.g. toggling fullscreen/sidebar)
+  // Fit on initial open, board change, or significant width/height resize (ignore small mobile bar shifts)
   const fittedSizeRef = useRef({ w: 0, h: 0 });
   useEffect(() => {
     if (size.w <= 10 || size.h <= 10) return;
-    const resized =
-      Math.abs(size.w - fittedSizeRef.current.w) > 16 ||
-      Math.abs(size.h - fittedSizeRef.current.h) > 16;
-    if (fittedSeqRef.current !== sequence || resized) {
+    const widthChanged = Math.abs(size.w - fittedSizeRef.current.w) > 24;
+    const majorHeightChange = Math.abs(size.h - fittedSizeRef.current.h) > 140;
+    if (fittedSeqRef.current !== sequence || widthChanged || majorHeightChange) {
       fittedSizeRef.current = { w: size.w, h: size.h };
       resetFit();
     } else {
@@ -553,13 +573,33 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     }
   };
 
-  const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    zoomAt(x, y, e.deltaY < 0 ? 1.15 : 0.87);
+  const onPointerCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    gestureRef.current.moved = true;
   };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const t = transformRef.current;
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      const minScale = Math.max(0.02, t.fitScale * 0.45);
+      const maxScale = Math.max(1.5, t.fitScale * 14);
+      const next = Math.max(minScale, Math.min(maxScale, t.scale * factor));
+      const ratio = next / t.scale;
+      t.panX = x - (x - t.panX) * ratio;
+      t.panY = y - (y - t.panY) * ratio;
+      t.scale = next;
+      drawRef.current();
+    };
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', handleWheel);
+  }, []);
 
   const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onNodeContextMenu) return;
@@ -591,14 +631,13 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onContextMenu={onContextMenu}
-        onWheel={onWheel}
       />
 
       {hiddenCount > 0 && (
         <div className="snake-hint-pill">
-          Нажмите на карточку с номером, чтобы открыть · зум двумя пальцами
+          Нажмите на карточку, чтобы открыть
         </div>
       )}
 

@@ -86,6 +86,21 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
     setRevealedSchemeNodes(new Set());
   }, [activeSeq]);
 
+  const anyModalOpen = Boolean(showPdfDialog || showInfoSheet || zoomed || namedReaction);
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (zoomed) setZoomed(null);
+      else if (namedReaction) setNamedReaction(null);
+      else if (showPdfDialog) setShowPdfDialog(false);
+      else if (showInfoSheet) setShowInfoSheet(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [anyModalOpen, zoomed, namedReaction, showPdfDialog, showInfoSheet]);
+
   const title = activeSeq?.name.trim() || item.displayTitle;
   const metaParts: string[] = [];
   if (isInSubsequence) metaParts.push('Подсинтез');
@@ -236,6 +251,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               highlightedSteps={highlightedSteps}
               activeHighlightReaction={activeHighlightReaction}
               onMoleculeContextMenu={onMoleculeContextMenu}
+              modalOpen={anyModalOpen}
             />
           ) : (
             <SnakeCanvasView
@@ -455,6 +471,7 @@ interface ReactionTimelineFeedProps {
   highlightedSteps?: Record<number, string[]>;
   activeHighlightReaction?: string | null;
   onMoleculeContextMenu?: (slotKey: string, clientX: number, clientY: number, title: string) => void;
+  modalOpen?: boolean;
 }
 
 const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
@@ -468,6 +485,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
   highlightedSteps,
   activeHighlightReaction = null,
   onMoleculeContextMenu,
+  modalOpen = false,
 }) => {
   const steps = sequence.steps;
   const [revealedReagents, setRevealedReagents] = useState<Set<number>>(new Set());
@@ -517,9 +535,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
 
   // Spacebar shortcut to reveal next hidden card step-by-step
   useEffect(() => {
+    if (modalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || target?.closest('[role="button"]')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         revealNextHidden();
@@ -527,7 +547,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [revealNextHidden]);
+  }, [revealNextHidden, modalOpen]);
 
   const progressPct =
     totalHiddenBlocks > 0 ? Math.round((revealedBlocksCount / totalHiddenBlocks) * 100) : 100;
@@ -549,7 +569,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
             <button type="button" className="v2-pill-btn tonal" onClick={revealNextHidden}>
               <Hand size={14} />
               <span>Следующий шаг</span>
-              <span className="v2-kbd" style={{ marginLeft: 2 }}>Space</span>
+              <span className="v2-kbd v2-kbd-desktop-only" style={{ marginLeft: 2 }}>Space</span>
             </button>
           )}
           <button type="button" className="v2-pill-btn" onClick={toggleAll}>

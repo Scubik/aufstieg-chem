@@ -271,16 +271,16 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   }, [mergedItems]);
 
   const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     return mergedItems.filter((entry) => {
       if (activeSubject !== 'all' && entry.subject !== activeSubject) return false;
       if (activeFormat !== 'all' && entry.format !== activeFormat) return false;
       if (!q) return true;
       return (
-        entry.item.title.toLowerCase().includes(q) ||
-        entry.item.description.toLowerCase().includes(q) ||
-        entry.subject.toLowerCase().includes(q) ||
-        entry.format.toLowerCase().includes(q) ||
+        entry.item.title.toLowerCase().replace(/ё/g, 'е').includes(q) ||
+        entry.item.description.toLowerCase().replace(/ё/g, 'е').includes(q) ||
+        entry.subject.toLowerCase().replace(/ё/g, 'е').includes(q) ||
+        entry.format.toLowerCase().replace(/ё/g, 'е').includes(q) ||
         entry.domain.toLowerCase().includes(q)
       );
     });

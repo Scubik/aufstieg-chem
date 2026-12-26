@@ -89,8 +89,8 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
               </div>
               <div className="v2-card-body">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>Цветовая тема</div>
-                  <div className="v2-segmented" style={{ width: 'fit-content' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500 }}>Цветовая тема</div>
+                  <div className="v2-segmented v2-settings-seg">
                     {(
                       [
                         ['system', 'Системная'],
@@ -122,6 +122,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Адаптивные светлые формулы в тёмной теме"
                     aria-checked={adaptiveDark}
                     className={`switch-btn ${adaptiveDark ? 'on' : ''}`}
                     onClick={() => onAdaptiveDarkChange(!adaptiveDark)}
@@ -133,8 +134,8 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                 <div className="divider" />
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>Режим открытия органического синтеза</div>
-                  <div className="v2-segmented" style={{ width: 'fit-content' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500 }}>Режим открытия органического синтеза</div>
+                  <div className="v2-segmented v2-settings-seg">
                     {(
                       [
                         ['feed', 'Пошаговая лента'],
@@ -209,6 +210,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                             color: 'var(--v2-ink-muted)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {authUser.email}

@@ -340,6 +340,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
                                 color: 'var(--on-surface-variant)',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
                               }}
                             >
                               {u.email || u.uid}

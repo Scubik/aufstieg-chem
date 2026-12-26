@@ -13,7 +13,8 @@ export function useRecord(uid?: string) {
     setResult(undefined);
     if (!uid || !db) return;
     return onSnapshot(doc(db, 'memberships', uid), { includeMetadataChanges: true }, snapshot => {
-      if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+      if (snapshot.metadata.hasPendingWrites) return;
+      if (snapshot.metadata.fromCache && navigator.onLine && !snapshot.exists()) return;
       setNow(Date.now());
       setResult({ uid, record: snapshot.exists() ? snapshot.data() as Membership : null });
     }, () => setResult({ uid, record: null, error: true }));

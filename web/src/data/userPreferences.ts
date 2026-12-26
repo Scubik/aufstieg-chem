@@ -32,32 +32,48 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
+function readString(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeString(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore quota / restricted WebView errors
+  }
+}
+
 export function loadThemeMode(): AppThemeMode {
-  const val = localStorage.getItem(KEYS.theme);
+  const val = readString(KEYS.theme);
   if (val === 'light' || val === 'dark' || val === 'system') return val;
   return 'dark';
 }
 
 export function saveThemeMode(mode: AppThemeMode): void {
-  localStorage.setItem(KEYS.theme, mode);
+  writeString(KEYS.theme, mode);
 }
 
 export function loadAdaptiveDark(): boolean {
-  const val = localStorage.getItem(KEYS.adaptiveDark);
+  const val = readString(KEYS.adaptiveDark);
   return val === null ? true : val === 'true';
 }
 
 export function saveAdaptiveDark(enabled: boolean): void {
-  localStorage.setItem(KEYS.adaptiveDark, String(enabled));
+  writeString(KEYS.adaptiveDark, String(enabled));
 }
 
 export function loadDefaultViewMode(): ViewMode {
-  const val = localStorage.getItem(KEYS.viewMode);
+  const val = readString(KEYS.viewMode);
   return val === 'canvas' ? 'canvas' : 'feed';
 }
 
 export function saveDefaultViewMode(mode: ViewMode): void {
-  localStorage.setItem(KEYS.viewMode, mode);
+  writeString(KEYS.viewMode, mode);
 }
 
 export function loadFavorites(): string[] {

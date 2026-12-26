@@ -47,7 +47,14 @@ const visitKey = 'aufstieg_visit_v1';
 const guestKey = 'aufstieg_guest_visit';
 const hour = 3600000;
 const idleLimit = 30 * 60000;
+const isLocalDev =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname === '::1');
+
 export function choice() {
+  if (isLocalDev) return 'no';
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (browser.globalPrivacyControl || browser.doNotTrack === '1') return 'no';
   // Keep refusals recorded before the agreement page replaced the banner.

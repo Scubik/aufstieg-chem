@@ -68,16 +68,16 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
 }) => {
   const [tab, setTab] = useState<'favorites' | 'completed' | 'history'>('favorites');
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = searchQuery.trim().toLowerCase().replace(/ё/g, 'е');
 
   const matchesOrganic = (item: CatalogItem) =>
-    !normalizedQuery || item.searchBlob.includes(normalizedQuery);
+    !normalizedQuery || item.searchBlob.replace(/ё/g, 'е').includes(normalizedQuery);
 
   const matchesInorganic = (ch: InorganicChainMeta) =>
     !normalizedQuery ||
     ch.element.toLowerCase().includes(normalizedQuery) ||
-    ch.title.toLowerCase().includes(normalizedQuery) ||
-    ch.groupTitle.toLowerCase().includes(normalizedQuery);
+    ch.title.toLowerCase().replace(/ё/g, 'е').includes(normalizedQuery) ||
+    ch.groupTitle.toLowerCase().replace(/ё/g, 'е').includes(normalizedQuery);
 
   const favoriteOrganic = useMemo(
     () =>
@@ -168,6 +168,8 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
                 <button
                   type="button"
                   className="v2-mini-action"
+                  aria-label={isFav ? 'Убрать из избранного' : 'Добавить в избранное'}
+                  title={isFav ? 'Убрать из избранного' : 'В избранное'}
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleInorganicFavorite(ch.id);
@@ -182,6 +184,8 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
                 <button
                   type="button"
                   className="v2-mini-action"
+                  aria-label={isDone ? 'Снять отметку об изучении' : 'Отметить как изученное'}
+                  title={isDone ? 'Изучено' : 'Отметить изученным'}
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleInorganicCompleted(ch.id);
@@ -253,10 +257,14 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
         {tab === 'favorites' && (
           favTotal === 0 ? (
             <div className="v2-card" style={{ padding: 48, textAlign: 'center' }}>
-              <Heart size={42} style={{ opacity: 0.3, marginBottom: 10 }} />
-              <div style={{ fontSize: 16.5, fontWeight: 700 }}>В избранном пока пусто</div>
+              <Heart size={36} strokeWidth={1.5} style={{ opacity: 0.35, marginBottom: 10 }} />
+              <div style={{ fontSize: 16, fontWeight: 600 }}>
+                {normalizedQuery ? 'Ничего не найдено' : 'В избранном пока пусто'}
+              </div>
               <div style={{ fontSize: 13.5, color: 'var(--v2-ink-muted)', marginTop: 4 }}>
-                Нажимайте на сердечко на карточках молекул или химических элементов
+                {normalizedQuery
+                  ? `В избранном нет совпадений по запросу «${searchQuery.trim()}»`
+                  : 'Нажимайте на сердечко на карточках молекул или химических элементов'}
               </div>
             </div>
           ) : (
@@ -295,10 +303,14 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
         {tab === 'completed' && (
           compTotal === 0 ? (
             <div className="v2-card" style={{ padding: 48, textAlign: 'center' }}>
-              <CheckCircle2 size={42} style={{ opacity: 0.3, marginBottom: 10 }} />
-              <div style={{ fontSize: 16.5, fontWeight: 700 }}>Пока нет отмеченных материалов</div>
+              <CheckCircle2 size={36} strokeWidth={1.5} style={{ opacity: 0.35, marginBottom: 10 }} />
+              <div style={{ fontSize: 16, fontWeight: 600 }}>
+                {normalizedQuery ? 'Ничего не найдено' : 'Пока нет отмеченных материалов'}
+              </div>
               <div style={{ fontSize: 13.5, color: 'var(--v2-ink-muted)', marginTop: 4 }}>
-                Отмечайте разобранные синтезы и цепочки галочкой, чтобы отслеживать пройденные темы
+                {normalizedQuery
+                  ? `В изученном нет совпадений по запросу «${searchQuery.trim()}»`
+                  : 'Отмечайте разобранные синтезы и цепочки галочкой, чтобы отслеживать пройденные темы'}
               </div>
             </div>
           ) : (
@@ -337,10 +349,14 @@ export const CollectionScreenV2: React.FC<CollectionScreenV2Props> = ({
         {tab === 'history' && (
           historyItems.length === 0 ? (
             <div className="v2-card" style={{ padding: 48, textAlign: 'center' }}>
-              <History size={42} style={{ opacity: 0.3, marginBottom: 10 }} />
-              <div style={{ fontSize: 16.5, fontWeight: 700 }}>История просмотров пуста</div>
+              <History size={36} strokeWidth={1.5} style={{ opacity: 0.35, marginBottom: 10 }} />
+              <div style={{ fontSize: 16, fontWeight: 600 }}>
+                {normalizedQuery ? 'Ничего не найдено' : 'История просмотров пуста'}
+              </div>
               <div style={{ fontSize: 13.5, color: 'var(--v2-ink-muted)', marginTop: 4 }}>
-                Здесь автоматически сохраняются последние открытые органические синтезы и номер шага
+                {normalizedQuery
+                  ? `В истории нет совпадений по запросу «${searchQuery.trim()}»`
+                  : 'Здесь автоматически сохраняются последние открытые органические синтезы и номер шага'}
               </div>
             </div>
           ) : (

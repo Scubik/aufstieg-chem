@@ -158,7 +158,7 @@ function InteractiveTable({
       {expanded && (
         <div className="interactive-toolbar">
           <button type="button" className="v2-pill-btn" onClick={() => setExpanded(false)}>
-            <Minimize2 size={15} /> Вернуться в каталог
+            <Minimize2 size={15} /> Выйти из полного экрана
           </button>
           <StatusBadge />
         </div>
@@ -385,7 +385,16 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
                       </div>
 
                       <div className="v2-el-foot">
-                        <span className="v2-x-pill">{item.xCount} веществ X</span>
+                        <span className="v2-x-pill">
+                          {item.xCount} {(() => {
+                            const abs = Math.abs(item.xCount) % 100;
+                            const last = abs % 10;
+                            if (abs >= 11 && abs <= 19) return 'веществ';
+                            if (last === 1) return 'вещество';
+                            if (last >= 2 && last <= 4) return 'вещества';
+                            return 'веществ';
+                          })()} X
+                        </span>
                         <span>{item.bookPage ? `стр. ${item.bookPage}` : gal.shortLabel}</span>
                       </div>
                     </div>

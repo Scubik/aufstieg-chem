@@ -52,9 +52,13 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   onOpenItem,
   onSelectRandom: _onSelectRandom,
 }) => {
-  const [layout] = useState<CatalogLayout>(() =>
-    localStorage.getItem('aufstieg_v2_org_layout') === 'list' ? 'list' : 'gallery',
-  );
+  const [layout] = useState<CatalogLayout>(() => {
+    try {
+      return localStorage.getItem('aufstieg_v2_org_layout') === 'list' ? 'list' : 'gallery';
+    } catch {
+      return 'gallery';
+    }
+  });
   const listRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<{ width: number; height: number }>({
     width: typeof window !== 'undefined' ? window.innerWidth : 1200,

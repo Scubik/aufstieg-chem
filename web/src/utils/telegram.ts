@@ -1,5 +1,6 @@
 export interface TelegramWebApp {
   initData?: string;
+  platform?: string;
   colorScheme?: 'light' | 'dark';
   ready: () => void;
   expand: () => void;
@@ -33,7 +34,14 @@ export function getTgWebApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp;
 }
 
+export function isTelegramMiniApp(): boolean {
+  const tg = getTgWebApp();
+  if (!tg) return false;
+  return Boolean(tg.initData || (tg.platform && tg.platform !== 'unknown'));
+}
+
 export function initTelegramApp(): void {
+  if (!isTelegramMiniApp()) return;
   const tg = getTgWebApp();
   if (!tg) return;
   try {
@@ -45,10 +53,11 @@ export function initTelegramApp(): void {
 }
 
 export function syncTelegramChrome(isDark: boolean): void {
-  const bg = isDark ? '#0D1117' : '#F6F8FC';
+  const bg = isDark ? '#111315' : '#f6f6f4';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', bg);
 
+  if (!isTelegramMiniApp()) return;
   const tg = getTgWebApp();
   if (!tg) return;
   try {
@@ -60,6 +69,7 @@ export function syncTelegramChrome(isDark: boolean): void {
 }
 
 export function hapticLight(): void {
+  if (!isTelegramMiniApp()) return;
   try {
     getTgWebApp()?.HapticFeedback?.impactOccurred('light');
   } catch {
@@ -68,17 +78,21 @@ export function hapticLight(): void {
 }
 
 export function openExternalUrl(url: string): void {
-  const tg = getTgWebApp();
-  if (tg) {
-    try {
-      if (url.startsWith('https://t.me/')) {
-        tg.openTelegramLink?.(url);
-        return;
+  if (isTelegramMiniApp()) {
+    const tg = getTgWebApp();
+    if (tg) {
+      try {
+        if (url.startsWith('https://t.me/') && tg.openTelegramLink) {
+          tg.openTelegramLink(url);
+          return;
+        }
+        if (tg.openLink) {
+          tg.openLink(url);
+          return;
+        }
+      } catch {
+        // fallback to window.open
       }
-      tg.openLink?.(url);
-      return;
-    } catch {
-      // fallback to window.open
     }
   }
   window.open(url, '_blank', 'noopener,noreferrer');

@@ -4,20 +4,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Пользовательское соглашение · Aufstieg</title>
 <style>
-:root{--ink:#17223c;--blue:#234ac6;--line:#dce4ef;--page:#f4f7fc;--paper:white}
-@media screen and (prefers-color-scheme:dark){:root{--ink:#e7edf9;--blue:#94baff;--line:#334461;--page:#101827;--paper:#182336}}
-body{margin:0 auto;padding:24px 14px 56px;max-width:780px;background:var(--page);color:var(--ink);font:16px/1.6 "Segoe UI",sans-serif}
-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 22px;flex-wrap:wrap;font-weight:600;font-size:15px}
+:root{--ink:#141619;--blue:#1e40af;--line:rgba(20,22,25,.1);--page:#f6f6f4;--paper:#ffffff}
+:root[data-theme="dark"]{--ink:#eceef0;--blue:#60a5fa;--line:rgba(255,255,255,.1);--page:#111315;--paper:#171a1d}
+body{margin:0 auto;padding:24px 14px 56px;max-width:780px;background:var(--page);color:var(--ink);font:15px/1.6 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 24px;flex-wrap:wrap;font-weight:500;font-size:14px}
 a,small{color:var(--blue)}nav a{text-decoration:none}a:hover{text-decoration:underline}
-nav a:last-child{padding:9px 16px;border-radius:12px;background:#244ac3;color:white}
-main{background:var(--paper);padding:clamp(18px,5vw,46px);border:1px solid var(--line);border-radius:20px}
-small{font-weight:bold;letter-spacing:.04em}
-h1{font-size:clamp(21px,5.4vw,36px);line-height:1.15;margin:12px 0 20px;overflow-wrap:anywhere}
-h2{font-size:19px;border-top:1px solid var(--line);padding-top:17px;margin:22px 0 6px}
-p{margin:6px 0 10px}
+nav a:last-child{padding:8px 16px;border-radius:8px;background:#1e40af;color:#ffffff}
+main{background:var(--paper);padding:clamp(20px,5vw,44px);border:1px solid var(--line);border-radius:14px}
+small{font-size:12px;font-weight:500;letter-spacing:.01em}
+h1{font-size:clamp(22px,5vw,32px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:12px 0 20px;overflow-wrap:anywhere}
+h2{font-size:17px;font-weight:600;border-top:1px solid var(--line);padding-top:16px;margin:24px 0 8px}
+p{margin:6px 0 12px}
 @page{size:A4;margin:18mm}
-@media print{body,main{padding:0;margin:0;border:0;background:white;font:11pt/1.45 Arial}nav{display:none}h1{font-size:23pt}h2{font-size:14pt;margin:16px 0 5px;padding-top:12px}}
+@media print{body,main{padding:0;margin:0;border:0;background:white;color:#141619;font:11pt/1.45 Arial}nav{display:none}h1{font-size:23pt}h2{font-size:14pt;margin:16px 0 5px;padding-top:12px}}
 </style>
+<script>
+(function(){
+  try {
+    var m = localStorage.getItem('aufstieg_theme_mode');
+    var dark = m === 'dark' || (m !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  } catch (e) {}
+})();
+</script>
 <nav><a href="./">← На главную</a><a href="./agreement.pdf" download="Aufstieg.pdf">Скачать PDF ↓</a></nav>
 <main>
 <small>AUFSTIEG · Редакция от 25 декабря 2026 года</small>
