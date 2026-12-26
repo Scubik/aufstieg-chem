@@ -118,3 +118,17 @@
 .traffic-scroll td .admin-note {margin-top:5px}
 .guest-origin p {flex:1 1 270px}
 .traffic .guest-origin button {max-width:none}
+.traffic-places { display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.traffic-places .traffic-top { align-items:start; }
+.place-ranking .traffic-row { padding:0; }
+.place-ranking ol { margin:0; padding:0; list-style:none; max-height:420px; overflow:auto; }
+.place-ranking li { margin:14px 0 4px; }
+.place-ranking li > div:first-child, .place-unknown { display:flex; justify-content:space-between; gap:10px; font-size:14px; overflow-wrap:anywhere; }
+.place-ranking b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.place-ranking small, .place-ranking .traffic-row > span, .place-unknown { color:var(--v2-ink-muted); font-size:12px; }
+.place-ranking small { display:inline-block; text-align:right; min-width:50px; font-weight:500; }
+.place-track { height:6px; background:var(--v2-surface-2); border-radius:8px; margin-top:6px; }
+.place-track i { display:block; min-width:2px; height:100%; border-radius:inherit; background:var(--v2-accent); }
+.place-ranking + .place-ranking .place-track i { background:#149889; }
+.place-unknown { margin-top:12px; padding-top:10px; border-top:1px solid var(--v2-border); }
+.place-ranking .admin-note { margin-top:12px; }

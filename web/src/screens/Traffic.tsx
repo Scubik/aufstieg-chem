@@ -156,6 +156,7 @@ function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boo
       })}</div>
       <p>Выберите показатель и столбец для просмотра значения. Охват учитывает {guests?'каждый браузер':'каждый аккаунт'} один раз за период. Прочерк означает, что данных нет. <a href="https://db-ip.com/" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a></p>
     </div>
+    <ArchivePlaces key={all?'all':year} data={data} audience={guests?'guest':'member'} year={all?'':year}/>
   </>;
 }
 
@@ -164,6 +165,73 @@ const countryNames = typeof Intl.DisplayNames === 'function'
   ? new Intl.DisplayNames(['ru'],{type:'region'}) : undefined;
 function locationName(code?:string|null){
   return code ? countryNames?.of(code) || code : '—';
+}
+
+function ArchivePlaces({data,audience,year}:{data:HistoryData;audience:Audience;year:string}){
+  const [rows,setRows]=useState<TrafficRow[]>();
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    const user=auth?.currentUser;
+    if(!user)return;
+    const controller=new AbortController();
+    const since=year?Date.parse(year+'-01-01T00:00:00+03:00'):0;
+    const end=year?Date.parse((Number(year)+1)+'-01-01T00:00:00+03:00'):Infinity;
+    fetchReport(user,audience,since,controller.signal)
+      .then(records=>resolveCities(records.filter(r=>r.audience===audience && r.seen>=since && r.seen<end),controller.signal))
+      .then(result=>{if(!controller.signal.aborted){setRows(result);setError(false)}})
+      .catch(()=>{if(!controller.signal.aborted)setError(true)});
+    return ()=>controller.abort();
+  },[data,audience,year]);
+  if(error)return <p>Не удалось загрузить географию визитов.</p>;
+  return rows?<Places rows={rows}/>:<p>Загружаем географию визитов…</p>;
+}
+
+function groupPlaces(rows:TrafficRow[]){
+  const visits=new Map<string,TrafficRow>();
+  for(const row of rows){
+    const key=JSON.stringify([row.uid,row.visit]);
+    const old=visits.get(key);
+    const known=!!(row.city||row.country);
+    if(!old || (known && (!old.city&&!old.country || row.seen>=old.seen))) visits.set(key,row);
+  }
+  const countries=new Map<string,number>(),cities=new Map<string,number>();
+  for(const {country,city} of visits.values()){
+    const region=country?locationName(country):'';
+    const place=city?.trim()?[city.trim(),region].filter(Boolean).join(', '):'';
+    countries.set(region,(countries.get(region)||0)+1);
+    cities.set(place,(cities.get(place)||0)+1);
+  }
+  return {countries,cities,total:visits.size};
+}
+
+function PlaceRanking({title,counts,total}:{title:string;counts:Map<string,number>;total:number}){
+  const [expanded,setExpanded]=useState(false);
+  const items=[...counts].filter(([name])=>name).sort(([a,x],[b,y])=>y-x||a.localeCompare(b,'ru'));
+  const unknown=counts.get('')||0;
+  const percent=(n:number)=>n*100/total<0.1?'<0,1%':(n*100/total).toLocaleString('ru',{maximumFractionDigits:1})+'%';
+  return <section className="traffic-panel place-ranking" aria-label={title}>
+    <div className="traffic-row"><h3>{title} · {items.length}</h3><span>Визиты · доля</span></div>
+    <ol>{items.slice(0,expanded?items.length:5).map(([name,n])=>
+      <li key={name}><div><span>{name}</span><b>{n.toLocaleString('ru')} <small>{percent(n)}</small></b></div>
+        <div className="place-track" aria-hidden="true"><i style={{width:100*n/total+'%'}}/></div></li>)}</ol>
+    {items.length>5&&<button type="button" className="admin-note" aria-expanded={expanded}
+      onClick={()=>setExpanded(!expanded)}>{expanded?'Свернуть':'Показать все ('+items.length+')'}</button>}
+    {unknown>0&&<div className="place-unknown"><span>Не определено</span><b>{unknown.toLocaleString('ru')} <small>{percent(unknown)}</small></b></div>}
+  </section>;
+}
+
+function Places({rows}:{rows:TrafficRow[]}){
+  const {countries,cities,total}=useMemo(()=>groupPlaces(rows),[rows]);
+  return <section className="traffic-places" aria-label="География визитов">
+    <h3>География визитов</h3>
+    {!total?<p>За этот период визитов нет.</p>:<>
+      <p>Всего визитов за период · {total.toLocaleString('ru')}. Каждый визит учитывается один раз по последнему известному месту подключения. Город определяется приблизительно.</p>
+      <div className="traffic-top">
+        <PlaceRanking title="Страны" counts={countries} total={total}/>
+        <PlaceRanking title="Города" counts={cities} total={total}/>
+      </div>
+    </>}
+  </section>;
 }
 
 function NetworkHistory({audience,label,uid,close}:{audience:Audience;label:(uid:string)=>string;uid?:string;close:()=>void}){
@@ -264,7 +332,8 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
     const id = window.setInterval(() => { if (!document.hidden) void refresh(); }, archive?120000:30000);
     return () => { controller.abort(); clearInterval(id); };
   }, [start,retry,audience,archive,reload]);
-  const stats = useMemo(() => summarize(archive?[]:records.filter(r => r.audience === audience && r.seen >= start),ticks,now), [records,audience,ticks,now,start,archive]);
+  const periodRows=useMemo(()=>archive?[]:records.filter(r=>r.audience===audience&&r.seen>=start),[archive,records,audience,start]);
+  const stats = useMemo(() => summarize(periodRows,ticks,now), [periodRows,ticks,now]);
   const guests = audience === 'guest';
   const names = new Map(accounts.map(a => [a.uid, a]));
   const label = (uid: string) => guests ? 'Гость #'+uid.slice(0,8) :
@@ -297,6 +366,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
           return <div key={t} title={title+' · '+stats.bars[i]}><small>{stats.bars[i]||''}</small><i style={{height: (2+stats.bars[i]*78/max)+'px'}}/><span>{days===7 || i% (days===1?4:5)===0 ? title : ''}</span></div>;
         })}</div>
       </div>
+      <Places rows={periodRows}/>
       <div className="traffic-top">{([['Синтезы и цепочки',stats.chains],['Элементы',stats.elements]] as const).map(([name,items])=>
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>
