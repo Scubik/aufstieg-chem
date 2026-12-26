@@ -1,14 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { readAnnouncement, defaultAnnouncement } from '../../data/announcement';
 import { Send } from 'lucide-react';
 import { getTgWebApp } from '../../utils/telegram';
 import './developments.css';
 
 export function Developments() {
+  const [news,setNews]=useState(defaultAnnouncement);
+  useEffect(()=>{
+    const controller=new AbortController();
+    readAnnouncement(controller.signal).then(result=>{
+      if(!controller.signal.aborted)setNews(result);
+    }).catch(()=>{ /* Keep the original text if the service is offline. */ });
+    return ()=>controller.abort();
+  },[]);
   return <section className="auf-dev" aria-labelledby="auf-dev-title">
     <div>
       <span className="auf-dev-status">В разработке</span>
-      <h1 id="auf-dev-title">Здесь будет что-то очень интересное</h1>
-      <p>Мы готовим новые возможности для Aufstieg. Следите за новостями в нашем основном Telegram-канале.</p>
+      <h1 id="auf-dev-title">{news.title}</h1>
+      <p>{news.body}</p>
       <a href="https://t.me/Aufchem" target="_blank" rel="noopener noreferrer"
         onClick={event=>{
           const tg=getTgWebApp();

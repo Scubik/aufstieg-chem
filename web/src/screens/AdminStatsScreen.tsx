@@ -1,3 +1,4 @@
+import { AnnouncementEditor } from './AnnouncementEditor';
 import {AccountStatus,useUserSort,ProfileDates,useDirectory,stamp} from './AdminDirectory';
 import { TrafficReport, time } from './Traffic';
 import { MembershipEditor } from '../Membership';
@@ -176,6 +177,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           </button>
         </div>
 
+        <AnnouncementEditor onShowMessage={onShowMessage}/>
         <div className="traffic-toggle traffic-audience">
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
