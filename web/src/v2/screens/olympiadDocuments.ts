@@ -1,3 +1,4 @@
+import { extra } from './extraCountries';
 import { files } from './olympiadFiles';
 
 const languages: Record<string, string> = {
@@ -6,6 +7,7 @@ const languages: Record<string, string> = {
 };
 
 export function yearsFor(code: string) {
+  if (extra[code]) return Object.keys(extra[code]).map(Number).sort((a,b) => b - a);
   return Array.from(new Set(Object.values(files[code]).flat())).sort((a,b) => b - a);
 }
 
@@ -56,6 +58,7 @@ function describe(code: string, path: string, year: number) {
 }
 
 export function documentsFor(code: string, year: number) {
+  if (extra[code]) return extra[code][year];
   return Object.entries(files[code]).filter(([,years]) => years.includes(year)).map(([pattern]) => {
     const path = pattern.replace(/@/g, String(year));
     const url = path.startsWith('https://') ? path : path.startsWith('~')

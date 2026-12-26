@@ -1996,7 +1996,7 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'archive' && <OlympiadArchive />}
+          {section === 'archive' && <OlympiadArchive user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
             <ResourcesScreen
               isAdmin={isAdmin}

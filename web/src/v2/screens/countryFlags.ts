@@ -1,3 +1,7 @@
+import flag_hu from 'flag-icons/flags/4x3/hu.svg';
+import flag_si from 'flag-icons/flags/4x3/si.svg';
+import flag_lt from 'flag-icons/flags/4x3/lt.svg';
+import flag_am from 'flag-icons/flags/4x3/am.svg';
 import flag_ar from 'flag-icons/flags/4x3/ar.svg';
 import flag_at from 'flag-icons/flags/4x3/at.svg';
 import flag_au from 'flag-icons/flags/4x3/au.svg';
@@ -43,6 +47,10 @@ import flag_uz from 'flag-icons/flags/4x3/uz.svg';
 import flag_vn from 'flag-icons/flags/4x3/vn.svg';
 
 export const countryFlags: Record<string, string> = {
+  am: flag_am,
+  lt: flag_lt,
+  si: flag_si,
+  hu: flag_hu,
   ar: flag_ar,
   at: flag_at,
   au: flag_au,

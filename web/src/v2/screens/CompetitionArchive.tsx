@@ -1,3 +1,4 @@
+import { useProgress, YearProgress } from './archiveProgress';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { MaterialViewer } from './CountryArchive';
@@ -8,6 +9,7 @@ type Entry = [grades: number[], region: string, kind: string, round: string, url
 type Index = Record<number, Entry[]>;
 
 export function CompetitionArchive({ event, onBack }: { event: Competition; onBack: () => void }) {
+  const { suffix } = useProgress();
   const { code, name, years } = event;
   const [year, setYear] = useState(years[0]);
   const [area, setArea] = useState('');
@@ -56,9 +58,10 @@ export function CompetitionArchive({ event, onBack }: { event: Competition; onBa
       <div className="oa-selectors">
         <label>Год
           <select aria-label="Год" value={year} onChange={e => setYear(Number(e.target.value))}>
-            {years.map(y => <option key={y} value={y}>{season(event,y)}</option>)}
+            {years.map(y => <option key={y} value={y}>{season(event,y)}{suffix(y)}</option>)}
           </select>
         </label>
+        <YearProgress year={year}/>
         {!!areas.length && <label>Регион
           <select aria-label="Регион" value={region} onChange={e => setArea(e.target.value)}>
             {areas.map(a => <option key={a}>{a}</option>)}
