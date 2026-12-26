@@ -16,6 +16,7 @@
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "smiles-drawer": "^2.4.2",
     "xz-decompress": "^0.2.2"
   },
   "devDependencies": {
