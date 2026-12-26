@@ -46,13 +46,13 @@
   outline-offset: -3px;
 }
 
-.oa-tabs, .oa-tools, .oa-tabs button, .oa-countries a {
+.oa-tabs, .oa-tools, .oa-tabs button, .oa-countries button {
   display: flex;
   align-items: center;
   gap: 9px;
 }
 .oa-tabs, .oa-tools { flex-wrap: wrap; margin: 20px 0; }
-.oa-tabs button, .oa-tools input, .oa-tools select, .oa-countries a {
+.oa-tabs button, .oa-tools input, .oa-tools select, .oa-countries button {
   border-radius: 12px;
   background: var(--v2-surface);
   color: var(--v2-ink);
@@ -62,8 +62,8 @@
   font-size: 14px;
   min-width: 0;
 }
-.oa-tabs button, .oa-countries a { font-weight: 600; }
-.oa-tabs button:hover, .oa-countries a:hover, .oa-countries a:focus-visible {
+.oa-tabs button, .oa-countries button { font-weight: 600; }
+.oa-tabs button:hover, .oa-countries button:hover, .oa-countries button:focus-visible {
   border-color: var(--v2-accent-text);
   color: var(--v2-accent-text);
 }
@@ -82,8 +82,8 @@
   gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
 }
-.oa-countries a { text-decoration: none; min-height: 65px; box-sizing: border-box; }
-.oa-countries .oa-flag {
+.oa-countries button { text-align: left; min-height: 65px; box-sizing: border-box; }
+.oa-flag {
   flex: 0 0 36px;
   width: 36px;
   height: 27px;

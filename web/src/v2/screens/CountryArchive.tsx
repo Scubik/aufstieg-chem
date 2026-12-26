@@ -1,0 +1,87 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { countryFlags } from './countryFlags';
+import { documentsFor, yearsFor } from './olympiadDocuments';
+import './countryArchive.css';
+
+type Props = { code: string; name: string; onBack: () => void };
+
+export function CountryArchive({ code, name, onBack }: Props) {
+  const years = yearsFor(code);
+  const [year, setYear] = useState(years[0]);
+  const [selected, setSelected] = useState(0);
+  const [alternate, setAlternate] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const docs = documentsFor(code, year);
+  const current = docs[selected];
+  const pdf = current.url.endsWith('.pdf');
+  const useOnlineViewer = pdf && (alternate !== (navigator.pdfViewerEnabled === false));
+  const src = useOnlineViewer
+    ? 'https://docs.google.com/gview?embedded=1&url=' + encodeURIComponent(current.url)
+    : current.url + (pdf ? '#view=FitH' : '');
+  const title = (d: typeof current) => {
+    const duplicate = docs.some(other => other !== d && other.kind === d.kind && other.label === d.label);
+    return duplicate ? d.label + ' · ' + d.url.split('/').pop() : d.label;
+  };
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.fullscreenElement && !(event.target instanceof HTMLSelectElement)) onBack();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onBack]);
+
+  return <div className="v2-scroll">
+    <div className="v2-container oa-detail">
+      <button type="button" className="v2-btn" onClick={onBack}>
+        <ArrowLeft size={16}/> К списку стран
+      </button>
+      <header>
+        <img className="oa-flag" src={countryFlags[code]} alt="" width={36} height={27}/>
+        <h1 className="v2-page-title">{name}</h1>
+        <label>Год
+          <select value={year} onChange={event => {
+            setYear(Number(event.target.value)); setSelected(0); setAlternate(false);
+          }}>
+            {years.map(y => <option key={y} value={y}>
+              {['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}
+            </option>)}
+          </select>
+        </label>
+      </header>
+      <div className="oa-study">
+        <aside>
+          <h2>Материалы · {docs.length}</h2>
+          <div className="oa-papers">
+            {docs.map((d,i) => <button key={d.url} type="button" aria-pressed={i === selected}
+              onClick={() => setSelected(i)}>
+              <span><strong>{d.kind}</strong>{title(d)}</span>
+              <ChevronRight size={16}/>
+            </button>)}
+          </div>
+          <select className="oa-mobile-doc" aria-label="Материал" value={selected}
+            onChange={e => setSelected(Number(e.target.value))}>
+            {docs.map((d,i) => <option key={d.url} value={i}>{d.kind} · {title(d)}</option>)}
+          </select>
+          {!docs.some(d => /Решения|ответы/.test(d.kind)) &&
+            <small>Отдельные решения за этот год в архиве не найдены.</small>}
+        </aside>
+        <div className="oa-reader" ref={frame}>
+          <div className="oa-reader-bar">
+            <strong aria-live="polite">{current.kind} · {title(current)}</strong>
+            {pdf && <button type="button" onClick={() => setAlternate(v => !v)}>
+              {useOnlineViewer ? 'Просмотр в браузере' : 'Через Google Docs'}
+            </button>}
+            {document.fullscreenEnabled && <button type="button" aria-label="Переключить полный экран"
+              onClick={() => { if (document.fullscreenElement) void document.exitFullscreen();
+                else void frame.current?.requestFullscreen(); }}><Maximize2 size={16}/></button>}
+          </div>
+          <iframe key={src} src={src} referrerPolicy="no-referrer"
+            sandbox={code === 'bd' ? '' : undefined}
+            title={[name, year, current.kind, title(current)].join(' · ')} />
+        </div>
+      </div>
+    </div>
+  </div>;
+}

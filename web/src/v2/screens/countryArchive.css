@@ -1,0 +1,49 @@
+.oa-detail { color: var(--v2-ink); padding-bottom: 90px; }
+.oa-detail header, .oa-detail label, .oa-reader-bar, .oa-papers button {
+  display:flex; align-items:center; gap:12px;
+}
+.oa-detail header { flex-wrap:wrap; margin:18px 0; }
+.oa-detail header h1 { margin:0; }
+.oa-detail label { margin-left:auto; font-size:14px; }
+.oa-detail select, .oa-reader-bar button {
+  font:inherit; background:var(--v2-surface); color:var(--v2-ink);
+  padding:9px 12px; border:1px solid var(--v2-border); border-radius:9px;
+}
+.oa-study { display:grid; grid-template-columns:clamp(210px,25%,300px) minmax(0,1fr); gap:16px; }
+.oa-study aside, .oa-reader {
+  display:flex; flex-direction:column; min-width:0; overflow:hidden;
+  border-radius:14px; border:1px solid var(--v2-border); background:var(--v2-surface);
+  height: max(490px, calc(100dvh - 248px));
+}
+.oa-study h2 { font-size:16px; margin:16px; }
+.oa-study small { margin:14px; font-size:13px; color:var(--v2-ink-muted); }
+.oa-papers { overflow:auto; }
+.oa-papers button {
+  width:100%; justify-content:space-between; text-align:left; font-size:13px;
+  padding:14px; color:var(--v2-ink-2); background:transparent;
+  border:0; border-top:1px solid var(--v2-border); line-height:1.45; overflow-wrap:anywhere;
+}
+.oa-papers button strong { display:block; font-size:14px; margin-bottom:3px; }
+.oa-papers button:hover, .oa-reader-bar button:hover { background:var(--v2-surface-2); }
+.oa-papers button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--v2-accent-text) 10%,transparent);
+  color:var(--v2-accent-text); box-shadow:inset 3px 0 var(--v2-accent-text);
+}
+.oa-papers svg { flex:none; }
+.oa-reader-bar { flex-wrap:wrap; gap:6px; padding:10px 12px; font-size:13px; }
+.oa-reader-bar strong { margin-right:auto; overflow-wrap:anywhere; }
+.oa-reader-bar button { padding:7px; display:flex; }
+.oa-reader iframe { width:100%; border:0; flex:1; min-height:0; background:white; }
+.oa-reader:fullscreen { height:100%; border-radius:0; }
+.oa-detail .oa-mobile-doc { display:none; }
+@media (max-width: 800px) {
+  .oa-study { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .oa-study aside { height:auto; padding:10px; }
+  .oa-study h2, .oa-papers { display:none; }
+  .oa-detail .oa-mobile-doc { display:block; width:100%; font-size:16px; }
+  .oa-study small { margin:8px 0 0; }
+  .oa-reader { height:76dvh; }
+  .oa-detail header { gap:8px; }
+  .oa-detail header h1 { font-size:21px; }
+  .oa-detail label { gap:5px; }
+}

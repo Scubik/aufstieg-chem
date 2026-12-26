@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
+import { CountryArchive } from './CountryArchive';
+import { ChevronRight, ArrowUpRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { openExternalUrl } from '../../utils/telegram';
 import { countryFlags } from './countryFlags';
 import { regions } from './olympiadCountries';
@@ -40,6 +41,7 @@ function follow(event: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 export function OlympiadArchive() {
+  const [country, setCountry] = useState<{code:string; name:string} | null>(null);
   const [tab, setTab] = useState(0);
   const [region, setRegion] = useState('');
   const [query, setQuery] = useState('');
@@ -49,11 +51,12 @@ export function OlympiadArchive() {
       [code, name, source].some(v => v?.toLowerCase().replace(/ё/g, 'е').includes(search))),
   })).filter(r => r.countries.length);
   const total = results.reduce((sum, r) => sum + r.countries.length, 0);
-  return (
-    <div className="v2-scroll">
+  return <>
+    {country && <CountryArchive {...country} onBack={() => setCountry(null)} />}
+    <div className="v2-scroll" style={country ? {display:'none'} : undefined}>
       <div className="v2-container">
         <h1 className="v2-page-title">Архив олимпиад</h1>
-        <p className="v2-page-subtitle">Выберите олимпиаду, чтобы открыть задания прошлых лет на сайте источника.</p>
+        <p className="v2-page-subtitle">{tab === 0 ? 'Выберите страну и год, чтобы посмотреть задания и решения.' : 'Выберите олимпиаду, чтобы открыть материалы на сайте источника.'}</p>
         <div className="oa-tabs" role="group" aria-label="Категория олимпиады">
           {groups.map(({ title, icon: Icon }, index) => (
             <button type="button" key={title} aria-pressed={tab === index} onClick={() => setTab(index)}>
@@ -74,13 +77,12 @@ export function OlympiadArchive() {
           {results.map(r => <section key={r.title}>
             <h2>{r.title} <small>{r.countries.length}</small></h2>
             <div className="oa-countries">
-              {r.countries.map(([code, name, source, url]) => (
-                <a key={code} target="_blank" rel="noopener noreferrer" onClick={follow}
-                  href={url || 'https://www.chemistry-olympiad.com/chemistry/' + code + '/'}>
+              {r.countries.map(([code, name, source]) => (
+                <button key={code} type="button" onClick={() => setCountry({code, name})}>
                   <img className="oa-flag" src={countryFlags[code]} width={36} height={27} alt="" />
                   <span>{name}{source && <small>{source}</small>}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
               ))}
             </div>
           </section>)}
@@ -102,5 +104,5 @@ export function OlympiadArchive() {
         </div>}
       </div>
     </div>
-  );
+  </>;
 }
