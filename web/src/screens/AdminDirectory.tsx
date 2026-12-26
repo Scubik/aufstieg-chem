@@ -1,7 +1,8 @@
 import {confirmMembership} from '../data/membership';
 import React, { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
-import { getDirectory, saveNote, type Audience, type Profile } from '../data/traffic';
+import type {Profile} from '../data/traffic';
+import {getDirectory,saveNote,type Audience} from '../data/reportAudience';
 import { useRecord } from '../Membership';
 
 export const stamp=(ms?:number|null)=>ms?new Date(ms).toLocaleString('ru-RU',{

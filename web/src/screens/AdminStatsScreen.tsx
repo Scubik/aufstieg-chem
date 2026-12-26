@@ -14,7 +14,7 @@ interface AdminStatsScreenProps {
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
   const [days,setDays]=useState(7);
   const [refresh, setRefresh] = useState(0);
-  const [audience, setAudience] = useState<'member' | 'guest'>('guest');
+  const [audience, setAudience] = useState<'member' | 'guest' | 'all'>('guest');
   const directory=useDirectory(audience,refresh);
   const [stored, setRows] = useState<AdminUserStatsRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,12 +38,13 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
   }, []);
 
   useEffect(() => {
-    if (audience === 'member') void loadStats();
+    if (audience !== 'guest') void loadStats();
   }, [loadStats, audience]);
 
   const rows=useMemo(()=>{
     const map=new Map(stored.map(row=>[row.uid,row]));
-    if(audience==='member')directory.profiles?.forEach(p=>{
+    if(audience!=='guest')directory.profiles?.forEach(p=>{
+      if(audience==='all'&&p.uid.startsWith('guest:'))return;
       const row=map.get(p.uid);
       if(!row&&!p.lastSeen)return;
       map.set(p.uid,{
@@ -169,8 +170,8 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             type="button"
             className="btn-cta-secondary"
             style={{ width: 'auto', height: 38, padding: '0 14px' }}
-            onClick={() => { setRefresh(n => n + 1); if (audience === 'member') void loadStats(); }}
-            disabled={loading && audience==='member'}
+            onClick={() => { setRefresh(n => n + 1); if (audience !== 'guest') void loadStats(); }}
+            disabled={loading && audience!=='guest'}
           >
             <RefreshCw size={15} />
             Обновить
@@ -181,11 +182,12 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
         <div className="traffic-toggle traffic-audience">
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
+          <button aria-pressed={audience === 'all'} onClick={() => setAudience('all')}>Общая статистика</button>
         </div>
         {directory.panel}
         <p className="directory-hint">Время московское. Первый визит — самое раннее сохранённое посещение. Для старых аккаунтов дата создания профиля может отличаться от регистрации.</p>
         <TrafficReport directory={directory} key={audience} reload={refresh} days={days} setDays={setDays} accounts={rows} audience={audience} />
-        {audience === 'member' && <>
+        {audience !== 'guest' && <>
         <h2 className="traffic-all">Все аккаунты · за всё время</h2>
         {!error && <div className="admin-kpi-grid">
           <div className="admin-kpi-card">
