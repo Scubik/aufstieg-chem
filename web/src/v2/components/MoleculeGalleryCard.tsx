@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, FlaskConical, Heart, Pill } from 'lucide-react';
-import type { CatalogItem, ChemBitmap } from '../../types/models';
+import type { CatalogItem, ChemBitmap, SvgMoleculeTuple } from '../../types/models';
 import { repository } from '../../data/cbydRepository';
+import { svgRepository } from '../../data/svgRepository';
 import { ChemDiagramImage } from '../../components/ChemDiagramImage';
 import { hapticLight } from '../../utils/telegram';
 
@@ -12,6 +13,7 @@ interface MoleculeGalleryCardProps {
   isCompleted: boolean;
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
   isHighlighted?: boolean;
   reactionLevel?: number;
   trailingBadge?: string | null;
@@ -29,6 +31,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   isCompleted,
   isDark,
   adaptiveDark,
+  useSvg = false,
   isHighlighted = false,
   reactionLevel,
   trailingBadge = null,
@@ -41,6 +44,32 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   const [preview, setPreview] = useState<ChemBitmap | undefined>(() =>
     repository.getCachedPreview(item.path),
   );
+  const [svgTuple, setSvgTuple] = useState<SvgMoleculeTuple | undefined>(() =>
+    useSvg ? svgRepository.getCachedTargetSvg(item.path) : undefined,
+  );
+
+  useEffect(() => {
+    if (!useSvg) {
+      setSvgTuple(undefined);
+      return;
+    }
+    const cached = svgRepository.getCachedTargetSvg(item.path);
+    if (cached) {
+      setSvgTuple(cached);
+      return;
+    }
+    const controller = new AbortController();
+    svgRepository
+      .loadTargetSvg(item.path, { signal: controller.signal })
+      .then((tup) => {
+        if (!controller.signal.aborted && tup) {
+          setSvgTuple(tup);
+        }
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [item.path, useSvg]);
 
   useEffect(() => {
     const cached = repository.getCachedPreview(item.path);
@@ -87,9 +116,10 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
       className={`v2-mol-row ${isCompleted ? 'completed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
       >
         <div className="v2-mol-row-thumb">
-          {preview ? (
+          {preview || (useSvg && svgTuple) ? (
             <ChemDiagramImage
               chem={preview}
+              svgTuple={useSvg ? svgTuple : null}
               alt={item.displayTitle}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
@@ -255,9 +285,10 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
           </button>
         </div>
 
-        {preview ? (
+        {preview || (useSvg && svgTuple) ? (
           <ChemDiagramImage
             chem={preview}
+            svgTuple={useSvg ? svgTuple : null}
             alt={item.displayTitle}
             isDark={isDark}
             adaptiveDark={adaptiveDark}

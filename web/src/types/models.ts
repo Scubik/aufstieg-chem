@@ -1,5 +1,7 @@
 export type AppThemeMode = 'system' | 'light' | 'dark';
 export type ViewMode = 'feed' | 'canvas';
+export type OrganicRenderMode = 'png' | 'svg';
+export type SvgMoleculeTuple = [number, number, string]; // [width, height, pathD]
 export type CatalogFilter = 'all' | 'drugs' | 'natural';
 export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc' | 'named_desc' | 'named_asc';
 export type AppSection =
@@ -57,6 +59,8 @@ export interface ChemBitmap {
   width: number;
   height: number;
   isColored: boolean;
+  /** Original record index inside the synthesis pack (used to look up matching SVG vector) */
+  recIdx?: number;
   /** Cached data URL for <img> rendering (light or original colored) */
   dataUrl?: string;
 }

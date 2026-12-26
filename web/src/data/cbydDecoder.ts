@@ -125,7 +125,7 @@ function trimCanvas(chem: ChemBitmap, pad: number = TRIM_PAD): ChemBitmap {
   }
   outCtx.drawImage(canvas, minX, minY, cropW, cropH, pad, pad, cropW, cropH);
 
-  return { canvas: out, width: outW, height: outH, isColored };
+  return { canvas: out, width: outW, height: outH, isColored, recIdx: chem.recIdx };
 }
 
 function splitReaction(chem: ChemBitmap): ReactionParts {
@@ -304,6 +304,7 @@ export async function unpackSequence(payload: Uint8Array): Promise<SequenceModel
     const base = await getRaw(idx);
     if (!base) return null;
     const t = trimCanvas(base, pad);
+    t.recIdx = idx;
     if (pad === TRIM_PAD) trimmedCache.set(idx, t);
     return t;
   }

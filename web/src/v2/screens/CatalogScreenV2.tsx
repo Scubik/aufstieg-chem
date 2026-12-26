@@ -20,6 +20,7 @@ interface CatalogScreenV2Props {
   completed: Set<string>;
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
   selectedRandomPath: string | null;
   randomScrollRequest: number;
   rxnChains?: Record<string, { rxns: string[]; steps: Record<number, string[]> }>;
@@ -42,6 +43,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   completed,
   isDark,
   adaptiveDark,
+  useSvg = false,
   selectedRandomPath,
   randomScrollRequest,
   rxnChains,
@@ -223,6 +225,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
                     isCompleted={completed.has(item.path)}
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
+                    useSvg={useSvg}
                     isHighlighted={isRandom || Boolean(matchedRxn && searchedReactions.includes(matchedRxn))}
                     trailingBadge={badge}
                     trailingBadgeColor={badgeColor}

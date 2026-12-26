@@ -42,6 +42,7 @@ import type {
   HistoryEntry,
   InorganicChainDetail,
   InorganicChainMeta,
+  OrganicRenderMode,
   SequenceModel,
   SortOption,
   ViewMode,
@@ -59,6 +60,7 @@ import {
   loadInorganicFavorites,
   loadInorganicHistory,
   loadInorganicRevealed,
+  loadOrganicRenderMode,
   loadThemeMode,
   saveAdaptiveDark,
   saveCompleted,
@@ -70,6 +72,7 @@ import {
   saveInorganicHistory,
   saveInorganicRevealed,
   saveLastInorganicId,
+  saveOrganicRenderMode,
   saveThemeMode,
 } from '../data/userPreferences';
 import { exportSynthesisPdf } from '../pdf/pdfExporter';
@@ -183,6 +186,15 @@ export const ModernApp: React.FC = () => {
   const [themeMode, setThemeMode] = useState<AppThemeMode>(loadThemeMode);
   const [adaptiveDark, setAdaptiveDark] = useState<boolean>(loadAdaptiveDark);
   const [defaultViewMode, setDefaultViewMode] = useState<ViewMode>(loadDefaultViewMode);
+  const [organicRenderMode, setOrganicRenderMode] = useState<OrganicRenderMode>(loadOrganicRenderMode);
+
+  const toggleOrganicRenderMode = useCallback(() => {
+    setOrganicRenderMode((prev) => {
+      const next: OrganicRenderMode = prev === 'svg' ? 'png' : 'svg';
+      saveOrganicRenderMode(next);
+      return next;
+    });
+  }, []);
 
   const [favoritesList, setFavoritesList] = useState<string[]>(loadFavorites);
   const [completedList, setCompletedList] = useState<string[]>(loadCompleted);
@@ -1129,6 +1141,7 @@ export const ModernApp: React.FC = () => {
           isCompleted={completed.has(activeItem.path)}
           isDark={isDark}
           adaptiveDark={adaptiveDark}
+          useSvg={organicRenderMode === 'svg'}
           onBack={handleBackFromSynthesis}
           onToggleFavorite={() => toggleFavorite(activeItem.path)}
           onToggleCompleted={() => toggleCompleted(activeItem.path)}
@@ -1756,6 +1769,30 @@ export const ModernApp: React.FC = () => {
           )}
 
           <div className="v2-topbar-right">
+            {section === 'organic' && (
+              <button
+                type="button"
+                className={`v2-pill-btn ${organicRenderMode === 'svg' ? 'tonal' : ''}`}
+                onClick={toggleOrganicRenderMode}
+                title={
+                  organicRenderMode === 'svg'
+                    ? 'Режим рендера: SVG (нажмите для PNG)'
+                    : 'Режим рендера: PNG (нажмите для SVG)'
+                }
+                aria-label="Переключить формат изображений PNG / SVG"
+                style={{
+                  height: 36,
+                  padding: '0 11px',
+                  fontFamily: 'var(--v2-font-mono)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
+                }}
+              >
+                {organicRenderMode === 'svg' ? 'SVG' : 'PNG'}
+              </button>
+            )}
+
             <button
               type="button"
               className="v2-icon-btn"
@@ -1873,6 +1910,7 @@ export const ModernApp: React.FC = () => {
               completed={completed}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
+              useSvg={organicRenderMode === 'svg'}
               selectedRandomPath={selectedRandomPath}
               randomScrollRequest={randomScrollReq}
               rxnChains={rxnChains}

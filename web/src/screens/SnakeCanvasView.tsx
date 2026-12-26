@@ -1,7 +1,7 @@
 import { REACTION_MAP, reactionColorById } from '../data/namedReactions';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, Maximize2, Minus, Plus } from 'lucide-react';
-import type { ChemBitmap, SequenceModel } from '../types/models';
+import type { ChemBitmap, SequenceModel, SvgMoleculeTuple } from '../types/models';
 import { SCREEN_SNAKE_CONFIG, buildSnakeBoard } from '../layout/snakeLayout';
 import { hapticLight } from '../utils/telegram';
 
@@ -10,6 +10,8 @@ interface SnakeCanvasViewProps {
   revealedNodes: Set<number>;
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
+  svgMap?: Record<number, SvgMoleculeTuple> | null;
   onRevealedNodesChange: (next: Set<number>) => void;
   highlightedSteps?: Record<number, string[]>;
   activeHighlightReaction?: string | null;
@@ -134,6 +136,8 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
   revealedNodes,
   isDark,
   adaptiveDark,
+  useSvg = false,
+  svgMap = null,
   onRevealedNodesChange,
   highlightedSteps,
   activeHighlightReaction = null,
@@ -175,6 +179,17 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
     });
     return buildSnakeBoard({ ...sequence, steps }, { ...SCREEN_SNAKE_CONFIG, turnBlobPad: 124, reserveCaptions: true });
   }, [sequence, highlightedSteps, activeHighlightReaction, revealedReactions, useDarkBoard]);
+
+  const path2dCache = useMemo(() => {
+    const map = new Map<number, { sw: number; sh: number; path: Path2D }>();
+    if (!useSvg || !svgMap || typeof Path2D === 'undefined') return map;
+    for (const [k, tup] of Object.entries(svgMap)) {
+      if (tup && tup[2]) {
+        map.set(Number(k), { sw: Math.max(1, tup[0]), sh: Math.max(1, tup[1]), path: new Path2D(tup[2]) });
+      }
+    }
+    return map;
+  }, [useSvg, svgMap]);
 
   // Prepare tinted monochrome canvases once per board/theme
   const drawableMap = useMemo(() => {
@@ -333,13 +348,26 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
           drawRoundedRect(ctx, n.x - 10, n.y - 10, n.width + 20, n.height + 20, 16);
           ctx.fill();
         }
-        const img = drawableMap.get(n.bitmap.canvas) ?? n.bitmap.canvas;
-        ctx.drawImage(img, n.x, n.y, n.width, n.height);
+        const vec =
+          useSvg && !n.bitmap.isColored && n.bitmap.recIdx !== undefined
+            ? path2dCache.get(n.bitmap.recIdx)
+            : undefined;
+        if (vec) {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          ctx.scale(n.width / vec.sw, n.height / vec.sh);
+          ctx.fillStyle = inkColor;
+          ctx.fill(vec.path, 'evenodd');
+          ctx.restore();
+        } else {
+          const img = drawableMap.get(n.bitmap.canvas) ?? n.bitmap.canvas;
+          ctx.drawImage(img, n.x, n.y, n.width, n.height);
+        }
       }
     }
 
     ctx.restore();
-  }, [board, drawableMap, inkColor, revealedNodes, revealedReactions, size, useDarkBoard, highlightedSteps, activeHighlightReaction]);
+  }, [board, drawableMap, inkColor, path2dCache, revealedNodes, revealedReactions, size, useDarkBoard, useSvg, highlightedSteps, activeHighlightReaction]);
 
   const resetFit = useCallback(() => {
     // Compute tight bounding box across nodes, labels, and arrows for accurate fit-to-screen

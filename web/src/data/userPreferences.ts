@@ -1,9 +1,10 @@
-import type { AppThemeMode, HistoryEntry, ViewMode } from '../types/models';
+import type { AppThemeMode, HistoryEntry, OrganicRenderMode, ViewMode } from '../types/models';
 
 const KEYS = {
   theme: 'aufstieg_theme_mode',
   adaptiveDark: 'aufstieg_adaptive_dark',
   viewMode: 'aufstieg_default_view',
+  organicRenderMode: 'aufstieg_organic_render_mode',
   favorites: 'aufstieg_favorites',
   completed: 'aufstieg_completed',
   inorganicFavorites: 'aufstieg_inorganic_favorites',
@@ -74,6 +75,14 @@ export function loadDefaultViewMode(): ViewMode {
 
 export function saveDefaultViewMode(mode: ViewMode): void {
   writeString(KEYS.viewMode, mode);
+}
+
+export function loadOrganicRenderMode(): OrganicRenderMode {
+  return readString(KEYS.organicRenderMode) === 'svg' ? 'svg' : 'png';
+}
+
+export function saveOrganicRenderMode(mode: OrganicRenderMode): void {
+  writeString(KEYS.organicRenderMode, mode);
 }
 
 export function loadFavorites(): string[] {

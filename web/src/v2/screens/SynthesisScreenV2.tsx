@@ -21,7 +21,8 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import type { CatalogItem, ChemBitmap, SequenceModel, StepModel, ViewMode } from '../../types/models';
+import type { CatalogItem, ChemBitmap, SequenceModel, StepModel, SvgMoleculeTuple, ViewMode } from '../../types/models';
+import { svgRepository } from '../../data/svgRepository';
 import { ChemDiagramImage, ZoomableImageDialog } from '../../components/ChemDiagramImage';
 import { SnakeCanvasView } from '../../screens/SnakeCanvasView';
 import { pluralSteps } from '../../pdf/pdfExporter';
@@ -39,6 +40,7 @@ interface SynthesisScreenV2Props {
   isCompleted: boolean;
   isDark: boolean;
   adaptiveDark: boolean;
+  useSvg?: boolean;
   onBack: () => void;
   onToggleFavorite: () => void;
   onToggleCompleted: () => void;
@@ -62,6 +64,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   isCompleted,
   isDark,
   adaptiveDark,
+  useSvg = false,
   onBack,
   onToggleFavorite,
   onToggleCompleted,
@@ -78,6 +81,28 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   const [showInfoSheet, setShowInfoSheet] = useState(false);
   const [zoomed, setZoomed] = useState<{ chem: ChemBitmap; title: string } | null>(null);
   const [namedReaction, setNamedReaction] = useState<ChemBitmap | null>(null);
+  const [svgMap, setSvgMap] = useState<Record<number, SvgMoleculeTuple> | null>(() =>
+    useSvg ? (svgRepository.getCachedSynthesisSvgs(item.path) ?? null) : null,
+  );
+
+  useEffect(() => {
+    if (!useSvg) {
+      setSvgMap(null);
+      return;
+    }
+    const cached = svgRepository.getCachedSynthesisSvgs(item.path);
+    if (cached) {
+      setSvgMap(cached);
+      return;
+    }
+    let cancelled = false;
+    svgRepository.loadSynthesisSvgs(item.path).then((map) => {
+      if (!cancelled) setSvgMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.path, useSvg]);
 
   useEffect(() => {
     setViewMode('canvas');
@@ -253,6 +278,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               activeHighlightReaction={activeHighlightReaction}
               onMoleculeContextMenu={onMoleculeContextMenu}
               modalOpen={anyModalOpen}
+              useSvg={useSvg}
+              svgMap={svgMap}
             />
           ) : (
             <SnakeCanvasView
@@ -260,6 +287,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
               revealedNodes={revealedSchemeNodes}
               isDark={isDark}
               adaptiveDark={adaptiveDark}
+              useSvg={useSvg}
+              svgMap={svgMap}
               onRevealedNodesChange={setRevealedSchemeNodes}
               highlightedSteps={highlightedSteps}
               activeHighlightReaction={activeHighlightReaction}
@@ -450,6 +479,11 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
         {zoomed && (
           <ZoomableImageDialog
             chem={zoomed.chem}
+            svgTuple={
+              useSvg && svgMap && zoomed.chem.recIdx !== undefined
+                ? (svgMap[zoomed.chem.recIdx] ?? null)
+                : null
+            }
             title={zoomed.title}
             isDark={isDark}
             adaptiveDark={adaptiveDark}
@@ -473,6 +507,8 @@ interface ReactionTimelineFeedProps {
   activeHighlightReaction?: string | null;
   onMoleculeContextMenu?: (slotKey: string, clientX: number, clientY: number, title: string) => void;
   modalOpen?: boolean;
+  useSvg?: boolean;
+  svgMap?: Record<number, SvgMoleculeTuple> | null;
 }
 
 const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
@@ -487,6 +523,8 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
   activeHighlightReaction = null,
   onMoleculeContextMenu,
   modalOpen = false,
+  useSvg = false,
+  svgMap = null,
 }) => {
   const steps = sequence.steps;
   const [revealedReagents, setRevealedReagents] = useState<Set<number>>(new Set());
@@ -747,6 +785,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                 <div className="v2-diagram-viewport v2-hfeed-viewport">
                   <ChemDiagramImage
                     chem={sequence.start}
+                    svgTuple={
+                      useSvg && svgMap && sequence.start.recIdx !== undefined
+                        ? (svgMap[sequence.start.recIdx] ?? null)
+                        : null
+                    }
                     alt="Исходный субстрат"
                     isDark={isDark}
                     adaptiveDark={adaptiveDark}
@@ -995,6 +1038,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                     <div className="v2-diagram-viewport v2-hfeed-viewport">
                       <ChemDiagramImage
                         chem={step.product}
+                        svgTuple={
+                          useSvg && svgMap && step.product.recIdx !== undefined
+                            ? (svgMap[step.product.recIdx] ?? null)
+                            : null
+                        }
                         alt={isLast ? 'Целевая молекула' : `Продукт стадии ${idx + 1}`}
                         isDark={isDark}
                         adaptiveDark={adaptiveDark}

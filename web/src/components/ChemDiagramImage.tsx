@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
-import type { ChemBitmap } from '../types/models';
+import type { ChemBitmap, SvgMoleculeTuple } from '../types/models';
 
 interface ChemDiagramImageProps {
-  chem: ChemBitmap;
+  chem?: ChemBitmap | null;
+  svgTuple?: SvgMoleculeTuple | null;
   alt: string;
   isDark: boolean;
   adaptiveDark: boolean;
@@ -19,13 +20,40 @@ function getChemDataUrl(chem: ChemBitmap): string {
 
 export const ChemDiagramImage: React.FC<ChemDiagramImageProps> = ({
   chem,
+  svgTuple,
   alt,
   isDark,
   adaptiveDark,
   className = '',
 }) => {
-  const src = useMemo(() => getChemDataUrl(chem), [chem]);
-  const needsPaperPlate = chem.isColored || (isDark && !adaptiveDark);
+  const isColored = Boolean(chem?.isColored);
+  const needsPaperPlate = isColored || (isDark && !adaptiveDark);
+
+  if (svgTuple && !isColored) {
+    const [sw, sh, pathD] = svgTuple;
+    const svgEl = (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox={`0 0 ${Math.max(1, sw)} ${Math.max(1, sh)}`}
+        className={`chem-img chem-svg-vec ${className}`}
+        role="img"
+        aria-label={alt}
+        style={{
+          color: needsPaperPlate ? '#0F172A' : isDark && adaptiveDark ? '#E6EDF3' : '#0F172A',
+        }}
+      >
+        <path d={pathD} fill="currentColor" fillRule="evenodd" />
+      </svg>
+    );
+    if (needsPaperPlate) {
+      return <div className={`chem-paper-plate ${className}`}>{svgEl}</div>;
+    }
+    return svgEl;
+  }
+
+  const src = useMemo(() => (chem ? getChemDataUrl(chem) : ''), [chem]);
+  if (!chem) return null;
+
   // Monochrome black-ink PNGs invert cleanly to light ink (#E6EDF3-like) in adaptive dark mode
   const invertMono = !chem.isColored && isDark && adaptiveDark;
 
@@ -54,6 +82,7 @@ export const ChemDiagramImage: React.FC<ChemDiagramImageProps> = ({
 
 interface ZoomableImageDialogProps {
   chem: ChemBitmap;
+  svgTuple?: SvgMoleculeTuple | null;
   title: string;
   isDark: boolean;
   adaptiveDark: boolean;
@@ -62,6 +91,7 @@ interface ZoomableImageDialogProps {
 
 export const ZoomableImageDialog: React.FC<ZoomableImageDialogProps> = ({
   chem,
+  svgTuple,
   title,
   isDark,
   adaptiveDark,
@@ -176,6 +206,7 @@ export const ZoomableImageDialog: React.FC<ZoomableImageDialogProps> = ({
         >
           <ChemDiagramImage
             chem={chem}
+            svgTuple={svgTuple}
             alt={title}
             isDark={isDark}
             adaptiveDark={adaptiveDark}
