@@ -167,6 +167,7 @@ export const ModernApp: React.FC = () => {
 
   const [inorganicQuery, setInorganicQuery] = useState('');
   const [inorganicGalaxy, setInorganicGalaxy] = useState<GalaxyId | 'all'>('all');
+  const [previewZ,setPreviewZ]=useState<number>();
   const [ptableExpanded, setPtableExpanded] = useState(false);
 
   const [resourcesQuery, setResourcesQuery] = useState('');
@@ -371,6 +372,7 @@ export const ModernApp: React.FC = () => {
 
   useEffect(() => {
     if (section !== 'ptable') {
+      setPreviewZ(undefined);
       setPtableExpanded(false);
     }
   }, [section]);
@@ -1850,7 +1852,11 @@ export const ModernApp: React.FC = () => {
               onRandomOrganic={handleSelectRandomOrganic}
               onRandomInorganic={handleSelectRandomInorganic}
               onOpenOrganicItem={openSynthesis}
-              onOpenPeriodicTable={() => setSection('ptable')}
+              onOpenPeriodicTable={z=>{
+                setPreviewZ(z);
+                setSelectedRandomInorganicId(null);
+                setSection('ptable');
+              }}
               onInfoToast={showToast}
             />
           )}
@@ -1915,6 +1921,7 @@ export const ModernApp: React.FC = () => {
               isDark={isDark}
               viewMode="interactive"
               expanded={ptableExpanded}
+              previewZ={previewZ}
               selectedRandomId={selectedRandomInorganicId}
               randomScrollRequest={randomInorganicScrollReq}
               onExpandedChange={setPtableExpanded}

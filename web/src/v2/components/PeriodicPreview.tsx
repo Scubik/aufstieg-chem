@@ -33,38 +33,54 @@ const cells=rows.flatMap((row,y)=>{
   return row.split(' ').map((symbol,x)=>{
     if(symbol==='-')return null;
     const marker=symbol.startsWith('*');
+    const atomicNumber=marker?undefined:z;
     const chain=marker?undefined:CHAIN_BY_Z.get(z);
     z+=marker?15:1;
-    return {symbol,chain,style:{gridRow:y+1,gridColumn:x+1,background:family(symbol,x,y),
-      animationDelay:(x*43+y*26)+'ms',marginTop:y===7?'0.24em':undefined}};
+    return {symbol,chain,atomicNumber,style:{gridRow:y+1,gridColumn:x+1,background:family(symbol,x,y),
+      marginTop:y===7?'0.24em':undefined}};
   });
 });
 
-type Props={items:InorganicChainMeta[];completed:Set<string>;onOpen:()=>void};
+type Props={items:InorganicChainMeta[];completed:Set<string>;onOpen:(z?:number)=>void};
 export function PeriodicPreview({items,completed,onOpen}:Props){
   const done=new Set(items.filter(item=>completed.has(item.id)).map(item=>item.id));
-  const [visible,setVisible]=React.useState(false);
-  const ref=React.useRef<HTMLButtonElement>(null);
-  React.useEffect(()=>{
-    if(!ref.current||!window.IntersectionObserver){setVisible(true);return}
-    const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting));
-    observer.observe(ref.current);
-    return ()=>observer.disconnect();
-  },[]);
-  return <button type="button" ref={ref} className="periodic-preview" onClick={onOpen}
-    aria-label="Открыть таблицу Менделеева" aria-describedby="periodic-preview-info">
-    <span className="pp-intro">
+  const [focus,setFocus]=React.useState(1);
+  function navigate(event:React.KeyboardEvent<HTMLButtonElement>,i:number){
+    const steps:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-18,ArrowDown:18};
+    const step=steps[event.key];
+    if(!step)return;
+    event.preventDefault();
+    for(let n=i+step;n>=0&&n<cells.length;n+=step){
+      const z=cells[n]?.atomicNumber;
+      if(z){
+        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-z="'+z+'"]')?.focus();
+        break;
+      }
+    }
+  }
+  return <section className="periodic-preview" aria-label="Таблица Менделеева">
+    <div className="pp-intro">
       <span className="pp-heading">Таблица Менделеева</span>
-      <span className="pp-info" id="periodic-preview-info">Выберите элемент, изучите его свойства и откройте цепочку превращений.
+      <span className="pp-info" id="periodic-preview-info">Нажмите на элемент, чтобы открыть его карточку в полной таблице.
         {done.size>0&&<span className="pp-progress"><Check size={16}/>Решено цепочек · {done.size} из {items.length}</span>}
       </span>
-      <span className="v2-btn primary">Открыть таблицу <ArrowRight size={17}/></span>
-    </span>
-    <span className={'pp-grid'+(visible?' pp-visible':'')} aria-hidden="true">
-      {cells.map(cell=>cell&&<span className="pp-cell" key={cell.symbol} style={cell.style}>
-        {cell.symbol}
-        {cell.chain&&done.has(cell.chain)&&<span className="pp-tick"><Check strokeWidth={4}/></span>}
-      </span>)}
-    </span>
-  </button>;
+      <button type="button" className="v2-btn primary" aria-describedby="periodic-preview-info" onClick={()=>onOpen()}>
+        Открыть таблицу <ArrowRight size={17}/>
+      </button>
+    </div>
+    <div className="pp-grid" role="group" aria-label="Элементы. Для перемещения используйте стрелки">
+      {cells.map((cell,i)=>{
+        if(!cell)return null;
+        const {atomicNumber:z,symbol,chain,style}=cell;
+        if(!z)return <span key={symbol} className="pp-cell" style={style} aria-hidden="true">{symbol}</span>;
+        const solved=chain&&done.has(chain);
+        return <button key={symbol} type="button" className="pp-cell" style={style} data-z={z}
+          aria-label={symbol+(solved?', цепочка решена':'')} tabIndex={focus===z?0:-1}
+          onFocus={()=>setFocus(z)} onKeyDown={e=>navigate(e,i)} onClick={()=>onOpen(z)}>
+          {symbol}
+          {solved&&<span className="pp-tick"><Check strokeWidth={4}/></span>}
+        </button>;
+      })}
+    </div>
+  </section>;
 }

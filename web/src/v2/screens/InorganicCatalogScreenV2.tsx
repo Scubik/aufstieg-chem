@@ -31,6 +31,7 @@ interface InorganicCatalogScreenV2Props {
   expanded: boolean;
   selectedRandomId: string | null;
   randomScrollRequest: number;
+  previewZ?: number;
   onExpandedChange: (expanded: boolean) => void;
   onQueryChange: (q: string) => void;
   onGalaxyChange: (g: GalaxyId | 'all') => void;
@@ -64,6 +65,7 @@ function InteractiveTable({
   isDark,
   selectedRandomId,
   randomScrollRequest,
+  previewZ,
   onOpenChain,
   matches,
   expanded,
@@ -78,6 +80,7 @@ function InteractiveTable({
   | 'isDark'
   | 'selectedRandomId'
   | 'randomScrollRequest'
+  | 'previewZ'
   | 'onOpenChain'
 > & {
   matches: Set<string>;
@@ -101,8 +104,9 @@ function InteractiveTable({
       elements: Object.fromEntries(CHAIN_BY_Z),
       random: selectedRandomId,
       request: randomScrollRequest,
+      previewZ,
     }),
-    [items, isDark, query, activeGalaxy, favorites, completed, matches, selectedRandomId, randomScrollRequest],
+    [items, isDark, query, activeGalaxy, favorites, completed, matches, selectedRandomId, randomScrollRequest, previewZ],
   );
 
   const sync = React.useCallback(() => {
@@ -162,6 +166,7 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
   expanded,
   selectedRandomId,
   randomScrollRequest,
+  previewZ,
   onExpandedChange,
   onQueryChange,
   onGalaxyChange,
@@ -218,6 +223,7 @@ export const InorganicCatalogScreenV2: React.FC<InorganicCatalogScreenV2Props> =
           isDark={isDark}
           selectedRandomId={selectedRandomId}
           randomScrollRequest={randomScrollRequest}
+          previewZ={previewZ}
           onOpenChain={onOpenChain}
         />
       )}

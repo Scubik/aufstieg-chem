@@ -320,6 +320,7 @@
   // The host owns the learning progress and the list of available chains.
   let catalog = null;
   let previousRequest = 0;
+  let previewOpened = false;
   let hostTheme;
   const chains = new Map();
 
@@ -363,7 +364,10 @@
       renderBook();
       if (state.modalZ !== null) renderElementModal();
       if (state.detailZ !== null) renderElementDetail();
-      if (catalog.request && catalog.random && previousRequest !== catalog.request) {
+      if (!previewOpened && BY_Z.has(catalog.previewZ)) {
+        previewOpened = true;
+        openElementModal(catalog.previewZ);
+      } else if (catalog.request && catalog.random && previousRequest !== catalog.request) {
         const match = ELEMENTS.find(el => chainFor(el.z)?.id === catalog.random);
         if (match) {
           closeElementDetail();

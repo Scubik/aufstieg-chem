@@ -37,7 +37,7 @@ interface OverviewScreenV2Props {
   onRandomOrganic: () => void;
   onRandomInorganic: () => void;
   onOpenOrganicItem: (item: CatalogItem) => void;
-  onOpenPeriodicTable: () => void;
+  onOpenPeriodicTable: (z?:number) => void;
   onInfoToast?: (msg: string) => void;
 }
 
@@ -475,7 +475,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
                 <span>Неорг. цепочки</span>
                 <ArrowRight size={15} />
               </button>
-              <button type="button" className="v2-btn secondary" onClick={onOpenPeriodicTable}>
+              <button type="button" className="v2-btn secondary" onClick={()=>onOpenPeriodicTable()}>
                 <Grid3X3 size={16} />
                 <span>Таблица Менделеева</span>
               </button>
