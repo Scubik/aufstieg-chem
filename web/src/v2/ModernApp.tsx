@@ -1,6 +1,7 @@
 import { track } from '../data/traffic';
 import { useTraffic } from '../screens/Traffic';
 import { HeaderMembership, useMembership } from '../Membership';
+import { OlympiadArchive } from './screens/OlympiadArchive';
 import { Developments } from './screens/Developments';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +11,7 @@ import {
   ArrowUp,
   Atom,
   BarChart3,
+  Archive,
   BookOpen,
   Bookmark,
   Compass,
@@ -127,6 +129,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
+  archive: 'Архив олимпиад',
   stats: 'Статистика',
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
@@ -154,6 +157,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   const [section, setSection] = useState<AppSection>(() => {
+    if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
     if (window.location.hash === '#test2') return 'test2';
     return 'overview';
@@ -937,7 +941,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1247,6 +1251,7 @@ export const ModernApp: React.FC = () => {
   const isMoreSectionActive =
     section === 'ptable' ||
     section === 'resources' ||
+    section === 'archive' ||
     section === 'stats' ||
     section === 'contacts' ||
     section === 'admin' ||
@@ -1372,6 +1377,18 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <BookOpen size={17} />
                 <span className="v2-nav-label">Ресурсы</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
+              onClick={() => setSection('archive')}
+              title="Архив олимпиад"
+            >
+              <span className="v2-nav-item-left">
+                <Archive size={17} />
+                <span className="v2-nav-label">Архив олимпиад</span>
               </span>
             </button>
 
@@ -1979,6 +1996,7 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
+          {section === 'archive' && <OlympiadArchive />}
           {section === 'resources' && (
             <ResourcesScreen
               isAdmin={isAdmin}
@@ -2167,6 +2185,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <BookOpen size={17} />
                   <span>Ресурсы</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('archive');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Archive size={17} />
+                  <span>Архив олимпиад</span>
                 </span>
               </button>
 

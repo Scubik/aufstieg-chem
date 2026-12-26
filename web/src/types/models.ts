@@ -12,6 +12,7 @@ export type AppSection =
   | 'ptable'
   | 'stats'
   | 'resources'
+  | 'archive'
   | 'collection'
   | 'contacts'
   | 'developments'
