@@ -1382,18 +1382,6 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
-              className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
-              onClick={() => setSection('archive')}
-              title="Архив олимпиад"
-            >
-              <span className="v2-nav-item-left">
-                <Archive size={17} />
-                <span className="v2-nav-label">Архив олимпиад</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
               className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
               onClick={() => setSection('stats')}
               title="Статистика ВсОШ"
@@ -1413,6 +1401,18 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <FlaskConical size={17} />
                 <span className="v2-nav-label">Тест 2</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
+              onClick={() => setSection('archive')}
+              title="Архив олимпиад"
+            >
+              <span className="v2-nav-item-left">
+                <Archive size={17} />
+                <span className="v2-nav-label">Архив олимпиад</span>
               </span>
             </button>
           </div>
@@ -2190,20 +2190,6 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
-                className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('archive');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <Archive size={17} />
-                  <span>Архив олимпиад</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
                 className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
                 onClick={() => {
                   setSection('stats');
@@ -2227,6 +2213,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <FlaskConical size={17} />
                   <span>Тест 2</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'archive' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('archive');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Archive size={17} />
+                  <span>Архив олимпиад</span>
                 </span>
               </button>
 

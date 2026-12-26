@@ -1,15 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowUpRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { openExternalUrl } from '../../utils/telegram';
+import { regions } from './olympiadCountries';
 import './olympiadArchive.css';
 
 const groups = [
   {
     title: 'Национальные олимпиады', icon: Flag, color: '#3478ed',
-    links: [
-      ['США · USNCO', 'Задания и решения на английском', 'https://www.acs.org/education/olympiad/prepare-for-exams.html'],
-      ['Великобритания · UKChO', 'Задания первого тура на английском', 'https://edu.rsc.org/uk-chemistry-olympiad/chemistry-olympiad-past-papers/1641.article'],
-    ],
+    links: [],
   },
   {
     title: 'ВсОШ', icon: Trophy, color: '#d58a14',
@@ -34,30 +32,73 @@ const groups = [
   },
 ];
 
+function follow(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openExternalUrl(event.currentTarget.href);
+}
+
 export function OlympiadArchive() {
+  const [tab, setTab] = useState(0);
+  const [region, setRegion] = useState('');
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase().replace(/ё/g, 'е');
+  const results = regions.filter(r => !region || region === r.title).map(r => ({
+    ...r, countries: r.countries.filter(([code, name, source]) =>
+      [code, name, source].some(v => v?.toLowerCase().replace(/ё/g, 'е').includes(search))),
+  })).filter(r => r.countries.length);
+  const total = results.reduce((sum, r) => sum + r.countries.length, 0);
   return (
     <div className="v2-scroll">
       <div className="v2-container">
         <h1 className="v2-page-title">Архив олимпиад</h1>
         <p className="v2-page-subtitle">Выберите олимпиаду, чтобы открыть задания прошлых лет на сайте источника.</p>
-        <div className="olympiad-grid">
-          {groups.map(({ title, icon: Icon, color, links }) => (
+        <div className="oa-tabs" role="group" aria-label="Категория олимпиады">
+          {groups.map(({ title, icon: Icon }, index) => (
+            <button type="button" key={title} aria-pressed={tab === index} onClick={() => setTab(index)}>
+              <Icon size={17} aria-hidden="true" />{title}
+            </button>
+          ))}
+        </div>
+        {tab === 0 ? <div className="oa-catalog">
+          <div className="oa-tools">
+            <input type="search" aria-label="Поиск по странам" placeholder="Найти страну" value={query}
+              onChange={event => setQuery(event.target.value)} />
+            <select aria-label="Регион" value={region} onChange={event => setRegion(event.target.value)}>
+              <option value="">Все регионы</option>
+              {regions.map(r => <option key={r.title}>{r.title}</option>)}
+            </select>
+            <span role="status">Найдено: {total}</span>
+          </div>
+          {results.map(r => <section key={r.title}>
+            <h2>{r.title} <small>{r.countries.length}</small></h2>
+            <div className="oa-countries">
+              {r.countries.map(([code, name, source, url]) => (
+                <a key={code} target="_blank" rel="noopener noreferrer" onClick={follow}
+                  href={url || 'https://www.chemistry-olympiad.com/chemistry/' + code + '/'}>
+                  <b aria-hidden="true">{code.toUpperCase()}</b>
+                  <span>{name}{source && <small>{source}</small>}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>)}
+          {!total && <p>Страна не найдена. <button className="v2-btn" type="button"
+            onClick={() => { setRegion(''); setQuery(''); }}>Сбросить фильтры</button></p>}
+        </div> : <div className="olympiad-grid">
+          {groups.slice(tab, tab + 1).map(({ title, icon: Icon, color, links }) => (
             <section key={title}>
               <h2><Icon size={22} style={{ color }} aria-hidden="true" />{title}</h2>
               {links.map(([name, description, url]) => (
                 <a key={url} href={url} target="_blank" rel="noopener noreferrer"
-                  onClick={event => {
-                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                    event.preventDefault();
-                    openExternalUrl(url);
-                  }}>
+                  onClick={follow}>
                   <span>{name}<small>{description}</small></span>
                   <ArrowUpRight size={18} aria-hidden="true" />
                 </a>
               ))}
             </section>
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   );
