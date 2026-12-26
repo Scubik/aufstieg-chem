@@ -43,3 +43,15 @@
 .news-editor .news-list .note-actions { justify-content:flex-start; }
 .news-editor button.news-delete { background:transparent; color:var(--v2-ink); }
 .news-editor button.confirm-delete { background:#b42328; color:#fff; }
+.news-list { position:relative; overscroll-behavior:contain; overflow-anchor:none; }
+.news-list li { position:relative; display:flex; gap:12px; align-items:flex-start; background:var(--v2-surface); }
+.news-content { flex:1; min-width:0; }
+.news-editor .order-controls { display:grid; gap:4px; }
+.news-editor .order-controls button { display:grid; place-items:center; width:36px; height:32px; padding:0; }
+.news-editor .order-controls .news-grip { height:42px; touch-action:none; cursor:grab; user-select:none; -webkit-touch-callout:none; }
+.news-dragging { user-select:none; cursor:grabbing; }
+.news-dragging li:not(.news-moving) { transition:transform .13s ease-out; }
+.news-list li.news-moving { z-index:2; box-shadow:inset 0 0 0 2px var(--v2-accent),0 6px 16px #0002; border-radius:12px; }
+.news-editor .news-moving .news-grip { cursor:grabbing; }
+.news-editor .order-status { min-height:1.55em; margin:4px 0; }
+@media(prefers-reduced-motion:reduce) { .news-dragging li:not(.news-moving) { transition:none; } }

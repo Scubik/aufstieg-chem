@@ -1,6 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react';
+import {AnnouncementList} from './AnnouncementList';
 import { Pencil } from 'lucide-react';
-import {type Announcement,readAnnouncements,changeAnnouncement,defaultAnnouncement} from '../data/announcement';
+import {type Announcement,readAnnouncements,reorderAnnouncements,changeAnnouncement,defaultAnnouncement} from '../data/announcement';
 import '../v2/screens/developments.css';
 
 export function AnnouncementEditor({onShowMessage}:{onShowMessage:(text:string)=>void}){
@@ -52,6 +53,23 @@ function Editor({close,notify}:{close:()=>void;notify:(text:string)=>void}){
     else if(draft)choose();
     else close();
   }
+  async function move(from:number,to:number){
+    if(!items||saving||from===to||to<0||to>=items.length)return;
+    const updated=items.slice();
+    updated.splice(to,0,updated.splice(from,1)[0]);
+    setSaving(true);setItems(updated);setError('');setNotice('Сохраняем порядок…');
+    try{
+      await reorderAnnouncements(items,updated);
+      setNotice('Порядок сохранён');
+    }catch(e){
+      if(e instanceof Error&&e.message==='conflict'){
+        reload();
+        setNotice('Список изменился. Проверьте новый порядок и повторите перемещение.');
+      }else{
+        setItems(items);setNotice('Не удалось сохранить порядок. Повторите попытку.');
+      }
+    }finally{setSaving(false)}
+  }
   async function save(){
     if(!draft||saving||conflict)return;
     setSaving(true);setError('');
@@ -69,18 +87,14 @@ function Editor({close,notify}:{close:()=>void;notify:(text:string)=>void}){
   return <dialog className="note-dialog news-editor" ref={dialog} aria-labelledby="news-heading"
     onCancel={e=>{e.preventDefault();dismiss()}}>
     <h2 id="news-heading">{!draft?'Анонсы в разделе «В разработке»':deleting?'Удалить анонс?':draft.id?'Редактировать анонс':'Новый анонс'}</h2>
-    {notice&&<p role="status">{notice}</p>}
+    {draft&&notice&&<p role="status">{notice}</p>}
+    {!draft&&<p className="order-status" role="status">{notice}</p>}
     {!items&&!error&&<p>Загружаем анонсы…</p>}
     {items&&!draft&&<>
-      <button type="button" className="publish-news" onClick={()=>choose(empty)}>Добавить анонс</button>
+      <button type="button" className="publish-news" disabled={saving} onClick={()=>choose(empty)}>Добавить анонс</button>
       {!items.length&&<p>Пока нет анонсов.</p>}
-      <ul className="news-list">{items.map(item=><li key={item.id}>
-        <strong>{item.title}</strong><p>{item.body.length>160?item.body.slice(0,160)+'…':item.body}</p>
-        <div className="note-actions">
-          <button type="button" onClick={()=>choose(item)}>Редактировать</button>
-          <button type="button" className="news-delete" onClick={()=>choose(item,true)}>Удалить</button>
-        </div>
-      </li>)}</ul>
+      {items.length>1&&<p>Перетащите анонс за значок слева или нажмите на стрелку. Порядок сохранится автоматически.</p>}
+      <AnnouncementList items={items} busy={saving} choose={choose} move={move}/>
     </>}
     {draft&&deleting&&<><strong>{draft.title}</strong><p>{draft.body.slice(0,200)}</p>
       <p>Анонс исчезнет с сайта. Отменить удаление нельзя.</p></>}

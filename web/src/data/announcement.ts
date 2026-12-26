@@ -18,12 +18,20 @@ export async function readAnnouncements(signal:AbortSignal):Promise<Announcement
 }
 
 export async function changeAnnouncement(action:"add"|"edit"|"delete",draft:Announcement){
+  return write({action,id:draft.id,version:draft.version,title:draft.title,body:draft.body});
+}
+
+export function reorderAnnouncements(before:Announcement[],after:Announcement[]){
+  return write({action:'reorder',before:before.map(i=>i.id),after:after.map(i=>i.id)});
+}
+
+async function write(payload:object){
   const user=auth?.currentUser;
   if(!user)throw Error('access');
   const response=await fetch(endpoint,{
     method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
     headers:{Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'application/json'},
-    body:JSON.stringify({action,id:draft.id,version:draft.version,title:draft.title,body:draft.body})
+    body:JSON.stringify(payload)
   });
   if(response.status===409)throw Error('conflict');
   if([401,403].includes(response.status))throw Error('access');
