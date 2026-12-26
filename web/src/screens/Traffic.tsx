@@ -1,3 +1,4 @@
+import {resolveCities} from '../data/cities';
 import {AccountStatus,useUserSort,ProfileDates,stamp,type Directory} from './AdminDirectory';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
@@ -153,7 +154,7 @@ function ArchiveChart({data,all,guests}:{data:HistoryData;all:boolean;guests:boo
           <span>{byMonth&&!all?title.slice(0,3):title}</span>
         </button>
       })}</div>
-      <p>Выберите показатель и столбец для просмотра значения. Охват учитывает {guests?'каждый браузер':'каждый аккаунт'} один раз за период. Прочерк означает, что данных нет.</p>
+      <p>Выберите показатель и столбец для просмотра значения. Охват учитывает {guests?'каждый браузер':'каждый аккаунт'} один раз за период. Прочерк означает, что данных нет. <a href="https://db-ip.com/" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a></p>
     </div>
   </>;
 }
@@ -181,7 +182,12 @@ function NetworkHistory({audience,label,uid,close}:{audience:Audience;label:(uid
     const user=auth?.currentUser;
     if(!user){setError(true);return}
     fetchNetwork(user,audience,uid,offset,controller.signal)
-      .then(result=>{if(!controller.signal.aborted)setPage(result)})
+      .then(async result=>{
+        if(controller.signal.aborted)return;
+        setPage(result);
+        const rows=await resolveCities(result.rows,controller.signal);
+        if(!controller.signal.aborted)setPage({...result,rows});
+      })
       .catch(()=>{if(!controller.signal.aborted)setError(true)});
     return ()=>controller.abort();
   },[audience,uid,offset,retry]);
@@ -239,7 +245,12 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
           if (!controller.signal.aborted) setHistory(result);
         } else {
           const data = await fetchReport(user, audience, start, controller.signal);
-          if (!controller.signal.aborted) setRecords(data);
+          if (!controller.signal.aborted) {
+            setRecords(data);
+            setStatus('ready');
+            const enriched=await resolveCities(data,controller.signal);
+            if(!controller.signal.aborted)setRecords(enriched);
+          }
         }
         if (!controller.signal.aborted) {
           setStatus('ready');
@@ -271,7 +282,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
       <div className="traffic-toggle">{[1,7,30,365,999].map((n,i)=><button key={n} aria-pressed={days===n} onClick={()=>{if((n>30)!==archive)setStatus('loading');setDays(n)}}>{['24 часа','7 дней','30 дней','Год','Всё время'][i]}</button>)}</div>
     </div>
     <div className="traffic-row guest-origin">
-      <p>Страна, примерный город и источник последнего визита за период. История IP доступна за всё время с начала сбора.</p>
+      <p>Страна, примерный город и источник последнего визита за период. История IP доступна за всё время с начала сбора. <a href="https://db-ip.com/" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a></p>
       <button type="button" className="admin-note" onClick={()=>setNetwork('')}>{guests?'История IP всех гостей':'История IP всех аккаунтов'}</button>
     </div>
     {network!==null&&<NetworkHistory audience={audience} label={label} uid={network||undefined} close={()=>setNetwork(null)}/>}

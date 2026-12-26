@@ -22,7 +22,7 @@ export async function fetchReport(user: User, audience: Audience, since: number,
   const rows: TrafficRow[] = [];
   let cursor = 0;
   do {
-    const response = await post('report', {audience,since,cursor}, user, signal);
+    const response = await post('report', {audience,since,cursor,resolveCity:true}, user, signal);
     const page = await response.json() as {rows: TrafficRow[]; next: number};
     rows.push(...page.rows);
     if (!page.next || page.next <= cursor) break;
@@ -79,7 +79,7 @@ function referralDomain(){
 }
 
 export type TrafficRow = {
-  city?:string|null; source?:string|null; country?:string|null;
+  ip?:string|null; city?:string|null; source?:string|null; country?:string|null;
   uid: string; audience: Audience; visit: string; seen: number; seconds: number;
   organic: number; inorganic: number; solved: number; pdf: number; converted: boolean;
   chains: Record<string, number>; elements: Record<string, number>;

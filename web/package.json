@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && python scripts/cities.py",
     "preview": "vite preview",
     "prepare-data": "python scripts/prepare_data.py",
     "prepare-inorganic": "python scripts/prepare_inorganic.py"
@@ -16,7 +16,6 @@
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "smiles-drawer": "^2.4.2",
     "xz-decompress": "^0.2.2"
   },
   "devDependencies": {
