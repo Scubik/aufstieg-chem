@@ -1,3 +1,4 @@
+import { papers } from './worldPapers';
 // National archives. A season is indexed by the year in which it ends.
 type Paper = { label: string; kind: string; url: string };
 export const extra: Record<string, Record<number, Paper[]>> = { am: {}, hu: {}, lt: {}, si: {} };
@@ -131,4 +132,9 @@ const slovenia: [number, string, string, string, string][] = [
 for (const [year, grade, stage, tasks, answers] of slovenia) {
   const root = 'https://zotks.si/wp-content/uploads/';
   (extra.si[year] ??= []).push(...pair(stage + ' · ' + grade, root + tasks, root + answers));
+}
+
+for (const [code,year,label,url,answers] of papers) {
+  const years = extra[code] ??= {};
+  (years[year] ??= []).push({label,url,kind:answers ? 'Решения' : 'Задания'});
 }

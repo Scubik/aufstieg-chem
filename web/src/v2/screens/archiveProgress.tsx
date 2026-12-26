@@ -1,9 +1,10 @@
+import { achievements, paperCounts } from './study';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { totals } from './archiveTotals';
 import type { User } from 'firebase/auth';
 import { Check } from 'lucide-react';
 
-export type Account = { user: User | null; signIn: () => void };
+export type Account = { user: User | null; signIn: () => void; notify?: (message:string) => void };
 type Filter = 'all' | 'done' | 'todo';
 type Marks = Map<string, Set<string>>;
 
@@ -17,7 +18,7 @@ async function request(user: User, code: string, change?: { key: string; solved:
   return response.json();
 }
 
-function useAccountProgress({ user, signIn }: Account) {
+function useAccountProgress({ user, signIn, notify }: Account) {
   const [marks, setMarks] = useState<Marks>();
   const [filter, setFilter] = useState<Filter>('all');
   const [state, setState] = useState<'loading'|'ready'|'saving'|'error'|'failed'>('loading');
@@ -59,7 +60,15 @@ function useAccountProgress({ user, signIn }: Account) {
       if (result.solved !== value) throw new Error('progress');
       const next = new Set(solved);
       if (value) next.add(key); else next.delete(key);
-      setMarks(new Map(marks).set(code, next));
+      const updated = new Map(marks).set(code, next);
+      setMarks(updated);
+      if (value && marks && notify) {
+        const archiveAwards = (items: Marks) => achievements({organic:new Set(),inorganic:new Set()},
+          {organic:0,inorganic:0},paperCounts(items)).badges.filter(b=>b.earned && b.group===3).map(b=>b.title);
+        const previous = archiveAwards(marks);
+        const opened = archiveAwards(updated).filter(title=>!previous.includes(title));
+        if (opened.length) notify('Получено · ' + opened.join(', '));
+      }
       setState('ready');
     } catch { setState('failed'); }
     finally { saving.current = false; }

@@ -1,3 +1,4 @@
+import { StudyAdmin, type StudyProps } from '../v2/screens/StudyAdmin';
 import { AnnouncementEditor } from './AnnouncementEditor';
 import {AccountStatus,useUserSort,ProfileDates,useDirectory,stamp} from './AdminDirectory';
 import { TrafficReport, time } from './Traffic';
@@ -8,10 +9,12 @@ import type { AdminUserStatsRow } from '../types/models';
 import { fetchAllUsersStats } from '../data/cloudSync';
 
 interface AdminStatsScreenProps {
+  study?: StudyProps;
   onShowMessage: (msg: string) => void;
 }
 
-export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage }) => {
+export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessage, study }) => {
+  const [studyOpen,setStudyOpen] = useState(false);
   const [days,setDays]=useState(7);
   const [refresh, setRefresh] = useState(0);
   const [audience, setAudience] = useState<'member' | 'guest' | 'all'>('guest');
@@ -179,6 +182,11 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
         </div>
 
         <AnnouncementEditor onShowMessage={onShowMessage}/>
+        {study && <div className="traffic-toggle traffic-audience">
+          <button aria-pressed={!studyOpen} onClick={()=>setStudyOpen(false)}>Посещаемость</button>
+          <button aria-pressed={studyOpen} onClick={()=>{setStudyOpen(true); setAudience('all');}}>Архив и достижения</button>
+        </div>}
+        {studyOpen && study ? <StudyAdmin {...study} accounts={rows} refresh={refresh} warning={error}/> : <>
         <div className="traffic-toggle traffic-audience">
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
@@ -387,6 +395,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
             </table>
           </div>
         )}
+        </>}
         </>}
       </div>
     </div>

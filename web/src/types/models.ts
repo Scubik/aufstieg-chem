@@ -13,6 +13,7 @@ export type AppSection =
   | 'stats'
   | 'resources'
   | 'archive'
+  | 'achievements'
   | 'collection'
   | 'contacts'
   | 'developments'

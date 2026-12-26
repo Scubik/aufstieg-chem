@@ -1,4 +1,7 @@
-import { track } from '../data/traffic';
+import { Achievements } from './screens/Achievements';
+import { ArchiveProgress } from './screens/archiveProgress';
+import { achievements, chainCounts } from './screens/study';
+import { track, syncChainTotals } from '../data/traffic';
 import { useTraffic } from '../screens/Traffic';
 import { HeaderMembership, useMembership } from '../Membership';
 import { OlympiadArchive } from './screens/OlympiadArchive';
@@ -12,6 +15,7 @@ import {
   Atom,
   BarChart3,
   Archive,
+  Trophy,
   BookOpen,
   Bookmark,
   Compass,
@@ -130,6 +134,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
   archive: 'Архив олимпиад',
+  achievements: 'Достижения',
   stats: 'Статистика',
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
@@ -157,6 +162,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   const [section, setSection] = useState<AppSection>(() => {
+    if (window.location.hash === '#achievements') return 'achievements';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
     if (window.location.hash === '#test2') return 'test2';
@@ -487,6 +493,26 @@ export const ModernApp: React.FC = () => {
   const completed = useMemo(() => new Set(completedList), [completedList]);
   const inorganicFavorites = useMemo(() => new Set(inorgFavList), [inorgFavList]);
   const inorganicCompleted = useMemo(() => new Set(inorgCompList), [inorgCompList]);
+  const studyCatalog = useMemo(()=>({
+    organic:new Set(allItems.map(item=>item.path)), inorganic:new Set(inorganicItems.map(item=>item.id))
+  }),[allItems,inorganicItems]);
+  const chainTotals = useMemo(()=>chainCounts(studyCatalog,completed,inorganicCompleted),
+    [studyCatalog,completed,inorganicCompleted]);
+  useEffect(()=>{
+    if (!authUser || syncStatus!=='synced' || status!=='ready') return;
+    const timer = window.setTimeout(()=>{
+      void syncChainTotals(authUser,chainTotals.organic,chainTotals.inorganic).catch(()=>{});
+    },650);
+    return ()=>window.clearTimeout(timer);
+  },[authUser,syncStatus,status,chainTotals.organic,chainTotals.inorganic]);
+  const notifyChain = useCallback((key:'organic'|'inorganic',id:string)=>{
+    if (!studyCatalog[key].has(id)) return;
+    const next = {...chainTotals,[key]:chainTotals[key]+1};
+    const opened = achievements(studyCatalog,next,new Map()).badges.filter(b=>b.earned && b.group!==3);
+    const prev = achievements(studyCatalog,chainTotals,new Map()).badges.filter(b=>b.earned);
+    const titles = opened.filter(b=>!prev.some(p=>p.title===b.title)).map(b=>b.title);
+    if (titles.length) showToast('Получено · '+titles.join(', '));
+  },[studyCatalog,chainTotals,showToast]);
   const activeChainRevealedKeys = useMemo(() => {
     const out = new Set<string>();
     if (!activeChainId) return out;
@@ -667,13 +693,13 @@ export const ModernApp: React.FC = () => {
     (path: string) => {
       const prev = latestSyncDataRef.current.completed;
       const adding = !prev.includes(path);
-      if (adding) track('solved');
+      if (adding) { track('solved'); notifyChain('organic',path); }
       const next = adding ? [...prev, path] : prev.filter((p) => p !== path);
       setCompletedList(next);
       saveCompleted(next);
       syncPatchToCloud({ completed: next });
     },
-    [syncPatchToCloud],
+    [syncPatchToCloud, notifyChain],
   );
 
   const toggleInorganicFavorite = useCallback(
@@ -691,13 +717,13 @@ export const ModernApp: React.FC = () => {
     (id: string) => {
       const prev = latestSyncDataRef.current.inorganicCompleted;
       const adding = !prev.includes(id);
-      if (adding) track('solved');
+      if (adding) { track('solved'); notifyChain('inorganic',id); }
       const next = adding ? [...prev, id] : prev.filter((p) => p !== id);
       setInorgCompList(next);
       saveInorganicCompleted(next);
       syncPatchToCloud({ inorganicCompleted: next });
     },
-    [syncPatchToCloud],
+    [syncPatchToCloud, notifyChain],
   );
 
   const toggleInorganicRevealCompound = useCallback(
@@ -941,7 +967,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1251,6 +1277,7 @@ export const ModernApp: React.FC = () => {
   const isMoreSectionActive =
     section === 'ptable' ||
     section === 'resources' ||
+    section === 'achievements' ||
     section === 'archive' ||
     section === 'stats' ||
     section === 'contacts' ||
@@ -1432,6 +1459,18 @@ export const ModernApp: React.FC = () => {
               {uniqueCollectionCount > 0 && (
                 <span className="v2-nav-badge">{uniqueCollectionCount}</span>
               )}
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'achievements' ? 'active' : ''}`}
+              onClick={() => setSection('achievements')}
+              title="Достижения"
+            >
+              <span className="v2-nav-item-left">
+                <Trophy size={17} />
+                <span className="v2-nav-label">Достижения</span>
+              </span>
             </button>
 
             <button
@@ -1996,7 +2035,11 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'archive' && <OlympiadArchive user={authUser} signIn={handleSignInGoogle} />}
+          {section === 'achievements' && (status==='ready' ?
+            <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
+              <Achievements catalog={studyCatalog} chains={chainTotals} open={setSection}/>
+            </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
+          {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
             <ResourcesScreen
               isAdmin={isAdmin}
@@ -2090,7 +2133,7 @@ export const ModernApp: React.FC = () => {
 
           {section === 'developments' && <Developments />}
           {section === 'support' && <SupportScreen user={authUser} signIn={handleSignInGoogle} busy={authBusy} />}
-          {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
+          {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} study={authUser && status==='ready' ? {user:authUser,catalog:studyCatalog} : undefined} />}
         </main>
 
         {/* Mobile 5-Tab Bottom Dock */}
@@ -2227,6 +2270,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <Archive size={17} />
                   <span>Архив олимпиад</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'achievements' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('achievements');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Trophy size={17} />
+                  <span>Достижения</span>
                 </span>
               </button>
 

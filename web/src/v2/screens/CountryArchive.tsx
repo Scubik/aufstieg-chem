@@ -1,3 +1,4 @@
+import { track } from '../../data/traffic';
 import { useYears, YearProgress, EmptyResults, Score, Filters } from './archiveProgress';
 import { group } from './archivePapers';
 import { Mark, useGroups, type Material } from './archiveVariants';
@@ -60,6 +61,14 @@ export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
   const [alternate, setAlternate] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const current = docs[selected];
+  const lastOpen = useRef('');
+  useEffect(()=>{
+    if (lastOpen.current === current.url) return;
+    lastOpen.current = current.url;
+    const type = /^(Задания|Подготовительные)/.test(current.kind) ? 'q'
+      : /^(Решения|Ответы|Критерии)/.test(current.kind) ? 's' : 'a';
+    track('archive',code+':'+year+':'+type);
+  },[code,year,current.url,current.kind]);
   const pdf = /\.pdf($|#)/i.test(current.url);
   const useOnlineViewer = pdf && (alternate !== (navigator.pdfViewerEnabled === false));
   const src = useOnlineViewer

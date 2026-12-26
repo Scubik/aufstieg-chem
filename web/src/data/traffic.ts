@@ -87,9 +87,10 @@ export type TrafficRow = {
   ip?:string|null; city?:string|null; source?:string|null; country?:string|null;
   uid: string; audience: Audience; visit: string; seen: number; seconds: number;
   organic: number; inorganic: number; solved: number; pdf: number; converted: boolean;
+  archive?: Record<string, number>;
   chains: Record<string, number>; elements: Record<string, number>;
 };
-type Action = 'organic' | 'inorganic' | 'solved' | 'pdf' | 'element';
+type Action = 'archive' | 'organic' | 'inorganic' | 'solved' | 'pdf' | 'element';
 let collect: ((action: Action, label?: string) => void) | undefined;
 export function track(action: Action, label?: string) { collect?.(action, label); }
 
@@ -179,7 +180,10 @@ function startVisit(user: User | null, uid: string, audience: Audience) {
   collect = (action, label) => {
     if (choice() !== 'yes' || !visible()) return;
     tick(true);
-    if (action !== 'element') row[action]++;
+    if (action === 'archive' && label) {
+      const map = row.archive ??= {};
+      if (map[label] || Object.keys(map).length < 250) map[label] = Math.min(10000,(map[label] || 0)+1);
+    } else if (action !== 'element' && action !== 'archive') row[action]++;
     if (label && (action === 'organic' || action === 'inorganic' || action === 'element')) {
       const map = action === 'element' ? row.elements : row.chains;
       const key = (action === 'element' ? '' : action === 'organic' ? 'Орг. · ' : 'Неорг. · ') + label.slice(0, 100);
@@ -268,4 +272,26 @@ export async function getDirectory(user:User,audience:Audience,signal:AbortSigna
 export async function saveNote(user:User,audience:Audience,uid:string,note:string,version:number):Promise<Profile|{current:Profile}>{
   const result=await post('note',{audience,uid,note,version},user);
   return result.json();
+}
+
+export type StudyReport = {
+  views: {audience: Audience; material: string; opens: number}[];
+  rows: {uid: string; contest:string; solved:number}[];
+  chains: {uid: string; organic:number; inorganic:number}[];
+};
+
+export async function fetchStudy(user: User, signal: AbortSignal) {
+  let cursor = 0;
+  const data: StudyReport = {views:[],rows:[],chains:[]};
+  do {
+    const page = await (await post('report',{study:true,cursor},user,signal)).json();
+    if (!cursor) { data.views=page.views; data.chains=page.chains; }
+    data.rows.push(...page.rows);
+    cursor = page.next;
+  } while (cursor && !signal.aborted);
+  return data;
+}
+
+export async function syncChainTotals(user:User, organic:number, inorganic:number) {
+  await post('progress',{chainTotals:true,organic,inorganic},user);
 }
