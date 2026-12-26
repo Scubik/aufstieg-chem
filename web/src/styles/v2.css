@@ -1935,6 +1935,161 @@
   flex-wrap: wrap;
 }
 
+.v2-studio-subtoolbar-wide {
+  max-width: none;
+  padding: 10px 22px 6px;
+}
+
+.v2-hfeed-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.v2-hfeed-nav-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.v2-hfeed-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.v2-hfeed-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  display: flex;
+  align-items: center;
+}
+
+.v2-hfeed-track {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  min-height: 100%;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.v2-hfeed-step-block {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.v2-hfeed-card {
+  flex-shrink: 0;
+  padding: 12px 14px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.v2-hfeed-card-head {
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.v2-hfeed-reagent-head {
+  flex-wrap: nowrap;
+}
+
+.v2-hfeed-above-arrow {
+  width: 100%;
+  min-height: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.v2-hfeed-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.v2-hfeed-rxn-pill {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-width: 100%;
+}
+
+.v2-hfeed-reaction-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.v2-hfeed-arrow {
+  width: 100%;
+  height: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  color: var(--v2-accent);
+  padding: 0 4px;
+}
+
+.v2-hfeed-arrow-line {
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.v2-hfeed-arrow-head {
+  width: 14px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-left: -3px;
+  display: block;
+}
+
+.v2-hfeed-reagent-card {
+  width: 100%;
+  min-height: 0;
+  padding: 10px 12px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.v2-diagram-viewport.v2-hfeed-viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+}
+
+.v2-reveal-placeholder.v2-hfeed-placeholder {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  font-size: 12.5px;
+}
+
 .v2-timeline-scroll {
   flex: 1;
   min-height: 0;
@@ -2568,6 +2723,19 @@
 
   .v2-kbd-desktop-only {
     display: none;
+  }
+
+  .v2-studio-subtoolbar-wide {
+    padding: 8px 12px 4px;
+  }
+
+  .v2-hfeed-track {
+    padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+
+  .v2-hfeed-step-block {
+    gap: 10px;
   }
 
   .v2-timeline {

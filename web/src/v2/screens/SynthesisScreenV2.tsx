@@ -1,11 +1,12 @@
 import { REACTION_MAP, reactionColorById, reactionStyleById } from '../../data/namedReactions';
 import { StatusBadge } from '../../Membership';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   ExternalLink,
   Eye,
@@ -71,7 +72,7 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   activeHighlightReaction = null,
   onMoleculeContextMenu,
 }) => {
-  const [viewMode, setViewMode] = useState<ViewMode>(defaultViewMode);
+  const [viewMode, setViewMode] = useState<ViewMode>('canvas');
   const [revealedSchemeNodes, setRevealedSchemeNodes] = useState<Set<number>>(new Set());
   const [showPdfDialog, setShowPdfDialog] = useState(false);
   const [showInfoSheet, setShowInfoSheet] = useState(false);
@@ -79,8 +80,8 @@ export const SynthesisScreenV2: React.FC<SynthesisScreenV2Props> = ({
   const [namedReaction, setNamedReaction] = useState<ChemBitmap | null>(null);
 
   useEffect(() => {
-    setViewMode(defaultViewMode);
-  }, [item.path, defaultViewMode]);
+    setViewMode('canvas');
+  }, [item.path]);
 
   useEffect(() => {
     setRevealedSchemeNodes(new Set());
@@ -490,11 +491,82 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
   const steps = sequence.steps;
   const [revealedReagents, setRevealedReagents] = useState<Set<number>>(new Set());
   const [revealedProducts, setRevealedProducts] = useState<Set<number>>(new Set());
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number }>(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1024,
+    height: typeof window !== 'undefined' ? Math.max(320, window.innerHeight - 150) : 520,
+  }));
+  const [scrollState, setScrollState] = useState({ canLeft: false, canRight: false });
 
   useEffect(() => {
     setRevealedReagents(new Set());
     setRevealedProducts(new Set());
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+    }
   }, [sequence]);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setScrollState({
+      canLeft: el.scrollLeft > 4,
+      canRight: maxScroll - el.scrollLeft > 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => {
+      setContainerSize({
+        width: el.clientWidth || window.innerWidth,
+        height: el.clientHeight || Math.max(320, window.innerHeight - 150),
+      });
+      updateScrollState();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollState, sequence]);
+
+  // Allow mouse wheel vertical scroll to move the horizontal feed left/right
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  const scrollByStep = useCallback((dir: -1 | 1) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const delta = Math.max(280, Math.round(el.clientWidth * 0.65)) * dir;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  }, []);
+
+  const scrollCardIntoView = useCallback((key: string) => {
+    const node = cardRefs.current.get(key);
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, []);
+
+  const setCardRef = useCallback((key: string, el: HTMLElement | null) => {
+    if (el) cardRefs.current.set(key, el);
+    else cardRefs.current.delete(key);
+  }, []);
 
   const intermediateIndices = useMemo(
     () => (steps.length > 1 ? Array.from({ length: steps.length - 1 }, (_, i) => i) : []),
@@ -522,16 +594,18 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
         hapticLight();
         onStepChanged(i);
         setRevealedReagents((prev) => new Set(prev).add(i));
+        scrollCardIntoView(`r-${i}`);
         return;
       }
       if (i < steps.length - 1 && !revealedProducts.has(i)) {
         hapticLight();
         onStepChanged(i);
         setRevealedProducts((prev) => new Set(prev).add(i));
+        scrollCardIntoView(`p-${i}`);
         return;
       }
     }
-  }, [steps.length, revealedReagents, revealedProducts, onStepChanged]);
+  }, [steps.length, revealedReagents, revealedProducts, onStepChanged, scrollCardIntoView]);
 
   // Spacebar shortcut to reveal next hidden card step-by-step
   useEffect(() => {
@@ -549,13 +623,50 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [revealNextHidden, modalOpen]);
 
+  // Proportional sizing matching Android's horizontal SynthesisScreen feed
+  const isNarrow = containerSize.width <= 640;
+  const isCompactH = containerSize.height < 460;
+  const padY = isCompactH ? 14 : 28;
+  const availCardMaxH = Math.max(240, Math.min(containerSize.height - padY, 560));
+  const chromeH = 62;
+  const availImgMaxH = Math.max(120, availCardMaxH - chromeH);
+
+  const maxMoleculePxH = useMemo(() => {
+    const startH = sequence.start?.height ?? 0;
+    const stepMaxH = steps.reduce((m, s) => Math.max(m, s.product.height), 0);
+    return Math.max(startH, stepMaxH, 1);
+  }, [sequence.start, steps]);
+
+  const basePxPerPx = availImgMaxH / maxMoleculePxH;
+  const minCardW = isNarrow ? Math.min(230, Math.max(180, Math.round(containerSize.width * 0.72))) : 210;
+  const maxCardW = isNarrow
+    ? Math.max(minCardW, Math.round(containerSize.width * 0.85))
+    : Math.max(minCardW, Math.min(Math.round(containerSize.width * 0.7), 680));
+  const minCardH = isCompactH ? 210 : isNarrow ? 250 : 260;
+
+  const cardSizeFor = useCallback(
+    (chem: ChemBitmap) => {
+      const w = Math.min(maxCardW, Math.max(minCardW, Math.round(chem.width * basePxPerPx + 36)));
+      const h = Math.min(availCardMaxH, Math.max(minCardH, Math.round(chem.height * basePxPerPx + chromeH)));
+      return { w, h };
+    },
+    [availCardMaxH, basePxPerPx, maxCardW, minCardH, minCardW],
+  );
+
+  const reactionColW = isNarrow
+    ? Math.min(280, Math.max(225, Math.round(containerSize.width * 0.74)))
+    : Math.min(340, Math.max(260, Math.round(containerSize.height * 0.48)));
+  const reactionMinH = isCompactH ? 245 : 300;
+  const arrowTopFlex = isCompactH ? 0.3 : 0.38;
+  const reagentsFlex = isCompactH ? 0.7 : 0.62;
+
   const progressPct =
     totalHiddenBlocks > 0 ? Math.round((revealedBlocksCount / totalHiddenBlocks) * 100) : 100;
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div className="v2-studio-subtoolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 220 }}>
+      <div className="v2-studio-subtoolbar v2-studio-subtoolbar-wide">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 200 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--v2-ink-2)' }}>
             Открыто {revealedBlocksCount} из {totalHiddenBlocks}
           </span>
@@ -564,7 +675,31 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {(scrollState.canLeft || scrollState.canRight) && (
+            <div className="v2-hfeed-nav" aria-label="Прокрутка ленты">
+              <button
+                type="button"
+                className="v2-icon-btn v2-hfeed-nav-btn"
+                disabled={!scrollState.canLeft}
+                onClick={() => scrollByStep(-1)}
+                aria-label="Прокрутить влево"
+                title="Влево"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                className="v2-icon-btn v2-hfeed-nav-btn"
+                disabled={!scrollState.canRight}
+                onClick={() => scrollByStep(1)}
+                aria-label="Прокрутить вправо"
+                title="Вправо"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
           {!allShown && (
             <button type="button" className="v2-pill-btn tonal" onClick={revealNextHidden}>
               <Hand size={14} />
@@ -579,38 +714,47 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
         </div>
       </div>
 
-      <div className="v2-timeline-scroll">
-        <div className="v2-timeline">
-          {sequence.start && (
-            <div
-              className="v2-mol-stage-card"
-              onContextMenu={(e) => {
-                if (!onMoleculeContextMenu) return;
-                e.preventDefault();
-                onMoleculeContextMenu('s', e.clientX, e.clientY, 'Исходный субстрат');
-              }}
-            >
-              <div className="v2-stage-card-head">
-                <span className="v2-stage-badge">Исходный субстрат</span>
-                <button
-                  type="button"
-                  className="v2-mini-action"
-                  onClick={() => onOpenZoom(sequence.start!, 'Исходный субстрат')}
-                  aria-label="Увеличить"
-                >
-                  <ZoomIn size={15} />
-                </button>
+      <div
+        ref={scrollRef}
+        className="v2-hfeed-scroll"
+        onScroll={updateScrollState}
+      >
+        <div className="v2-hfeed-track">
+          {sequence.start && (() => {
+            const startSize = cardSizeFor(sequence.start);
+            return (
+              <div
+                ref={(el) => setCardRef('start', el)}
+                className="v2-mol-stage-card v2-hfeed-card"
+                style={{ width: startSize.w, height: startSize.h }}
+                onContextMenu={(e) => {
+                  if (!onMoleculeContextMenu) return;
+                  e.preventDefault();
+                  onMoleculeContextMenu('s', e.clientX, e.clientY, 'Исходный субстрат');
+                }}
+              >
+                <div className="v2-stage-card-head v2-hfeed-card-head">
+                  <span className="v2-stage-badge">Исходный субстрат</span>
+                  <button
+                    type="button"
+                    className="v2-mini-action"
+                    onClick={() => onOpenZoom(sequence.start!, 'Исходный субстрат')}
+                    aria-label="Увеличить"
+                  >
+                    <ZoomIn size={15} />
+                  </button>
+                </div>
+                <div className="v2-diagram-viewport v2-hfeed-viewport">
+                  <ChemDiagramImage
+                    chem={sequence.start}
+                    alt="Исходный субстрат"
+                    isDark={isDark}
+                    adaptiveDark={adaptiveDark}
+                  />
+                </div>
               </div>
-              <div className="v2-diagram-viewport">
-                <ChemDiagramImage
-                  chem={sequence.start}
-                  alt="Исходный субстрат"
-                  isDark={isDark}
-                  adaptiveDark={adaptiveDark}
-                />
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {steps.map((step: StepModel, idx: number) => {
             const isLast = idx === steps.length - 1;
@@ -621,30 +765,66 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
             const isFocusedRxn = Boolean(
               hasStepRxn && activeHighlightReaction && stepRxns!.includes(activeHighlightReaction),
             );
+            const prodSize = cardSizeFor(step.product);
+            const colH = Math.min(availCardMaxH, Math.max(prodSize.h, reactionMinH));
 
             return (
-              <React.Fragment key={idx}>
-                <div className="v2-step-connector" aria-hidden="true">
-                  <ArrowDown size={18} />
-                </div>
-
-                {/* Reagents & Conditions Card */}
+              <div key={idx} className="v2-hfeed-step-block">
+                {/* Reaction column: named reaction above, right-pointing arrow in the middle, reagents card strictly below */}
                 <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    hapticLight();
-                    onStepChanged(idx);
-                    setRevealedReagents((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(idx)) next.delete(idx);
-                      else next.add(idx);
-                      return next;
-                    });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
+                  className="v2-hfeed-reaction-col"
+                  style={{ width: reactionColW, height: colH }}
+                >
+                  <div
+                    className="v2-hfeed-above-arrow"
+                    style={{ flex: arrowTopFlex }}
+                  >
+                    {stepRxns?.map((rxnName) => (
+                      <button
+                        key={rxnName}
+                        type="button"
+                        title={`${REACTION_MAP[rxnName]?.ru ?? rxnName} (${rxnName}) — нажмите, чтобы открыть реакцию`}
+                        className="v2-stage-badge v2-hfeed-rxn-pill"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hapticLight();
+                          onStepChanged(idx);
+                          setRevealedReagents((prev) => new Set(prev).add(idx));
+                          setRevealedProducts((prev) => {
+                            const next = new Set(prev);
+                            if (!isLast) next.add(idx);
+                            return next;
+                          });
+                        }}
+                        style={{
+                          ...reactionStyleById(rxnName, isDark, activeHighlightReaction === rxnName),
+                          fontFamily: 'inherit',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <BookOpen size={11} style={{ flexShrink: 0 }} />
+                        <span>{REACTION_MAP[rxnName]?.ru ?? rxnName}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="v2-hfeed-arrow" aria-hidden="true">
+                    <span className="v2-hfeed-arrow-line" />
+                    <svg
+                      viewBox="0 0 18 20"
+                      className="v2-hfeed-arrow-head"
+                    >
+                      <polygon points="0,1 18,10 0,19" fill="currentColor" />
+                    </svg>
+                  </div>
+
+                  {/* Reagents & Conditions Card */}
+                  <div
+                    ref={(el) => setCardRef(`r-${idx}`, el)}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      hapticLight();
                       onStepChanged(idx);
                       setRevealedReagents((prev) => {
                         const next = new Set(prev);
@@ -652,124 +832,107 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                         else next.add(idx);
                         return next;
                       });
-                    }
-                  }}
-                  className={`v2-mol-stage-card clickable ${reagentRevealed ? '' : 'hidden-card'}`}
-                  style={
-                    hasStepRxn
-                      ? {
-                          borderColor: reactionColorById(isFocusedRxn ? activeHighlightReaction! : stepRxns![0], isDark),
-                          borderWidth: isFocusedRxn ? 2 : 1,
-                        }
-                      : undefined
-                  }
-                >
-                  <div className="v2-stage-card-head">
-                    <span className="v2-stage-badge">
-                      {isLast
-                        ? `Финальная стадия ${idx + 1} · Условия`
-                        : `Стадия ${idx + 1} из ${steps.length} · Условия`}
-                    </span>
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onStepChanged(idx);
+                        setRevealedReagents((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(idx)) next.delete(idx);
+                          else next.add(idx);
+                          return next;
+                        });
+                      }
+                    }}
+                    className={`v2-mol-stage-card v2-hfeed-reagent-card clickable ${reagentRevealed ? '' : 'hidden-card'}`}
+                    style={{
+                      flex: reagentsFlex,
+                      ...(hasStepRxn
+                        ? {
+                            borderColor: reactionColorById(
+                              isFocusedRxn ? activeHighlightReaction! : stepRxns![0],
+                              isDark,
+                            ),
+                            borderWidth: isFocusedRxn ? 2 : 1,
+                          }
+                        : undefined),
+                    }}
+                  >
+                    <div className="v2-stage-card-head v2-hfeed-card-head v2-hfeed-reagent-head">
+                      <span className="v2-stage-badge">
+                        {isLast ? `Финал ${idx + 1}` : `Стадия ${idx + 1}`}
+                      </span>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      {stepRxns?.map((rxnName) => (
-                        <button
-                          key={rxnName}
-                          type="button"
-                          title={`${REACTION_MAP[rxnName]?.ru ?? rxnName} (${rxnName}) — нажмите, чтобы открыть реакцию`}
-                          className="v2-stage-badge"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            hapticLight();
-                            onStepChanged(idx);
-                            setRevealedReagents((prev) => new Set(prev).add(idx));
-                            setRevealedProducts((prev) => {
-                              const next = new Set(prev);
-                              if (!isLast) next.add(idx);
-                              return next;
-                            });
-                          }}
-                          style={{
-                            ...reactionStyleById(rxnName, isDark, activeHighlightReaction === rxnName),
-                            whiteSpace: 'normal',
-                            overflowWrap: 'anywhere',
-                            fontFamily: 'inherit',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <BookOpen size={12} />
-                          <span>{REACTION_MAP[rxnName]?.ru ?? rxnName}</span>
-                        </button>
-                      ))}
-                      {step.namedReaction && !hasStepRxn && (
-                        <button
-                          type="button"
-                          className="v2-stage-badge amber"
-                          style={{ cursor: 'pointer' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenNamedReaction(step.namedReaction!);
-                          }}
-                        >
-                          <BookOpen size={12} />
-                          <span>Именная реакция</span>
-                        </button>
-                      )}
-                      {step.subsequence && (
-                        <button
-                          type="button"
-                          className="v2-stage-badge teal"
-                          style={{ cursor: 'pointer' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenSubsequence(step.subsequence!);
-                          }}
-                        >
-                          <GitBranch size={12} />
-                          <span>Подсинтез</span>
-                        </button>
-                      )}
-                      {reagentRevealed && (
-                        <button
-                          type="button"
-                          className="v2-mini-action"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenZoom(step.reaction.combined, `Условия (стадия ${idx + 1})`);
-                          }}
-                          aria-label="Увеличить"
-                        >
-                          <ZoomIn size={15} />
-                        </button>
-                      )}
+                      <div className="v2-hfeed-card-actions">
+                        {step.namedReaction && !hasStepRxn && (
+                          <button
+                            type="button"
+                            className="v2-stage-badge amber v2-hfeed-rxn-pill"
+                            style={{ cursor: 'pointer' }}
+                            title="Именная реакция"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenNamedReaction(step.namedReaction!);
+                            }}
+                          >
+                            <BookOpen size={11} />
+                          </button>
+                        )}
+                        {step.subsequence && (
+                          <button
+                            type="button"
+                            className="v2-stage-badge teal v2-hfeed-rxn-pill"
+                            style={{ cursor: 'pointer' }}
+                            title="Подсинтез"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenSubsequence(step.subsequence!);
+                            }}
+                          >
+                            <GitBranch size={11} />
+                          </button>
+                        )}
+                        {reagentRevealed && (
+                          <button
+                            type="button"
+                            className="v2-mini-action"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenZoom(step.reaction.combined, `Условия (стадия ${idx + 1})`);
+                            }}
+                            aria-label="Увеличить"
+                          >
+                            <ZoomIn size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {reagentRevealed ? (
+                      <div className="v2-diagram-viewport v2-hfeed-viewport">
+                        <ChemDiagramImage
+                          chem={step.reaction.combined}
+                          alt={`Реагенты и условия (стадия ${idx + 1})`}
+                          isDark={isDark}
+                          adaptiveDark={adaptiveDark}
+                        />
+                      </div>
+                    ) : (
+                      <div className="v2-reveal-placeholder v2-hfeed-placeholder">
+                        <Hand size={20} />
+                        <span>Показать условия</span>
+                      </div>
+                    )}
                   </div>
-
-                  {reagentRevealed ? (
-                    <div className="v2-diagram-viewport reagent">
-                      <ChemDiagramImage
-                        chem={step.reaction.combined}
-                        alt={`Реагенты и условия (стадия ${idx + 1})`}
-                        isDark={isDark}
-                        adaptiveDark={adaptiveDark}
-                      />
-                    </div>
-                  ) : (
-                    <div className="v2-reveal-placeholder">
-                      <Hand size={22} />
-                      <span>Нажмите, чтобы открыть реагенты и условия стадии {idx + 1}</span>
-                    </div>
-                  )}
                 </div>
 
-                <div className="v2-step-connector" aria-hidden="true">
-                  <ArrowDown size={18} />
-                </div>
-
-                {/* Intermediate or Target Molecule Card */}
+                {/* Product card to the right of the arrow */}
                 <div
+                  ref={(el) => setCardRef(`p-${idx}`, el)}
                   role={isLast ? undefined : 'button'}
                   tabIndex={isLast ? undefined : 0}
+                  style={{ width: prodSize.w, height: prodSize.h }}
                   onClick={() => {
                     if (isLast) return;
                     hapticLight();
@@ -804,11 +967,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                       isLast ? 'Целевая молекула' : `Продукт стадии ${idx + 1}`,
                     );
                   }}
-                  className={`v2-mol-stage-card ${isLast ? 'target-card' : 'clickable'} ${productRevealed ? '' : 'hidden-card'}`}
+                  className={`v2-mol-stage-card v2-hfeed-card ${isLast ? 'target-card' : 'clickable'} ${productRevealed ? '' : 'hidden-card'}`}
                 >
-                  <div className="v2-stage-card-head">
+                  <div className="v2-stage-card-head v2-hfeed-card-head">
                     <span className={`v2-stage-badge ${isLast ? 'teal' : ''}`}>
-                      {isLast ? 'Целевая молекула' : `Интермедиат · Продукт стадии ${idx + 1}`}
+                      {isLast ? 'Целевая молекула' : `Продукт стадии ${idx + 1}`}
                     </span>
                     {productRevealed && (
                       <button
@@ -829,7 +992,7 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                   </div>
 
                   {productRevealed ? (
-                    <div className="v2-diagram-viewport">
+                    <div className="v2-diagram-viewport v2-hfeed-viewport">
                       <ChemDiagramImage
                         chem={step.product}
                         alt={isLast ? 'Целевая молекула' : `Продукт стадии ${idx + 1}`}
@@ -838,13 +1001,13 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                       />
                     </div>
                   ) : (
-                    <div className="v2-reveal-placeholder" style={{ minHeight: 130 }}>
+                    <div className="v2-reveal-placeholder v2-hfeed-placeholder">
                       <Hand size={24} />
-                      <span>Нажмите, чтобы проверить структуру продукта стадии {idx + 1}</span>
+                      <span>Нажмите, чтобы открыть продукт {idx + 1}</span>
                     </div>
                   )}
                 </div>
-              </React.Fragment>
+              </div>
             );
           })}
         </div>

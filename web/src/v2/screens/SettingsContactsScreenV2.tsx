@@ -130,29 +130,6 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                     <span className="switch-knob" />
                   </button>
                 </div>
-
-                <div className="divider" />
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 500 }}>Режим открытия органического синтеза</div>
-                  <div className="v2-segmented v2-settings-seg">
-                    {(
-                      [
-                        ['feed', 'Пошаговая лента'],
-                        ['canvas', '2D-схема («змейка»)'],
-                      ] as const
-                    ).map(([mode, label]) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        className={`v2-seg-item ${defaultViewMode === mode ? 'active' : ''}`}
-                        onClick={() => onDefaultViewModeChange(mode)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
 

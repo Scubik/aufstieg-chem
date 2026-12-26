@@ -69,7 +69,7 @@ export function saveAdaptiveDark(enabled: boolean): void {
 
 export function loadDefaultViewMode(): ViewMode {
   const val = readString(KEYS.viewMode);
-  return val === 'canvas' ? 'canvas' : 'feed';
+  return val === 'feed' ? 'feed' : 'canvas';
 }
 
 export function saveDefaultViewMode(mode: ViewMode): void {
