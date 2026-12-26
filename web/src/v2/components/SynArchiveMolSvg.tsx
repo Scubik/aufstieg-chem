@@ -1,17 +1,28 @@
 import React from 'react';
 
 /**
- * Compact monochrome RDKit SVG geometry tuple emitted by `cbyd_depict.py`:
+ * Compact monochrome RDKit SVG geometry tuple emitted by `synarchive_depict.py`:
  *   [width, height, strokesPathD, solidsPathD, labels]
+ * or with optional 6th element for bridged bond crossing white-gap halos:
+ *   [width, height, strokesPathD, solidsPathD, labels, haloPathD]
  * where each label is [x, y, fontSize, glyphText].
  */
-export type MolDrawingTuple = [
-  number,
-  number,
-  string,
-  string,
-  Array<[number, number, number, string]>,
-];
+export type MolDrawingTuple =
+  | [
+      number,
+      number,
+      string,
+      string,
+      Array<[number, number, number, string]>,
+    ]
+  | [
+      number,
+      number,
+      string,
+      string,
+      Array<[number, number, number, string]>,
+      string,
+    ];
 
 interface SynArchiveMolSvgProps {
   drawing: MolDrawingTuple | undefined;
@@ -26,7 +37,9 @@ interface SynArchiveMolSvgProps {
 
 /**
  * Renders a precomputed ACS 1996 / SynArchive monochrome vector chemical structure.
- * Uses `currentColor` for crisp black-on-white paper or light-on-dark rendering.
+ * Uses `currentColor` for crisp black-on-white paper or light-on-dark rendering,
+ * plus two-layer label halos (100% compatible across all browsers and PDF engines)
+ * and optional bridge crossing white-gap halos for polycycles like Morphine.
  */
 export const SynArchiveMolSvg: React.FC<SynArchiveMolSvgProps> = ({
   drawing,
@@ -45,6 +58,7 @@ export const SynArchiveMolSvg: React.FC<SynArchiveMolSvgProps> = ({
   }
 
   const [w, h, strokes, solids, labels] = drawing;
+  const haloPath = drawing.length >= 6 ? drawing[5] : '';
   const safeW = Math.max(1, w);
   const safeH = Math.max(1, h);
 
@@ -79,19 +93,45 @@ export const SynArchiveMolSvg: React.FC<SynArchiveMolSvgProps> = ({
           strokeLinejoin="round"
         />
       )}
+      {haloPath && (
+        <path
+          d={haloPath}
+          fill="none"
+          stroke="var(--sa-bg, #ffffff)"
+          strokeWidth={5.5}
+          strokeLinecap="round"
+        />
+      )}
       {solids && <path d={solids} fill="currentColor" stroke="none" />}
       {labels.length > 0 && (
-        <g
-          fill="currentColor"
-          fontFamily="Arial, Helvetica, sans-serif"
-          fontWeight={400}
-        >
-          {labels.map(([x, y, size, ch], i) => (
-            <text key={i} x={x} y={y} fontSize={size}>
-              {ch}
-            </text>
-          ))}
-        </g>
+        <>
+          <g
+            fill="none"
+            stroke="var(--sa-bg, #ffffff)"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            fontFamily="Arial, Helvetica, sans-serif"
+            fontWeight={400}
+            aria-hidden="true"
+          >
+            {labels.map(([x, y, size, ch], i) => (
+              <text key={`h-${i}`} x={x} y={y} fontSize={size}>
+                {ch}
+              </text>
+            ))}
+          </g>
+          <g
+            fill="currentColor"
+            fontFamily="Arial, Helvetica, sans-serif"
+            fontWeight={400}
+          >
+            {labels.map(([x, y, size, ch], i) => (
+              <text key={i} x={x} y={y} fontSize={size}>
+                {ch}
+              </text>
+            ))}
+          </g>
+        </>
       )}
     </svg>
   );

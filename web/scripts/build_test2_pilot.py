@@ -366,14 +366,15 @@ def build_synthesis(item: dict, route: dict, shard_drawings: dict, target_drawin
 
 
 def main() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from synarchive_depict import depict_synthesis_chain
+
     index = json.loads((DATA_DIR / "index.json").read_text(encoding="utf-8"))
     items_by_id = {it["id"]: it for it in index["items"]}
-    target_drawings = json.loads((DATA_DIR / "drawings" / "targets.json").read_text(encoding="utf-8"))
 
     syntheses: list[dict] = []
     drawings_out: dict[str, list] = {}
-    shard_cache: dict[str, tuple[dict, dict]] = {}
-    missing_smiles: list[str] = []
+    shard_cache: dict[str, dict] = {}
 
     for rid in PICKS:
         if rid not in items_by_id:
@@ -381,43 +382,22 @@ def main() -> None:
         item = items_by_id[rid]
         sh = f"{int(item['sh']):02d}"
         if sh not in shard_cache:
-            shard = json.loads((DATA_DIR / "shards" / f"{sh}.json").read_text(encoding="utf-8"))
-            sh_draw = json.loads((DATA_DIR / "drawings" / f"{sh}.json").read_text(encoding="utf-8"))
-            shard_cache[sh] = (shard, sh_draw)
-        shard, sh_draw = shard_cache[sh]
-        route = shard[rid]
+            shard_cache[sh] = json.loads((DATA_DIR / "shards" / f"{sh}.json").read_text(encoding="utf-8"))
+        route = shard_cache[sh][rid]
 
         used_smiles: set[str] = set()
-        syn = build_synthesis(item, route, sh_draw, target_drawings, used_smiles)
+        syn = build_synthesis(item, route, {}, {}, used_smiles)
+        depict_synthesis_chain(syn, drawings_out)
         syntheses.append(syn)
 
-        for smi in used_smiles:
-            if smi in drawings_out:
-                continue
-            d = sh_draw.get(smi) or target_drawings.get(smi)
-            if d:
-                drawings_out[smi] = d
-            else:
-                missing_smiles.append(smi)
-
-    if missing_smiles:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from cbyd_depict import depict
-
-        still_missing = []
-        for smi in sorted(set(missing_smiles)):
-            d = depict(smi)
-            if d:
-                drawings_out[smi] = d
-            else:
-                still_missing.append(smi)
-        if still_missing:
-            print(f"WARNING: {len(still_missing)} SMILES failed to depict: {still_missing[:5]}")
+        missing = [s for s in used_smiles if s not in drawings_out]
+        if missing:
+            print(f"WARNING: {rid} has {len(missing)} undrawn SMILES: {missing[:3]}")
 
     payload = {
-        "version": 1,
+        "version": 2,
         "source": "chemistry-by-design/cbyd (CC BY 4.0)",
-        "style": "synarchive-acs1996",
+        "style": "synarchive-acs1996-v2",
         "syntheses": syntheses,
         "drawings": drawings_out,
     }

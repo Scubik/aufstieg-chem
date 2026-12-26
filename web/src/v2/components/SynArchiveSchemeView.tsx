@@ -7,14 +7,13 @@ import {
   Eye,
   EyeOff,
   FileText,
-  GitBranch,
   Minus,
   Moon,
   Plus,
   Sun,
   X,
 } from 'lucide-react';
-import { REACTION_MAP, reactionColorById } from '../../data/namedReactions';
+import { REACTION_MAP } from '../../data/namedReactions';
 import { SynArchiveMolSvg, formatChemText, type MolDrawingTuple } from './SynArchiveMolSvg';
 import './synArchive.css';
 
@@ -113,7 +112,6 @@ export const SynArchiveSchemeView: React.FC<SynArchiveSchemeViewProps> = ({
   const [zoomModal, setZoomModal] = useState<ZoomModalState | null>(null);
   const [copiedSmiles, setCopiedSmiles] = useState(false);
 
-  // Reset state when switching synthesis
   useEffect(() => {
     setActiveTab('all');
     setHideProducts(false);
@@ -124,7 +122,6 @@ export const SynArchiveSchemeView: React.FC<SynArchiveSchemeViewProps> = ({
     setZoomModal(null);
   }, [synthesis.id]);
 
-  // Escape closes zoom modal
   useEffect(() => {
     if (!zoomModal) return;
     const onKey = (e: KeyboardEvent) => {
@@ -165,22 +162,28 @@ export const SynArchiveSchemeView: React.FC<SynArchiveSchemeViewProps> = ({
     });
   }, []);
 
-  const jumpToBranch = useCallback((branchId: string) => {
-    if (activeTab === 'all') {
-      const el = document.getElementById(`sa-branch-${branchId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
+  const jumpToBranch = useCallback(
+    (branchId: string) => {
+      if (activeTab === 'all') {
+        const el = document.getElementById(`sa-branch-${branchId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
       }
-    }
-    setActiveTab(branchId);
-  }, [activeTab]);
+      setActiveTab(branchId);
+    },
+    [activeTab],
+  );
 
   const handleCopySmiles = useCallback((smiles: string) => {
-    navigator.clipboard?.writeText(smiles).then(() => {
-      setCopiedSmiles(true);
-      window.setTimeout(() => setCopiedSmiles(false), 1600);
-    }).catch(() => {});
+    navigator.clipboard
+      ?.writeText(smiles)
+      .then(() => {
+        setCopiedSmiles(true);
+        window.setTimeout(() => setCopiedSmiles(false), 1600);
+      })
+      .catch(() => {});
   }, []);
 
   const doiHref = synthesis.doi
@@ -190,109 +193,46 @@ export const SynArchiveSchemeView: React.FC<SynArchiveSchemeViewProps> = ({
     : '';
 
   const molScale = 1.0 * zoom;
-  const maxMolW = Math.round(290 * zoom);
-  const maxMolH = Math.round(200 * zoom);
-
+  const maxMolW = Math.round(300 * zoom);
+  const maxMolH = Math.round(210 * zoom);
   const anyHiddenActive = hideProducts || hideConditions;
+  const totalParts = synthesis.branches.length;
 
   return (
-    <div className="sa-root">
-      {/* Header bar */}
-      <div className="sa-header">
-        <div className="sa-header-left">
+    <div className={`sa-root ${darkPaper ? 'dark-paper' : ''}`}>
+      {/* Compact navigation & study toolbar */}
+      <div className="sa-toolbar">
+        <div className="sa-toolbar-left">
           <button type="button" className="sa-back-btn" onClick={onBack}>
             <ArrowLeft size={15} />
             <span>К списку</span>
           </button>
-          <div className="sa-title-block">
-            <div className="sa-title-row">
-              <h1 className="sa-title">{synthesis.name}</h1>
-              <span className="sa-author-year">
-                {synthesis.author}
-                {synthesis.year ? `, ${synthesis.year}` : ''}
-              </span>
-            </div>
-            <div className="sa-meta-row">
-              <span>{pluralRu(synthesis.totalSteps, 'стадия', 'стадии', 'стадий')}</span>
-              {synthesis.branchCount > 0 && (
-                <span>
-                  <GitBranch size={11} style={{ verticalAlign: '-1px', marginRight: 2 }} />
-                  {pluralRu(synthesis.branchCount, 'фрагмент', 'фрагмента', 'фрагментов')}
-                </span>
-              )}
-              {synthesis.namedReactions.length > 0 && (
-                <span>
-                  {pluralRu(synthesis.namedReactions.length, 'именная', 'именные', 'именных')}
-                </span>
-              )}
-              {doiHref && (
-                <a
-                  href={doiHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sa-doi-link"
-                >
-                  <span>DOI</span>
-                  <ExternalLink size={11} />
-                </a>
-              )}
-              {synthesis.citation && (
-                <span className="sa-citation" title={synthesis.citation}>
-                  {synthesis.citation}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          className={`sa-header-target ${darkPaper ? 'dark-paper' : ''}`}
-          title="Открыть структуру цели"
-          onClick={() =>
-            setZoomModal({
-              smiles: synthesis.targetSmiles,
-              title: `${synthesis.name} (целевая молекула)`,
-              context: `${synthesis.author}${synthesis.year ? `, ${synthesis.year}` : ''}`,
-            })
-          }
-        >
-          <SynArchiveMolSvg
-            drawing={drawings[synthesis.targetSmiles]}
-            scale={0.72}
-            maxWidth={150}
-            maxHeight={76}
-            ariaLabel={synthesis.name}
-          />
-        </button>
-      </div>
-
-      {/* Toolbar */}
-      <div className="sa-toolbar">
-        <div className="sa-tabs" role="tablist" aria-label="Ветки синтеза">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'all'}
-            className={`sa-tab ${activeTab === 'all' ? 'active' : ''}`}
-            onClick={() => setActiveTab('all')}
-          >
-            <span>Все ветки</span>
-            <span className="sa-tab-count">{synthesis.totalSteps}</span>
-          </button>
-          {synthesis.branches.map((branch) => (
+          <div className="sa-tabs" role="tablist" aria-label="Части синтеза">
             <button
-              key={branch.id}
               type="button"
               role="tab"
-              aria-selected={activeTab === branch.id}
-              className={`sa-tab ${activeTab === branch.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(branch.id)}
+              aria-selected={activeTab === 'all'}
+              className={`sa-tab ${activeTab === 'all' ? 'active' : ''}`}
+              onClick={() => setActiveTab('all')}
             >
-              <span>{branch.label}</span>
-              <span className="sa-tab-count">{branch.stepCount}</span>
+              <span>Все части</span>
+              <span className="sa-tab-count">{synthesis.totalSteps}</span>
             </button>
-          ))}
+            {synthesis.branches.map((branch) => (
+              <button
+                key={branch.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === branch.id}
+                className={`sa-tab ${activeTab === branch.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(branch.id)}
+              >
+                <span>{branch.label}</span>
+                <span className="sa-tab-count">{branch.stepCount}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="sa-controls">
@@ -370,245 +310,304 @@ export const SynArchiveSchemeView: React.FC<SynArchiveSchemeViewProps> = ({
         </div>
       </div>
 
-      {/* Scrollable SynArchive paper sheet */}
+      {/* Scrollable SynArchive page canvas */}
       <div className="sa-scroll">
-        <div className={`sa-sheet ${darkPaper ? 'dark-paper' : ''}`}>
-          <div className="sa-sheet-banner">
-            <div>
-              <div className="sa-sheet-banner-title">
-                {synthesis.name} — {synthesis.author}
-                {synthesis.year ? ` (${synthesis.year})` : ''}
-              </div>
-              {synthesis.citation && (
-                <div className="sa-sheet-banner-sub">{synthesis.citation}</div>
-              )}
+        <div className={`sa-page-wrap ${darkPaper ? 'dark-paper' : ''}`}>
+          {/* Authentic SynArchive Hero Card */}
+          <div className="sa-hero-card">
+            <div className="sa-hero-banner">
+              <h1>СИНТЕЗ {synthesis.name.toUpperCase()}</h1>
             </div>
-            <div className="sa-sheet-banner-sub">
-              CbyD Vector · SynArchive ACS 1996
+            <div
+              className="sa-hero-mol-area"
+              onClick={() =>
+                setZoomModal({
+                  smiles: synthesis.targetSmiles,
+                  title: `${synthesis.name} (целевая молекула)`,
+                  context: `${synthesis.author}${synthesis.year ? `, ${synthesis.year}` : ''}`,
+                })
+              }
+              title="Нажмите, чтобы увеличить"
+            >
+              <SynArchiveMolSvg
+                drawing={drawings[synthesis.targetSmiles]}
+                scale={1.25}
+                maxWidth={440}
+                maxHeight={220}
+                ariaLabel={synthesis.name}
+              />
+            </div>
+            <div className="sa-hero-meta-bg">
+              <div className="sa-hero-meta-card">
+                <div className="sa-meta-line">
+                  <span className="sa-meta-key">Автор</span>
+                  <span className="sa-meta-val">{synthesis.author}</span>
+                </div>
+                {synthesis.year && (
+                  <>
+                    <hr className="sa-meta-divider" />
+                    <div className="sa-meta-line">
+                      <span className="sa-meta-key">Год публикации</span>
+                      <span className="sa-meta-val">{synthesis.year}</span>
+                    </div>
+                  </>
+                )}
+                <hr className="sa-meta-divider" />
+                <div className="sa-meta-line">
+                  <span className="sa-meta-key">Тип синтеза</span>
+                  <span className="sa-meta-val">Полный</span>
+                </div>
+                <hr className="sa-meta-divider" />
+                <div className="sa-meta-line">
+                  <span className="sa-meta-key">Сложность</span>
+                  <span className="sa-meta-val">
+                    {pluralRu(synthesis.totalSteps, 'стадия', 'стадии', 'стадий')} (
+                    {pluralRu(totalParts, 'часть', 'части', 'частей')})
+                  </span>
+                </div>
+                {(synthesis.citation || doiHref) && (
+                  <>
+                    <hr className="sa-meta-divider" />
+                    <div className="sa-meta-line">
+                      <span className="sa-meta-key">Литература</span>
+                      <span className="sa-meta-val">
+                        {doiHref ? (
+                          <a
+                            href={doiHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="sa-meta-link"
+                          >
+                            {synthesis.citation || synthesis.doi}
+                            <ExternalLink size={12} style={{ marginLeft: 4, verticalAlign: '-1px' }} />
+                          </a>
+                        ) : (
+                          synthesis.citation
+                        )}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          {visibleBranches.map((branch) => (
-            <section
-              key={branch.id}
-              id={`sa-branch-${branch.id}`}
-              className="sa-branch"
-            >
-              <div className="sa-branch-header">
-                <span className="sa-branch-title">{branch.label}</span>
-                <span className="sa-branch-meta">
-                  {pluralRu(branch.stepCount, 'стадия', 'стадии', 'стадий')}
-                </span>
-              </div>
+          {/* SynArchive Part Sections */}
+          {visibleBranches.map((branch) => {
+            const partIndex = synthesis.branches.findIndex((b) => b.id === branch.id) + 1;
+            return (
+              <section
+                key={branch.id}
+                id={`sa-branch-${branch.id}`}
+                className="sa-part-section"
+              >
+                <h2 className="sa-part-heading">
+                  Часть {partIndex} из {totalParts}
+                  <span className="sa-part-sub"> — {branch.label}</span>
+                </h2>
 
-              <div className="sa-flow">
-                {/* Starting material for this branch */}
-                {branch.startSmiles && (
-                  <button
-                    type="button"
-                    className="sa-mol-slot"
-                    onClick={() =>
-                      setZoomModal({
-                        smiles: branch.startSmiles,
-                        title: `Соединение ${branch.startNum}`,
-                        context: `${branch.label} · исходное вещество`,
-                      })
-                    }
-                    title={`Соединение ${branch.startNum} — нажмите для увеличения`}
-                  >
-                    <SynArchiveMolSvg
-                      drawing={drawings[branch.startSmiles]}
-                      scale={molScale}
-                      maxWidth={maxMolW}
-                      maxHeight={maxMolH}
-                      ariaLabel={`Compound ${branch.startNum}`}
-                    />
-                    <span className="sa-compound-num">{branch.startNum}</span>
-                  </button>
-                )}
-
-                {branch.steps.map((step) => {
-                  const prodKey = `${branch.id}:${step.stepNum}:p`;
-                  const condKey = `${branch.id}:${step.stepNum}:c`;
-                  const isProdHidden = hideProducts && !revealedProducts.has(prodKey);
-                  const isCondHidden = hideConditions && !revealedConditions.has(condKey);
-
-                  const stepCtx = `Стадия ${step.stepNum}${step.yield ? ` · выход ${step.yield}` : ''}`;
-
-                  return (
-                    <div key={`${branch.id}-${step.stepNum}`} className="sa-step-unit">
-                      {/* Optional co-reactants (+ [Molecule]) before the arrow */}
-                      {step.coReactants.map((co, cIdx) => {
-                        const fromLabel = co.fromBranchId
-                          ? branchLabelById.get(co.fromBranchId)
-                          : undefined;
-                        return (
-                          <React.Fragment key={`${step.stepNum}-co-${cIdx}`}>
-                            <span className="sa-plus">+</span>
-                            <div className="sa-coreactant-wrap">
-                              {fromLabel && co.fromBranchId && (
-                                <button
-                                  type="button"
-                                  className="sa-frag-link"
-                                  onClick={() => jumpToBranch(co.fromBranchId!)}
-                                  title={`Перейти к: ${fromLabel}`}
-                                >
-                                  ← {fromLabel}
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                className="sa-mol-slot"
-                                onClick={() =>
-                                  setZoomModal({
-                                    smiles: co.smiles,
-                                    title: `Соединение ${co.compoundNum}`,
-                                    context: fromLabel
-                                      ? `Партнёр из «${fromLabel}» · ${stepCtx}`
-                                      : `Реагент · ${stepCtx}`,
-                                  })
-                                }
-                                title={`Соединение ${co.compoundNum}`}
-                              >
-                                <SynArchiveMolSvg
-                                  drawing={drawings[co.smiles]}
-                                  scale={molScale}
-                                  maxWidth={Math.round(230 * zoom)}
-                                  maxHeight={Math.round(165 * zoom)}
-                                  ariaLabel={`Compound ${co.compoundNum}`}
-                                />
-                                <span className="sa-compound-num">{co.compoundNum}</span>
-                              </button>
-                            </div>
-                          </React.Fragment>
-                        );
-                      })}
-
-                      {/* SynArchive Reaction Arrow Block */}
-                      <div
-                        className="sa-arrow-block"
-                        onClick={() => {
-                          if (hideConditions) {
-                            toggleConditionReveal(condKey);
-                          }
-                        }}
-                        title={
-                          hideConditions
-                            ? 'Нажмите, чтобы показать/скрыть условия'
-                            : step.rawDesc || stepCtx
+                <div className="sa-part-card">
+                  <div className="sa-flow">
+                    {/* Starting material */}
+                    {branch.startSmiles && (
+                      <button
+                        type="button"
+                        className="sa-mol-slot"
+                        onClick={() =>
+                          setZoomModal({
+                            smiles: branch.startSmiles,
+                            title: `Соединение ${branch.startNum}`,
+                            context: `${branch.label} · исходное вещество`,
+                          })
                         }
+                        title={`Исходное вещество (№${branch.startNum}) — нажмите для увеличения`}
                       >
-                        <div className="sa-arrow-above">
-                          <span className="sa-step-tag">[{step.stepNum}]</span>
-                          {isCondHidden ? (
-                            <span className="sa-cond-hidden">? условия</span>
-                          ) : (
-                            <>
-                              {step.namedReactions.map((rxId) => {
-                                const info = REACTION_MAP[rxId];
-                                const color = reactionColorById(rxId, darkPaper);
-                                return (
-                                  <span
-                                    key={rxId}
-                                    className="sa-rxn-pill"
-                                    style={{ color }}
+                        <SynArchiveMolSvg
+                          drawing={drawings[branch.startSmiles]}
+                          scale={molScale}
+                          maxWidth={maxMolW}
+                          maxHeight={maxMolH}
+                          ariaLabel={`Compound ${branch.startNum}`}
+                        />
+                      </button>
+                    )}
+
+                    {branch.steps.map((step) => {
+                      const prodKey = `${branch.id}:${step.stepNum}:p`;
+                      const condKey = `${branch.id}:${step.stepNum}:c`;
+                      const isProdHidden = hideProducts && !revealedProducts.has(prodKey);
+                      const isCondHidden = hideConditions && !revealedConditions.has(condKey);
+
+                      const stepCtx = `Стадия ${step.stepNum}${step.yield ? ` · выход ${step.yield}` : ''}`;
+
+                      // SynArchive combines reagents with commas above the arrow
+                      const aboveText = step.aboveArrow.join(', ');
+                      // Below arrow: Line 1 = solvent(s); Line 2 = temp / modifiers / yield
+                      const solventLine = step.belowArrow[0] ?? '';
+                      const condRest = [...step.belowArrow.slice(1)];
+                      if (step.yield) condRest.push(step.yield);
+                      const detailLine = condRest.join(', ');
+
+                      return (
+                        <div key={`${branch.id}-${step.stepNum}`} className="sa-step-unit">
+                          {/* Co-reactants (+ [Molecule]) before arrow */}
+                          {step.coReactants.map((co, cIdx) => {
+                            const fromLabel = co.fromBranchId
+                              ? branchLabelById.get(co.fromBranchId)
+                              : undefined;
+                            return (
+                              <React.Fragment key={`${step.stepNum}-co-${cIdx}`}>
+                                <span className="sa-plus">+</span>
+                                <div className="sa-coreactant-wrap">
+                                  {fromLabel && co.fromBranchId && (
+                                    <button
+                                      type="button"
+                                      className="sa-frag-link"
+                                      onClick={() => jumpToBranch(co.fromBranchId!)}
+                                      title={`Перейти к: ${fromLabel}`}
+                                    >
+                                      ← {fromLabel}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="sa-mol-slot"
+                                    onClick={() =>
+                                      setZoomModal({
+                                        smiles: co.smiles,
+                                        title: `Соединение ${co.compoundNum}`,
+                                        context: fromLabel
+                                          ? `Партнёр из «${fromLabel}» · ${stepCtx}`
+                                          : `Реагент · ${stepCtx}`,
+                                      })
+                                    }
+                                    title={`Соединение ${co.compoundNum}`}
                                   >
-                                    {info ? info.short : rxId}
-                                  </span>
-                                );
-                              })}
-                              {step.aboveArrow.map((line, li) => (
-                                <span key={li}>{formatChemText(line)}</span>
-                              ))}
-                            </>
-                          )}
-                        </div>
+                                    <SynArchiveMolSvg
+                                      drawing={drawings[co.smiles]}
+                                      scale={molScale}
+                                      maxWidth={Math.round(230 * zoom)}
+                                      maxHeight={Math.round(170 * zoom)}
+                                      ariaLabel={`Compound ${co.compoundNum}`}
+                                    />
+                                  </button>
+                                </div>
+                              </React.Fragment>
+                            );
+                          })}
 
-                        <svg
-                          className="sa-arrow-svg"
-                          viewBox="0 0 120 12"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <line
-                            x1="0"
-                            y1="6"
-                            x2="112"
-                            y2="6"
-                            stroke="currentColor"
-                            strokeWidth="1.3"
-                          />
-                          <polygon points="110,2.2 120,6 110,9.8" fill="currentColor" />
-                        </svg>
-
-                        <div className="sa-arrow-below">
-                          {isCondHidden ? null : (
-                            <>
-                              {step.belowArrow.map((line, li) => (
-                                <span key={li}>{formatChemText(line)}</span>
-                              ))}
-                              {step.yield && (
-                                <span className="sa-yield">{formatChemText(step.yield)}</span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Product molecule */}
-                      {isProdHidden ? (
-                        <button
-                          type="button"
-                          className="sa-mol-hidden-box"
-                          onClick={() => toggleProductReveal(prodKey)}
-                          title="Нажмите, чтобы показать продукт"
-                        >
-                          <Eye size={14} />
-                          <span>{step.isTarget ? synthesis.name : step.productNum}</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className={`sa-mol-slot ${step.isTarget ? 'is-target' : ''}`}
-                          onClick={() => {
-                            if (hideProducts) {
-                              toggleProductReveal(prodKey);
-                            } else {
-                              setZoomModal({
-                                smiles: step.product,
-                                title: step.isTarget
-                                  ? `${synthesis.name} (цель)`
-                                  : `Соединение ${step.productNum}`,
-                                context: stepCtx + (step.rawDesc ? ` · ${step.rawDesc}` : ''),
-                              });
+                          {/* Authentic SynArchive Left-Aligned Arrow Block */}
+                          <div
+                            className="sa-arrow-block"
+                            onClick={() => {
+                              if (hideConditions) {
+                                toggleConditionReveal(condKey);
+                              }
+                            }}
+                            title={
+                              hideConditions
+                                ? 'Нажмите, чтобы показать/скрыть условия'
+                                : step.rawDesc || stepCtx
                             }
-                          }}
-                          title={
-                            hideProducts
-                              ? 'Нажмите, чтобы скрыть/показать'
-                              : `Соединение ${step.productNum} — нажмите для увеличения`
-                          }
-                        >
-                          <SynArchiveMolSvg
-                            drawing={drawings[step.product]}
-                            scale={molScale}
-                            maxWidth={maxMolW}
-                            maxHeight={maxMolH}
-                            ariaLabel={`Compound ${step.productNum}`}
-                          />
-                          <span
-                            className={`sa-compound-num ${step.isTarget ? 'target-label' : ''}`}
                           >
-                            {step.productNum}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                            <div className="sa-arrow-above">
+                              {isCondHidden ? (
+                                <span className="sa-cond-hidden">? условия</span>
+                              ) : (
+                                aboveText && <span>{formatChemText(aboveText)}</span>
+                              )}
+                            </div>
+
+                            <svg
+                              className="sa-arrow-svg"
+                              width="192"
+                              height="12"
+                              viewBox="0 0 192 12"
+                              aria-hidden="true"
+                            >
+                              <line
+                                x1="0"
+                                y1="6"
+                                x2="182"
+                                y2="6"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                              />
+                              <polygon points="182,1 192,6 182,11" fill="currentColor" />
+                            </svg>
+
+                            <div className="sa-arrow-below">
+                              {!isCondHidden && (
+                                <>
+                                  {solventLine && <span>{formatChemText(solventLine)}</span>}
+                                  {detailLine && <span>{formatChemText(detailLine)}</span>}
+                                  {step.namedReactions.map((rxId) => {
+                                    const info = REACTION_MAP[rxId];
+                                    return (
+                                      <span key={rxId} className="sa-named-link">
+                                        {info ? info.ru : rxId}
+                                      </span>
+                                    );
+                                  })}
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Product molecule (clean, no intermediate numbers; bold name on target) */}
+                          {isProdHidden ? (
+                            <button
+                              type="button"
+                              className="sa-mol-hidden-box"
+                              onClick={() => toggleProductReveal(prodKey)}
+                              title="Нажмите, чтобы показать продукт"
+                            >
+                              <Eye size={14} />
+                              <span>{step.isTarget ? synthesis.name : 'Продукт'}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="sa-mol-slot"
+                              onClick={() => {
+                                if (hideProducts) {
+                                  toggleProductReveal(prodKey);
+                                } else {
+                                  setZoomModal({
+                                    smiles: step.product,
+                                    title: step.isTarget
+                                      ? synthesis.name
+                                      : `Соединение ${step.productNum}`,
+                                    context: stepCtx + (step.rawDesc ? ` · ${step.rawDesc}` : ''),
+                                  });
+                                }
+                              }}
+                              title={
+                                hideProducts
+                                  ? 'Нажмите, чтобы скрыть/показать'
+                                  : `Соединение ${step.productNum} (${stepCtx}) — нажмите для увеличения`
+                              }
+                            >
+                              <SynArchiveMolSvg
+                                drawing={drawings[step.product]}
+                                scale={molScale}
+                                maxWidth={maxMolW}
+                                maxHeight={maxMolH}
+                                ariaLabel={step.isTarget ? synthesis.name : `Compound ${step.productNum}`}
+                              />
+                              {step.isTarget && (
+                                <span className="sa-target-caption">{synthesis.name}</span>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            );
+          })}
         </div>
       </div>
 
