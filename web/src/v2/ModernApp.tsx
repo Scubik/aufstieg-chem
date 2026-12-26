@@ -243,6 +243,10 @@ export const ModernApp: React.FC = () => {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const isAdmin = isAdminUser(authUser);
+  const [previewStats, setPreviewStats] = useState(false);
+  useEffect(() => {
+    setPreviewStats(false);
+  }, [section, authUser?.uid]);
   const membership = useMembership();
   const statsAvailable = isAdmin || !!(authUser && membership?.uid === authUser.uid &&
     (membership.label === 'Pro' || membership.label === 'Pro+'));
@@ -383,7 +387,7 @@ export const ModernApp: React.FC = () => {
     section === 'ptable' ||
     section === 'resources' ||
     section === 'collection' ||
-    (section === 'stats' && statsAvailable);
+    (section === 'stats' && statsAvailable && !(isAdmin && previewStats));
 
   useEffect(() => {
     if (section !== 'ptable') {
@@ -1992,6 +1996,8 @@ export const ModernApp: React.FC = () => {
 
           {section === 'stats' && (
             <VsoshStatsScreenV2
+              preview={isAdmin && previewStats}
+              onPreviewChange={isAdmin ? setPreviewStats : undefined}
               key={authUser?.uid||'guest'}
               user={authUser}
               ready={authReady}

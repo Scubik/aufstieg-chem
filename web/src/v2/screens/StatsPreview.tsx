@@ -1,9 +1,16 @@
 import React from 'react';
-import {ArrowRight,LockKeyhole} from 'lucide-react';
+import {ArrowLeft,ArrowRight,LockKeyhole} from 'lucide-react';
 import './statsPreview.css';
 
-export function StatsPreview({subscribe}:{subscribe:()=>void}){
+export function StatsPreview({subscribe,onReturn}:{subscribe:()=>void;onReturn?:()=>void}){
   return <div className="v2-scroll">
+    {onReturn && (
+      <div style={{width:'min(940px,calc(100% - 36px))',margin:'20px auto 0'}}>
+        <button type="button" className="v2-btn" onClick={onReturn}>
+          <ArrowLeft size={16} aria-hidden="true" /> Вернуться к статистике
+        </button>
+      </div>
+    )}
     <section className="stats-preview" aria-labelledby="stats-preview-title">
       <div>
         <span className="vsosh-pro">PRO · PRO+</span>

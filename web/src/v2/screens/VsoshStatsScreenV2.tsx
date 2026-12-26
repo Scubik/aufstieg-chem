@@ -4,7 +4,7 @@ import {StatsPreview} from './StatsPreview';
 import {isAdminUser} from '../../firebase';
 import {fetchVsoshStats} from '../../data/traffic';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Eye, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import type { CatalogItem } from '../../types/models';
 import { openExternalUrl } from '../../utils/telegram';
 import { SiteNamedStatsPanel } from './SiteNamedStatsPanel';
@@ -60,6 +60,8 @@ type TableSort = 'steps' | 'tasks' | 'final' | 'region' | 'name';
 
 interface VsoshStatsScreenV2Props {
   user: User|null;
+  preview: boolean;
+  onPreviewChange?: (preview: boolean) => void;
   ready: boolean;
   subscribe: ()=>void;
   searchQuery?: string;
@@ -87,7 +89,7 @@ export function VsoshStatsScreenV2(props:VsoshStatsScreenV2Props){
 }
 
 const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
-  user, subscribe,
+  user, subscribe, preview, onPreviewChange,
   searchQuery = '',
   onClearSearch,
   allItems = [],
@@ -345,6 +347,10 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
     });
   };
 
+  if (preview && onPreviewChange && isAdminUser(user)) {
+    return <StatsPreview subscribe={subscribe} onReturn={() => onPreviewChange(false)} />;
+  }
+
   if (loading) {
     return (
       <div className="v2-scroll">
@@ -408,6 +414,11 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
                 CbyD
               </button>
             </div>
+            {onPreviewChange && isAdminUser(user) && (
+              <button type="button" className="v2-btn" onClick={() => onPreviewChange(true)}>
+                <Eye size={16} aria-hidden="true" /> Превью без подписки
+              </button>
+            )}
             {activeTab === 'vsosh' && hasActiveFilters && (
               <button type="button" className="v2-pill-btn" onClick={resetAllFilters}>
                 Сбросить фильтры
