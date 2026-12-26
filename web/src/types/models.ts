@@ -12,6 +12,7 @@ export type AppSection =
   | 'resources'
   | 'collection'
   | 'contacts'
+  | 'developments'
   | 'support'
   | 'admin';
 export type GalaxyId = 's' | 'p' | 'noble-gases' | 'd' | 'platinum-noble' | 'f';

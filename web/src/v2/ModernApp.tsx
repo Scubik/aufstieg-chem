@@ -1,6 +1,7 @@
 import { track } from '../data/traffic';
 import { useTraffic } from '../screens/Traffic';
 import { HeaderMembership } from '../Membership';
+import { Developments } from './screens/Developments';
 import { SupportScreen } from '../screens/SupportScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,6 +17,7 @@ import {
   FlaskConical,
   Grid3X3,
   Heart,
+  Telescope,
   LogIn,
   Maximize2,
   MoreHorizontal,
@@ -126,6 +128,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
   admin: 'Админ-панель',
+  developments: 'Разработки',
   support: 'Поддержать проект',
 };
 
@@ -148,6 +151,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   const [section, setSection] = useState<AppSection>(() => {
+    if (window.location.hash === '#developments') return 'developments';
     if (window.location.hash === '#test2') return 'test2';
     return 'overview';
   });
@@ -912,7 +916,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'test2' ? `#${section}` : '#';
+    const urlHash = section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1224,6 +1228,7 @@ export const ModernApp: React.FC = () => {
     section === 'stats' ||
     section === 'contacts' ||
     section === 'admin' ||
+    section === 'developments' ||
     section === 'support';
 
   return (
@@ -1415,6 +1420,17 @@ export const ModernApp: React.FC = () => {
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'developments' ? 'active' : ''}`}
+              onClick={() => setSection('developments')}
+              title="Разработки"
+            >
+              <span className="v2-nav-item-left">
+                <Telescope size={17} />
+                <span className="v2-nav-label">Разработки</span>
+              </span>
+            </button>
             <button
               type="button"
               className={`v2-nav-item ${section === 'support' ? 'active' : ''}`}
@@ -1994,6 +2010,7 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
+          {section === 'developments' && <Developments />}
           {section === 'support' && <SupportScreen user={authUser} signIn={handleSignInGoogle} busy={authBusy} />}
           {section === 'admin' && isAdmin && <AdminStatsScreen onShowMessage={showToast} />}
         </main>
@@ -2150,6 +2167,19 @@ export const ModernApp: React.FC = () => {
                   </span>
                 </button>
               )}
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'developments' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('developments');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <Telescope size={17} />
+                  <span>Разработки</span>
+                </span>
+              </button>
               <button
                 type="button"
                 className={`v2-nav-item ${section === 'support' ? 'active' : ''}`}

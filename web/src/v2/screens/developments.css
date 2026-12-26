@@ -1,0 +1,22 @@
+.auf-dev {
+  box-sizing:border-box; max-width:920px; margin:clamp(16px,5vh,64px) auto 96px;
+  padding:clamp(24px,5vw,68px); display:grid; grid-template-columns:1.55fr 1fr;
+  align-items:center; gap:28px; background:var(--v2-surface); color:var(--v2-ink);
+  border:1px solid var(--v2-border); border-radius:24px;
+}
+.auf-dev-status { display:inline-flex; gap:8px; align-items:center; padding:7px 12px; border-radius:40px;
+  background:var(--v2-accent-soft); color:var(--v2-accent-text); font-size:13px; font-weight:600; }
+.auf-dev-status::before { content:''; width:7px; height:7px; background:currentColor; border-radius:50%; }
+.auf-dev h1 { margin:20px 0 14px; font-size:clamp(28px,3.3vw,44px); letter-spacing:-.035em; line-height:1.1; text-wrap:balance; }
+.auf-dev p { margin:0 0 26px; font-size:16px; line-height:1.6; color:var(--v2-ink-2); }
+.auf-dev a { display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:14px 18px;
+  border-radius:12px; color:white; background:var(--v2-btn-primary-bg); font-size:15px; font-weight:600; text-decoration:none; }
+.auf-dev a:hover { filter:brightness(1.12); }
+.auf-dev > svg { width:100%; color:var(--v2-accent); }
+@media(max-width:740px) {
+  .auf-dev { grid-template-columns:minmax(0,1fr); gap:16px; margin-top:10px; text-align:center; }
+  .auf-dev > svg { grid-row:1; width:130px; justify-self:center; }
+  .auf-dev h1 { margin-top:14px; }
+  .auf-dev p { font-size:15px; margin-bottom:18px; }
+  .auf-dev a { padding-inline:12px; font-size:14px; }
+}
