@@ -6,10 +6,15 @@ import { CheckCircle2, Heart, Send, User as UserIcon } from 'lucide-react';
 import { openExternalUrl } from '../utils/telegram';
 import '../styles/support.css';
 
-const periods = ['На месяц', 'На 6 месяцев', 'Разово'];
+const periods = [
+  { label: 'На месяц', term: 'за месяц', months: 1 },
+  { label: 'На 6 месяцев', term: 'за 6 месяцев', months: 6 },
+  { label: 'На год', term: 'за год', months: 12 },
+  { label: 'Разово', term: '', months: 0 },
+] as const;
 const plans = [
-  { name: 'Aufstieg Pro', monthly: 99, halfYear: 500 },
-  { name: 'Aufstieg Pro+', monthly: 199, halfYear: 1000 },
+  { name: 'Aufstieg Pro', monthly: 99, halfYear: 500, annual: 1000 },
+  { name: 'Aufstieg Pro+', monthly: 199, halfYear: 1000, annual: 2000 },
 ];
 const rubles = (value: number) => value.toLocaleString('ru-RU') + ' ₽';
 
@@ -23,12 +28,13 @@ export function SupportScreen({ user, signIn, busy }: {
   const [period, setPeriod] = useState(0);
   const [selected, setSelected] = useState(0);
   const [amount, setAmount] = useState('250');
-  const once = period === 2;
-  const price = (plan: typeof plans[number]) => period === 1 ? plan.halfYear : plan.monthly;
+  const { months, term } = periods[period];
+  const once = months === 0;
+  const price = (plan: typeof plans[number]) => months === 12 ? plan.annual : months === 6 ? plan.halfYear : plan.monthly;
   const valid = !once || (Number.isSafeInteger(Number(amount)) && Number(amount) >= 10);
   const summary = once
     ? valid ? 'Разовый перевод · ' + rubles(Number(amount)) : 'Введите сумму от 10 ₽ в целых рублях'
-    : plans[selected].name + ' · ' + rubles(price(plans[selected])) + (period ? ' за 6 месяцев' : ' за месяц');
+    : plans[selected].name + ' · ' + rubles(price(plans[selected])) + ' ' + term;
   const message = 'Здравствуйте! Хочу поддержать Aufstieg. ' + summary + '. ID аккаунта: ' + user?.uid + '. Пришлите, пожалуйста, реквизиты СБП.';
   const handleExternal = (event: React.MouseEvent<HTMLAnchorElement>, url: string) => {
     event.preventDefault();
@@ -62,15 +68,15 @@ export function SupportScreen({ user, signIn, busy }: {
             <button type="button" className="v2-btn primary" disabled={busy} onClick={signIn}>{busy ? 'Вход…' : 'Войти через Google'}</button>
           )}
         </div>
-        <div className="support-options" role="group" aria-label="Срок поддержки">
-          {periods.map((label, index) => (
+        <div className="support-options support-periods" role="group" aria-label="Срок поддержки">
+          {periods.map(({ label }, index) => (
             <button type="button" key={label} aria-pressed={period === index} onClick={() => setPeriod(index)}>{label}</button>
           ))}
         </div>
         {once ? (
           <div className="support-box">
             <h2>Разовая поддержка авторов</h2>
-            <p>Разовый перевод даёт значок «Поддержал». Для доступа к статистике ВсОШ выберите Pro или Pro+.</p>
+            <p>После разового перевода администратор может по своему усмотрению открыть вам доступ к статистике ВсОШ.</p>
             <div className="support-options" role="group" aria-label="Сумма перевода">
               {[100, 250, 500, 1000].map(value => (
                 <button type="button" key={value} aria-pressed={Number(amount) === value}
@@ -93,9 +99,9 @@ export function SupportScreen({ user, signIn, busy }: {
               <button type="button" key={plan.name} className="support-box" aria-pressed={selected === i}
                 onClick={() => setSelected(i)}>
                 <span className="support-name">{plan.name}</span>
-                <strong>{rubles(price(plan))} <small>{period ? 'за 6 месяцев' : 'за месяц'}</small></strong>
+                <strong>{rubles(price(plan))} <small>{term}</small></strong>
                 <span>Доступ к статистике ВсОШ</span>
-                {period === 1 && <span>Экономия {rubles(plan.monthly * 6 - plan.halfYear)}</span>}
+                {months > 1 && <span>Экономия {rubles(plan.monthly * months - price(plan))}</span>}
                 <span className="support-choice">{selected === i && <CheckCircle2 size={16} strokeWidth={1.75} />} {selected === i ? 'Выбрано' : 'Выбрать'}</span>
               </button>
             ))}
@@ -126,10 +132,10 @@ export function SupportScreen({ user, signIn, busy }: {
         <div className="support-box">
           <h2>Частые вопросы</h2>
           <details><summary>Чем отличаются Pro и Pro+?</summary>
-            <p>Оба тарифа открывают статистику ВсОШ. Они отличаются суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц или полгода с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
+            <p>Оба тарифа открывают статистику ВсОШ. Они отличаются суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц, полгода или год с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
           </details>
           <details><summary>Как подтвердить перевод?</summary>
-            <p>Укажите ID аккаунта и сумму в чате с автором. Когда автор проверит перевод и подтвердит его в админке, значок появится справа вверху. Разовая поддержка даёт бессрочное сердечко. Пока действует Pro или Pro+, отображается тариф.</p>
+            <p>Укажите ID аккаунта и сумму в чате с автором. Когда автор проверит перевод и подтвердит его в админке, значок появится справа вверху. Доступ к статистике после разового перевода администратор подтверждает отдельно.</p>
           </details>
           <details><summary>Где следить за обновлениями?</summary>
             <p>Новости проекта выходят в канале <a href="https://t.me/Aufchem" target="_blank" rel="noopener noreferrer" onClick={(e) => handleExternal(e, 'https://t.me/Aufchem')}>@Aufchem</a>.</p>

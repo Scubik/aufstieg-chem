@@ -24,7 +24,7 @@ export function addMonths(ms: number, months: number) {
   return d.getTime();
 }
 
-export async function confirmMembership(uid: string, previous: Membership | null, grant: Grant, months: 1 | 6) {
+export async function confirmMembership(uid: string, previous: Membership | null, grant: Grant, months: 1 | 6 | 12) {
   if (!db) throw new Error('Firebase недоступен');
   const ref = doc(db, 'memberships', uid);
   await runTransaction(db, async tx => {

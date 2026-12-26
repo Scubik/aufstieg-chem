@@ -80,7 +80,7 @@ export function StatusBadge() {
 export function MembershipEditor({ uid, close }: { uid: string; close: () => void }) {
   const { record, label, until, loading, error } = useRecord(uid);
   const [grant, setGrant] = useState<Grant>('Pro');
-  const [months, setMonths] = useState<1 | 6>(1);
+  const [months, setMonths] = useState<1 | 6 | 12>(1);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const paid = grant === 'Pro' || grant === 'Pro+';
@@ -109,8 +109,8 @@ export function MembershipEditor({ uid, close }: { uid: string; close: () => voi
           {record && <option>Снять статус</option>}
         </select>
         {paid && <select aria-label="Срок" value={months} disabled={busy}
-          onChange={e => { setMonths(Number(e.target.value) as 1 | 6); setFeedback(''); }}>
-          <option value="1">1 месяц</option><option value="6">6 месяцев</option>
+          onChange={e => { setMonths(Number(e.target.value) as 1 | 6 | 12); setFeedback(''); }}>
+          <option value="1">1 месяц</option><option value="6">6 месяцев</option><option value="12">1 год</option>
         </select>}
         {paid && until && <small>{label === grant ? 'Продление с текущей даты окончания' : 'Новый тариф заменит действующий сегодня'}</small>}
         {feedback ? <span role="status">{feedback}</span> :

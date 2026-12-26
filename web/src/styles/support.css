@@ -105,7 +105,7 @@
   text-decoration: none;
 }
 .support-contact:hover { text-decoration: underline; }
-.support-transfer-cta {
+.support-page .support-transfer a.support-transfer-cta {
   background: var(--v2-btn-primary-bg, var(--primary));
   color: #ffffff;
   font-size: 13.5px;
@@ -115,7 +115,7 @@
   text-decoration: none;
   transition: background-color 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.support-transfer-cta:hover { background: var(--v2-btn-primary-hover, var(--primary-strong)); }
+.support-page .support-transfer a.support-transfer-cta:hover { background: var(--v2-btn-primary-hover, var(--primary-strong)); }
 .support-transfer-cta[aria-disabled=true] { opacity: 0.5; pointer-events: none; }
 .support-page details { width: 100%; padding-top: 12px; border-top: 1px solid var(--v2-border, var(--outline-variant)); }
 .support-page summary { font-weight: 500; color: var(--v2-ink, var(--on-surface)); }
@@ -123,4 +123,8 @@
   .support-plans { grid-template-columns: 1fr; }
   .support-options button { padding: 8px 10px; font-size: 13px; }
   .support-page { gap: 16px; padding: 16px 16px 48px; }
+}
+
+@media (max-width: 480px) {
+  .support-periods { display: grid; width: 100%; box-sizing: border-box; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
