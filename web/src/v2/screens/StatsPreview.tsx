@@ -34,12 +34,12 @@ export function StatsPreview({subscribe,onReturn}:{subscribe:()=>void;onReturn?:
     )}
     <section className="stats-preview" aria-labelledby="stats-preview-title">
       <header><h1 id="stats-preview-title">Статистика ВсОШ</h1><span className="vsosh-pro">PRO · PRO+</span></header>
-      <p>Какие именные реакции чаще встречаются на олимпиаде по химии? Сравните задания по сезонам, классам и этапам.</p>
+      <p>Мы проанализировали 561 стадию синтеза в заданиях ВсОШ за девять сезонов и изучили синтезы из базы CbyD. С подпиской Pro или Pro+ вы увидите, какие именные реакции встречаются чаще всего на олимпиаде и в CbyD.</p>
       <div className="vsosh-demo">
         <Chart/><Chart vertical/>
         <div className="vs-unlock">
           <strong><LockKeyhole size={18} aria-hidden="true"/> Доступ по подписке</strong>
-          <p>Полная статистика доступна с Pro и Pro+.</p>
+          <p>Сравнивайте реакции по сезонам, классам и этапам ВсОШ.</p>
           <button type="button" className="v2-btn primary" onClick={subscribe}>
             Оформить подписку <ArrowRight size={17} aria-hidden="true"/>
           </button>
