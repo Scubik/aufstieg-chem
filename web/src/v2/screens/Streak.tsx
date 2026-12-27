@@ -1,5 +1,5 @@
 import React, {useCallback,useEffect,useState} from 'react';
-import {Check,ChevronRight,Flame,Trophy} from 'lucide-react';
+import {Check,Flame,Trophy} from 'lucide-react';
 import type {User} from 'firebase/auth';
 import './streak.css';
 
@@ -75,7 +75,16 @@ export type Streak = ReturnType<typeof useStreak>;
 function duration(n:number){
   return n+' '+(n%100>=11&&n%100<=14?'дней':n%10===1?'день':[2,3,4].includes(n%10)?'дня':'дней');
 }
-export function StreakCard({value:s,open}:{value:Streak;open?:()=>void}){
+export function StreakBadge({value:s,open}:{value:Streak;open:()=>void}){
+  const done=s.done.has(s.today);
+  const label=s.loaded?'Серия занятий · '+duration(s.current)+(done?' · Сегодня засчитано':''):'Серия занятий';
+  return <button type="button" className="practice-badge" onClick={open} data-done={done}
+    aria-label={label+' · Открыть достижения'} title={label+' · Достижения'}>
+    <Flame size={17} fill={done?'currentColor':'none'} aria-hidden="true"/>
+    <span>{s.loaded?s.current:'—'}</span>
+  </button>;
+}
+export function StreakCard({value:s}:{value:Streak}){
   const complete=s.done.has(s.today);
   const goal=[3,7,30,90,365,730].find(n=>n>s.best);
   return <section className="practice" aria-label="Серия занятий">
@@ -93,14 +102,13 @@ export function StreakCard({value:s,open}:{value:Streak;open?:()=>void}){
             <b>{done?<Check size={16}/>:new Date(day*DAY).getUTCDate()}</b></div>;
         })}
       </div>
-      {open?<button onClick={open}>Достижения <ChevronRight size={16}/></button>:
-        <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все награды серии получены'}</span>}
+      <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все награды серии получены'}</span>
     </div>
     <div className="practice-tip">
       {s.error?<>{s.error} <button onClick={()=>void s.read(s.error.includes('сохранить'))}>Повторить</button></>:
         !s.loaded?'Загружаем серию…':complete?'Сегодняшнее занятие засчитано. Продолжайте завтра!':
         'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады')+' до полуночи по Москве.'}
-      {!open && s.guest && <div>Гостевая серия хранится только в этом браузере.</div>}
+      {s.guest && <div>Гостевая серия хранится только в этом браузере.</div>}
     </div>
   </section>;
 }

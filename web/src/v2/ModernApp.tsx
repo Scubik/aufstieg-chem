@@ -1,4 +1,4 @@
-import {useStreak,StreakCard} from './screens/Streak';
+import {useStreak,StreakBadge} from './screens/Streak';
 import { Ranking } from './screens/Ranking';
 import { Achievements } from './screens/Achievements';
 import { ArchiveProgress } from './screens/archiveProgress';
@@ -1921,6 +1921,7 @@ export const ModernApp: React.FC = () => {
               )}
             </button>
 
+            <StreakBadge value={practice} open={()=>setSection('achievements')}/>
             <HeaderMembership onOpen={() => setSection('support')} />
             {isFirebaseConfigured &&
               (authUser ? (
@@ -1962,7 +1963,6 @@ export const ModernApp: React.FC = () => {
         <main className="v2-stage">
           {section === 'overview' && (
             <OverviewScreenV2
-              practice={<StreakCard value={practice} open={()=>setSection('achievements')}/>}
               allItems={allItems}
               inorganicItems={inorganicItems}
               completedOrganic={completed}
