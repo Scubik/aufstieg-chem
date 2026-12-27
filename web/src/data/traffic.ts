@@ -7,7 +7,7 @@ let memoryId = '';
 async function post(path: string, payload: object, user?: User | null, signal?: AbortSignal) {
   const headers: Record<string,string> = { 'Content-Type': 'text/plain;charset=UTF-8' };
   if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
-  if (path !== 'report' && path !== 'note' && choice() !== 'yes') throw new Error('No consent');
+  if (!(path === 'progress' && 'ranking' in payload) && path !== 'report' && path !== 'note' && choice() !== 'yes') throw new Error('No consent');
   const response = await fetch(api + '/' + path, {
     method: 'POST', headers, body: JSON.stringify(payload), signal,
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
@@ -294,4 +294,8 @@ export async function fetchStudy(user: User, signal: AbortSignal) {
 
 export async function syncChainTotals(user:User, organic:number, inorganic:number) {
   await post('progress',{chainTotals:true,organic,inorganic},user);
+}
+
+export function postRanking(user:User, payload:object, signal:AbortSignal) {
+  return post('progress',payload,user,signal);
 }

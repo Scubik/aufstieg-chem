@@ -1,3 +1,4 @@
+import { Ranking } from './screens/Ranking';
 import { Achievements } from './screens/Achievements';
 import { ArchiveProgress } from './screens/archiveProgress';
 import { achievements, chainCounts } from './screens/study';
@@ -16,6 +17,7 @@ import {
   BarChart3,
   Archive,
   Trophy,
+  ListOrdered,
   BookOpen,
   Bookmark,
   Compass,
@@ -135,6 +137,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   resources: 'Ресурсы',
   archive: 'Архив олимпиад',
   achievements: 'Достижения',
+  ranking: 'Рейтинг',
   stats: 'Статистика',
   collection: 'Коллекция',
   contacts: 'Настройки и контакты',
@@ -247,6 +250,7 @@ export const ModernApp: React.FC = () => {
   const [authReady, setAuthReady] = useState(false);
   useTraffic(authUser, authReady);
   const [authBusy, setAuthBusy] = useState(false);
+  const [rankSynced,setRankSynced] = useState('');
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     isFirebaseConfigured ? 'idle' : 'offline',
   );
@@ -306,7 +310,7 @@ export const ModernApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (section === 'admin' && !isAdmin) {
+    if ((section === 'admin' || section === 'ranking') && !isAdmin) {
       setSection('overview');
     }
   }, [section, isAdmin]);
@@ -498,10 +502,12 @@ export const ModernApp: React.FC = () => {
   }),[allItems,inorganicItems]);
   const chainTotals = useMemo(()=>chainCounts(studyCatalog,completed,inorganicCompleted),
     [studyCatalog,completed,inorganicCompleted]);
+  const rankKey = JSON.stringify([authUser?.uid,chainTotals.organic,chainTotals.inorganic]);
+  const rankReady = rankSynced===rankKey && syncStatus==='synced';
   useEffect(()=>{
     if (!authUser || syncStatus!=='synced' || status!=='ready') return;
     const timer = window.setTimeout(()=>{
-      void syncChainTotals(authUser,chainTotals.organic,chainTotals.inorganic).catch(()=>{});
+      void syncChainTotals(authUser,chainTotals.organic,chainTotals.inorganic).then(()=>setRankSynced(rankKey)).catch(()=>{});
     },650);
     return ()=>window.clearTimeout(timer);
   },[authUser,syncStatus,status,chainTotals.organic,chainTotals.inorganic]);
@@ -1277,6 +1283,7 @@ export const ModernApp: React.FC = () => {
   const isMoreSectionActive =
     section === 'ptable' ||
     section === 'resources' ||
+    section === 'ranking' ||
     section === 'achievements' ||
     section === 'archive' ||
     section === 'stats' ||
@@ -1472,6 +1479,19 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-label">Достижения</span>
               </span>
             </button>
+            {isAdmin && (
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'ranking' ? 'active' : ''}`}
+              onClick={() => setSection('ranking')}
+              title="Рейтинг"
+            >
+              <span className="v2-nav-item-left">
+                <ListOrdered size={17} />
+                <span className="v2-nav-label">Рейтинг</span>
+              </span>
+            </button>
+            )}
 
             <button
               type="button"
@@ -2035,9 +2055,12 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
+          {section === 'ranking' && isAdmin && authUser && (status==='ready' ?
+            <Ranking key={authUser.uid} user={authUser} ready={rankReady} catalog={studyCatalog}/> :
+            <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем рейтинг…'}</p>)}
           {section === 'achievements' && (status==='ready' ?
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
-              <Achievements catalog={studyCatalog} chains={chainTotals} open={setSection}/>
+              <Achievements rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
@@ -2286,6 +2309,21 @@ export const ModernApp: React.FC = () => {
                   <span>Достижения</span>
                 </span>
               </button>
+              {isAdmin && (
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'ranking' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('ranking');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <ListOrdered size={17} />
+                  <span>Рейтинг</span>
+                </span>
+              </button>
+              )}
 
               <button
                 type="button"

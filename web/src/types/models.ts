@@ -14,6 +14,7 @@ export type AppSection =
   | 'resources'
   | 'archive'
   | 'achievements'
+  | 'ranking'
   | 'collection'
   | 'contacts'
   | 'developments'

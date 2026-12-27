@@ -1,0 +1,38 @@
+.pos-page { color:var(--v2-ink); padding-bottom:100px; }
+.pos-panel,.pos-table { background:var(--v2-surface); border:1px solid var(--v2-border); border-radius:16px; }
+.pos-panel { padding:18px 20px; }
+.pos-panel h2 { font-size:18px; margin:0; }
+.pos-panel p,.pos-table p { font-size:13px; color:var(--v2-ink-muted); margin:12px 0 0; }
+.pos-table p { padding:16px; }
+.pos-heading,.pos-tools,.pos-refresh,.pos-line b { display:flex; align-items:center; gap:8px; }
+.pos-heading,.pos-tools { justify-content:space-between; flex-wrap:wrap; }
+.pos-refresh { background:transparent; color:var(--v2-accent-text); font-size:13px; border:none; }
+.pos-grid { display:grid; grid-template-columns:repeat(3,1fr); margin:16px 0 10px; }
+.pos-grid div { padding:0 18px; border-left:1px solid var(--v2-border); }
+.pos-grid div:first-child { padding-left:0; border:none; }
+.pos-grid span,.pos-line small,.pos-grid small { display:block; font-size:13px; color:var(--v2-ink-muted); }
+.pos-grid strong { font-size:23px; color:var(--v2-accent-text); }
+.pos-grid small { display:inline-block; margin-left:6px; }
+.pos-tools input { border:1px solid var(--v2-border); background:var(--v2-surface); color:inherit; border-radius:10px; padding:11px 14px; }
+.pos-tools .oa-tabs { margin:0; display:flex; }
+.pos-table { overflow:hidden; }
+.pos-line { display:grid; grid-template-columns:72px minmax(0,1fr) 150px; align-items:center; gap:8px; padding:14px 20px; font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.pos-line + .pos-line { border-top:1px solid var(--v2-border); }
+.pos-caption { color:var(--v2-ink-muted); background:var(--v2-surface-2); font-size:13px; }
+.pos-line > :last-child { text-align:right; }
+.pos-line small { margin-top:4px; }
+.pos-line[data-self=true] { background:color-mix(in srgb,var(--v2-accent-text) 10%,transparent); box-shadow:inset 3px 0 var(--v2-accent-text); }
+.pos-line [data-place="1"] svg { color:#d79714; }
+.pos-line [data-place="2"] svg { color:#8395a7; }
+.pos-line [data-place="3"] svg { color:#b87346; }
+@media(max-width:640px) {
+  .pos-panel { padding:14px; }
+  .pos-grid div { padding:0 6px; }
+  .pos-grid span { font-size:12px; min-height:34px; }
+  .pos-grid strong { font-size:19px; }
+  .pos-grid small { display:block; margin:0; }
+  .pos-line { grid-template-columns:47px minmax(0,1fr) 74px; gap:5px; padding:12px 9px; font-size:13px; }
+  .pos-line small { font-size:11px; }
+  .pos-tools input { width:100%; min-width:0; }
+  .pos-tools .oa-tabs button { font-size:12px; padding:9px 5px; flex:auto; }
+}
