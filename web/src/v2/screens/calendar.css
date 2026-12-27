@@ -119,3 +119,19 @@
   .oc h3 { font-size:15px; }
   .oc .oc-tabs button { padding:9px 2px; }
 }
+
+.oc-grid button:enabled { padding:0 0 16px; }
+.oc-grid button span { bottom:4px; align-items:center; font-size:11px; line-height:14px; }
+.oc-grid b,.oc-peek b { background:color-mix(in srgb,var(--tone) 17%,transparent); color:color-mix(in srgb,var(--tone) 58%,var(--v2-ink)); padding:0 4px; border-radius:4px; }
+.oc-grid button:is(:hover,[aria-pressed=true]) b { background:#ffffff26; color:white; }
+.oc-grid small { font-size:10px; }
+.oc-grid button:focus-visible { outline:2px solid var(--blue); }
+.oc-peek { border-top:1px solid var(--line); padding:10px 0; font-size:13px; line-height:1.4; max-height:160px; overflow:auto; }
+.oc-peek div { margin-top:5px; }
+.oc-peek b { margin-right:6px; }
+@media(max-width:1150px){
+  .oc-grid button span { font-size:10px; gap:1px; bottom:2px; }
+  .oc-grid button b { padding:0 1px; }
+  .oc-grid small { font-size:9px; }
+  .oc-legend { display:grid; grid-template-columns:1fr 1fr; }
+}

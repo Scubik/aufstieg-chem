@@ -1,7 +1,7 @@
 import {StreakCard,type Streak} from './Streak';
 import { Ranking } from './Ranking';
 import React, { useState } from 'react';
-import { Flame, CalendarDays, Atom, Check, ChevronRight, FlaskConical, Globe2, Medal, Trophy, Zap, Link2, Award, Crown, Flag, Scale, Sparkles, Hexagon, Microscope, Beaker, Orbit, Gem, Compass, MapPin, Layers, GraduationCap, BookOpen, Target, Mountain, Star } from 'lucide-react';
+import { Flame, CalendarDays, CalendarRange, Sun, Infinity as InfinityIcon, Atom, Check, ChevronRight, FlaskConical, Globe2, Medal, Trophy, Zap, Link2, Award, Crown, Flag, Scale, Sparkles, Hexagon, Microscope, Beaker, Orbit, Gem, Compass, MapPin, Layers, GraduationCap, BookOpen, Target, Mountain, Star } from 'lucide-react';
 import { useProgress } from './archiveProgress';
 import { achievements, categories, paperCounts, type Catalog, type Chains } from './study';
 import './achievements.css';
@@ -11,7 +11,7 @@ const icons = [
   [FlaskConical,Hexagon,Microscope,Sparkles],
   [Atom,Beaker,Orbit,Gem],
   [Flag,Target,Trophy,MapPin,Globe2,Layers,GraduationCap,Compass,BookOpen],
-  [Flame,CalendarDays,Crown],
+  [Flame,CalendarDays,Crown,CalendarRange,Sun,InfinityIcon],
 ];
 export function Achievements({catalog, chains, open, rankReady, practice}: {
   practice: Streak;
@@ -45,11 +45,11 @@ export function Achievements({catalog, chains, open, rankReady, practice}: {
     {user && state==='error' && <p role="alert" className="ach-note">Не удалось обновить архив. <button onClick={reload}>Повторить</button></p>}
     {user && !marks && state==='loading' && <p role="status">Загружаем отметки архива…</p>}
     <div className="oa-tabs ach-tabs" role="group" aria-label="Статус достижения">
-      {['Все','Полученные','В процессе'].map((name,i)=><button type="button" key={name} onClick={()=>setFilter(i)} aria-pressed={i===filter}>{name}</button>)}
+      {['Все','Полученные'].map((name,i)=><button type="button" key={name} onClick={()=>setFilter(i)} aria-pressed={i===filter}>{name}</button>)}
     </div>
     {categories.map((category,i)=>{
       const list = badges.filter(b=>b.group===i);
-      const visible = list.filter(b=>!filter || b.earned===(filter===1));
+      const visible = list.filter(b=>!filter || b.earned);
       if (!visible.length) return null;
 
       return <section key={category} data-group={i}>
@@ -70,6 +70,5 @@ export function Achievements({catalog, chains, open, rankReady, practice}: {
       </section>;
     })}
     {filter===1 && !earned && <p>Здесь появятся первые награды. Отметьте решённую цепочку или вариант.</p>}
-    {filter===2 && earned===total && <p>Все достижения открыты!</p>}
   </div></div>;
 }

@@ -3,6 +3,10 @@ import { Bookmark, CalendarPlus, ChevronLeft, ChevronRight, ExternalLink, Search
 import {events, levels, types, type Round} from './season';
 import './calendar.css';
 
+function stage(r:Round) {
+  if(r.kind!==3) return ['Рег','Отб','Фин'][r.kind];
+  return ({Ш:'ШЭ',М:'МЭ',Р:'РЭ',З:'ЗЭ'} as Record<string,string>)[r.label[0]] || 'ВсОШ';
+}
 const stamp = (d:Date)=>d.toISOString().slice(0,10);
 const nowMSK = ()=>new Date(Date.now()+10800000).toISOString();
 const shift = (iso:string,n:number)=>stamp(new Date(Date.parse(iso)+n*86400000));
@@ -36,6 +40,7 @@ export function OlympiadCalendar(){
   const today=now.slice(0,10);
   const [month,setMonth]=useState(clampMonth(today.slice(0,7)));
   const [day,setDay]=useState('');
+  const [peek,setPeek]=useState('');
   const [mode,setMode]=useState(now.slice(0,10)>events[events.length-1].end?1:0);
   const [level,setLevel]=useState('');
   const [grade,setGrade]=useState('');
@@ -58,6 +63,8 @@ export function OlympiadCalendar(){
     (!kind||e.kind===+kind)&&normalize(e.name+' '+e.label+' '+(e.note||'')).includes(normalize(query))&&
     (mode!==2||saved.includes(e.key)));
   const onDay=(d:string)=>filter.filter(e=>e.start<=d&&e.end>=d);
+  const preview=peek.startsWith(month)?peek:day;
+  const details=preview?onDay(preview):[];
   const list=day?onDay(day):filter.filter(e=>mode!==0||finish(e)>=now);
   const months=[...new Set(list.map(e=>e.start.slice(0,7)))];
   const start=month+'-01';
@@ -103,15 +110,22 @@ export function OlympiadCalendar(){
           <div className="oc-grid">
             {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><span key={d}>{d}</span>)}
             {Array.from({length:totalDays},(_,i)=>{
-              const d=shift(start,i), rows=onDay(d);
+              const d=shift(start,i), rows=onDay(d).sort((a,b)=>Number(b.start===d||b.end===d)-Number(a.start===d||a.end===d));
+              const first=rows[0];
               return <button key={d} disabled={!rows.length} style={i?undefined:{gridColumn:(new Date(start).getUTCDay()+6)%7+1}}
-                aria-label={format(d)+' · событий '+rows.length} aria-pressed={day===d} aria-current={d===today?'date':undefined}
-                onClick={()=>choose(d)}>{i+1}
-                <span>{[...new Set(rows.map(r=>r.kind))].map(k=><i key={k} data-type={k}/>)}</span>
+                aria-label={format(d)+' · '+rows.map(r=>r.name+' — '+r.label).join(', ')} aria-pressed={day===d} aria-current={d===today?'date':undefined}
+                onMouseEnter={()=>setPeek(d)} onMouseLeave={()=>setPeek('')}
+                onFocus={()=>setPeek(d)} onBlur={()=>setPeek('')}
+                onClick={()=>{setPeek('');choose(d);}}>{i+1}
+                {first && <span aria-hidden="true"><b data-type={first.kind}>{stage(first)}</b>{rows.length>1 && <small>+{rows.length-1}</small>}</span>}
               </button>;
             })}
           </div>
-          <div className="oc-legend">{types.map((t,i)=><span key={t}><i data-type={i}/>{t}</span>)}</div>
+          {details.length>0 && <div className="oc-peek">
+            <strong>{format(preview)}</strong>
+            {details.map(r=><div key={r.key}><b data-type={r.kind}>{stage(r)}</b>{r.name} · {r.label}</div>)}
+          </div>}
+          <div className="oc-legend">{types.map((t,i)=><span key={t}><i data-type={i}/>{['Рег','Отб','Фин','Этапы'][i]} · {t}</span>)}</div>
           <button className="oc-today" onClick={()=>{move(clampMonth((filter.find(e=>finish(e)>=now)?.start||today).slice(0,7)));setMode(0);}}>К ближайшим событиям</button>
         </div>
         <p>Время московское. Даты сверены 27 декабря 2026 года. Перед поездкой проверьте расписание у организатора.</p>

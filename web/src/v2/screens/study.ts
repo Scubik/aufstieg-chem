@@ -74,5 +74,8 @@ export function achievements(catalog: Catalog, chains: Chains, papers: Papers, b
   add(4,'Искра','Заниматься 3 дня подряд',best,3);
   add(4,'Неделя в ритме','Заниматься 7 дней подряд',best,7);
   add(4,'Мастер постоянства','Заниматься 30 дней подряд',best,30);
+  add(4,'Три месяца в ритме','Заниматься 90 дней подряд',best,90);
+  add(4,'Год с химией','Заниматься 365 дней подряд',best,365);
+  add(4,'Два года с химией','Заниматься 730 дней подряд',best,730);
   return { badges, solved, countries, earned:badges.filter(b=>b.earned).length };
 }

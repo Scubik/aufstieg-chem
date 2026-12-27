@@ -77,7 +77,7 @@ function duration(n:number){
 }
 export function StreakCard({value:s,open}:{value:Streak;open?:()=>void}){
   const complete=s.done.has(s.today);
-  const goal=[3,7,30].find(n=>n>s.best);
+  const goal=[3,7,30,90,365,730].find(n=>n>s.best);
   return <section className="practice" aria-label="Серия занятий">
     <div className="practice-row">
       <div className="practice-info">
@@ -94,14 +94,13 @@ export function StreakCard({value:s,open}:{value:Streak;open?:()=>void}){
         })}
       </div>
       {open?<button onClick={open}>Достижения <ChevronRight size={16}/></button>:
-        <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все три награды получены'}</span>}
+        <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все награды серии получены'}</span>}
     </div>
     <div className="practice-tip">
       {s.error?<>{s.error} <button onClick={()=>void s.read(s.error.includes('сохранить'))}>Повторить</button></>:
         !s.loaded?'Загружаем серию…':complete?'Сегодняшнее занятие засчитано. Продолжайте завтра!':
         'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады')+' до полуночи по Москве.'}
-      {!open && <div>Одно занятие в день продлевает серию. После пропуска серия начинается заново, рекорд и награды остаются.
-        {s.guest?' Гостевая серия хранится только в этом браузере.':''}</div>}
+      {!open && s.guest && <div>Гостевая серия хранится только в этом браузере.</div>}
     </div>
   </section>;
 }
