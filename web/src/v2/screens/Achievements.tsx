@@ -40,7 +40,7 @@ export function Achievements({catalog, chains, open, rankReady, practice}: {
       </div>
     </div>
     <StreakCard value={practice}/>
-    {user && <Ranking key={user.uid} user={user} ready={rankReady}/>}
+    {user && chains.organic + chains.inorganic > 0 && <Ranking key={user.uid} user={user} ready={rankReady}/>}
     {!user && <p className="ach-note">Цепочки учитываются на этом устройстве. Войдите для синхронизации и достижений по олимпиадам. <button onClick={signIn}>Войти</button></p>}
     {user && state==='error' && <p role="alert" className="ach-note">Не удалось обновить архив. <button onClick={reload}>Повторить</button></p>}
     {user && !marks && state==='loading' && <p role="status">Загружаем отметки архива…</p>}

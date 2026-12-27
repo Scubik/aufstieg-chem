@@ -1,23 +1,23 @@
 // Chemistry season 2026/27. MMDD, Moscow time. A deadline is listed on its final day.
-type Info = [title:string,level:number,minGrade:number,site?:string];
+type Info = [title:string,level:number,minGrade:number,site:string];
 const info:Record<number,Info> = {
-  76:['ВсОШ по химии',0,9],
+  76:['ВсОШ по химии',0,9,'https://vserosolimp.edsoo.ru/'],
   109:['Московская олимпиада школьников · МОШ',1,8,'https://mos.olimpiada.ru/news/4759'],
   5670:['Высшая проба',1,8,'https://olymp.hse.ru/mmo/chemistry'],
   317:['Всесибирская открытая олимпиада',1,7,'https://sesc.nsu.ru/olymp-vsesib/sections/chemistry/'],
-  350:['Ломоносов',1,5],
-  247:['Санкт-Петербургская олимпиада школьников',1,8],
+  350:['Ломоносов',1,5,'https://olymp.msu.ru/'],
+  247:['Санкт-Петербургская олимпиада школьников',1,8,'https://olymp.academtalant.ru/chemspb'],
   379:['Олимпиада КФУ',1,8,'https://malun.kpfu.ru/mpo'],
-  222:['Юные таланты',1,7],
-  5148:['Сеченовская олимпиада',2,8],
+  222:['Юные таланты',1,7,'https://chemolymp.narod.ru/'],
+  5148:['Сеченовская олимпиада',2,8,'https://www.sechenov.ru/univers/structure/institute/institut-profilnogo-obucheniya-impuls/otdel-organizatsii-i-provedeniya-olimpiad-konferen/vserossiyskaya-sechenovskaya-olimpiada-shkolnikov/'],
   445:['Олимпиада школьников СПбГУ',2,8,'https://sch-olymp.spbu.ru/'],
   5159:['Бельчонок',2,8,'https://dovuz.sfu.ru/abiturientu-sfu/olimpiady/belchonok/'],
   362:['Будущие исследователи — будущее науки',2,7,'https://bibn.unn.ru/'],
   369:['Будущее Сибири',2,8,'https://olymp-sibir.nstu.ru/'],
-  6923:['Физтех',3,7],
+  6923:['Физтех',3,7,'https://chem-olymp.mipt.ru/'],
   5616:['Изумруд',3,8,'https://dovuz.urfu.ru/olymps/izumrud'],
-  5790:['Шаг в будущее',3,8],
-  473:['ОРМО · Томский университет',3,8],
+  5790:['Шаг в будущее',3,8,'https://olymp.bmstu.ru/ru/khimiya'],
+  473:['ОРМО · Томский университет',3,8,'https://info.abiturient.tsu.ru/ru/content/ormo'],
   5353:['Открытая химическая олимпиада',3,9,'https://oho.misis.ru/'],
   4:['Турнир имени Ломоносова',3,6,'https://turlom.olimpiada.ru/'],
   0:['Национальная технологическая олимпиада · НТО',3,8,'https://ntcontest.ru/participants/schedule/'],
@@ -88,6 +88,6 @@ export const events=rows.map(([id,kind,date,label,until,time,note])=>{
   const source=id===5670 && kind===2?'https://olimpiada.ru/news/35038':
     id===379 && kind===0?'https://olimpiada.ru/news/35122':id?'https://olimpiada.ru/activity/'+id:site!;
   return {id,key:id+'-'+date,name,level,grade:id===76 && date==='1012'?7:grade,kind,label,time,note,
-    start:day(date),end:day(until||date),source,site:site||source};
+    start:day(date),end:day(until||date),source,site};
 }).sort((a,b)=>a.start.localeCompare(b.start)||a.kind-b.kind);
 export type Round = typeof events[number];

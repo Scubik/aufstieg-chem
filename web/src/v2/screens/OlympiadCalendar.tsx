@@ -157,8 +157,7 @@ export function OlympiadCalendar(){
               </div>
               <button className="oc-star" aria-label={(starred?'Убрать из избранного · ':'В избранное · ')+e.name} aria-pressed={starred} onClick={()=>toggle(e.key)}><Bookmark size={18} fill={starred?'currentColor':'none'}/></button>
               <footer>
-                <a target="_blank" rel="noopener noreferrer" href={e.site}>{e.site===e.source?'Расписание':'Сайт олимпиады'} <ExternalLink size={13}/></a>
-                {e.site!==e.source&&<a target="_blank" rel="noopener noreferrer" href={e.source}>Источник</a>}
+                <a target="_blank" rel="noopener noreferrer" href={e.site}>Сайт олимпиады <ExternalLink size={13}/></a>
                 {!past&&<button title="Скачать событие в формате .ics" onClick={()=>saveEvent(e)}><CalendarPlus size={15}/>В календарь</button>}
               </footer>
             </article>;

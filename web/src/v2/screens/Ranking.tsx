@@ -10,7 +10,7 @@ const keys = ['chains','variants','awards'] as const;
 const labels = { chains:'Цепочки', variants:'Варианты олимпиад', awards:'Достижения' };
 type Key = typeof keys[number];
 type Positions = Partial<Record<Key,number>>;
-type MyRank = {places:Positions; counts:Record<Key,number>};
+type MyRank = {places:Positions};
 type Row = Record<Key,number> & {uid:string; name?:string; email?:string; organic:number; inorganic:number; places:Positions};
 type Props = {user:User; catalog?:Catalog; ready:boolean};
 
@@ -66,14 +66,13 @@ export function Ranking({user,catalog,ready}:Props) {
     .sort((a,b)=>b[key]-a[key] || (a.name || a.uid).localeCompare(b.name || b.uid,'ru'));
   const refresh = <button type="button" className="pos-refresh" aria-label="Обновить места" onClick={()=>setReload(n=>n+1)}>
     <RefreshCw size={15}/>Обновить</button>;
-  const panel = <section className="pos-panel">
+  const panel = result && !result.places.chains ? null : <section className="pos-panel">
     <div className="pos-heading"><h2>Мои места</h2>{refresh}</div>
     {error ? <p role="alert">Не удалось загрузить места. Попробуйте обновить.</p> :
       !result ? <p role="status">Считаем места…</p> : <>
       <div className="pos-grid">{keys.map(k=><div key={k}>
         <span>{labels[k]}</span>
-        <strong>{result.places[k] ? '№ '+result.places[k] : '—'}</strong>
-        {!!result.places[k] && <small>из {result.counts[k]}</small>}
+        <strong>{result.places[k] ? result.places[k]+'-е место' : '—'}</strong>
       </div>)}</div>
       <p>По сохранённым отметкам за всё время. При равном результате место общее. Прочерк означает, что пока нет результата.</p>
     </>}
