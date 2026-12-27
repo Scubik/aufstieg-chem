@@ -5,6 +5,7 @@ import { achievements, chainCounts } from './screens/study';
 import { track, syncChainTotals } from '../data/traffic';
 import { useTraffic } from '../screens/Traffic';
 import { HeaderMembership, useMembership } from '../Membership';
+import { OlympiadCalendar } from './screens/OlympiadCalendar';
 import { OlympiadArchive } from './screens/OlympiadArchive';
 import { Developments } from './screens/Developments';
 import { SupportScreen } from '../screens/SupportScreen';
@@ -16,6 +17,7 @@ import {
   Atom,
   BarChart3,
   Archive,
+  CalendarDays,
   Trophy,
   ListOrdered,
   BookOpen,
@@ -136,6 +138,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   ptable: 'Таблица Менделеева',
   resources: 'Ресурсы',
   archive: 'Архив олимпиад',
+  calendar: 'Календарь олимпиад',
   achievements: 'Достижения',
   ranking: 'Рейтинг',
   stats: 'Статистика',
@@ -166,6 +169,7 @@ export const ModernApp: React.FC = () => {
 
   const [section, setSection] = useState<AppSection>(() => {
     if (window.location.hash === '#achievements') return 'achievements';
+    if (window.location.hash === '#calendar') return 'calendar';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
     if (window.location.hash === '#test2') return 'test2';
@@ -962,7 +966,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1274,6 +1278,7 @@ export const ModernApp: React.FC = () => {
     section === 'resources' ||
     section === 'ranking' ||
     section === 'achievements' ||
+    section === 'calendar' ||
     section === 'archive' ||
     section === 'stats' ||
     section === 'contacts' ||
@@ -1436,6 +1441,18 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <Archive size={17} />
                 <span className="v2-nav-label">Архив олимпиад</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
+              onClick={() => setSection('calendar')}
+              title="Календарь олимпиад"
+            >
+              <span className="v2-nav-item-left">
+                <CalendarDays size={17} />
+                <span className="v2-nav-label">Календарь олимпиад</span>
               </span>
             </button>
           </div>
@@ -2049,6 +2066,7 @@ export const ModernApp: React.FC = () => {
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
               <Achievements rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
+          {section === 'calendar' && <OlympiadCalendar/>}
           {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
             <ResourcesScreen
@@ -2280,6 +2298,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <Archive size={17} />
                   <span>Архив олимпиад</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('calendar');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <CalendarDays size={17} />
+                  <span>Календарь олимпиад</span>
                 </span>
               </button>
 
