@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CountryArchive } from './CountryArchive';
-import { X, ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
+import { Map as MapIcon, X, ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { competitions, season, type Competition } from './competitions';
 import { CompetitionArchive } from './CompetitionArchive';
 import { countryFlags } from './countryFlags';
@@ -29,6 +29,7 @@ function ArchiveContent() {
   const [tab, setTab] = useState(0);
   const [region, setRegion] = useState('');
   const [query, setQuery] = useState('');
+  const atlas = React.useRef<HTMLDivElement>(null);
   const chooser = React.useRef<HTMLDialogElement>(null);
   const scroll = React.useRef<HTMLDivElement>(null);
   const openCountry = (c:{code:string;name:string})=>{
@@ -70,9 +71,14 @@ function ArchiveContent() {
       </div>
     </dialog>
     <div ref={scroll} className="v2-scroll" style={country || event ? {display:'none'} : undefined}>
-      <div className="v2-container">
-        <h1 className="v2-page-title">Архив олимпиад</h1>
-        <p className="v2-page-subtitle">{tab === 0 ? 'Выберите страну и год, чтобы посмотреть задания и решения.' : 'Выберите подборку, чтобы посмотреть задания и решения по годам.'}</p>
+      <div className="v2-container oa-index">
+        <div className="oa-heading">
+          <h1 className="v2-page-title">Архив олимпиад</h1>
+          {tab===0 && <button type="button" disabled={!total} onClick={()=>{
+            atlas.current?.focus({preventScroll:true});
+            atlas.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+          }}><MapIcon size={16}/>К карте</button>}
+        </div>
         <div className="oa-tabs" role="group" aria-label="Категория олимпиады">
           {groups.map(({ title, icon: Icon }, index) => (
             <button type="button" key={title} aria-pressed={tab === index} onClick={() => setTab(index)}>
@@ -80,7 +86,7 @@ function ArchiveContent() {
             </button>
           ))}
         </div>
-        <Filters/>
+        {tab!==0 && <Filters/>}
         {tab === 0 ? <div className="oa-catalog">
           <div className="oa-tools">
             <input type="search" aria-label="Поиск по странам" placeholder="Найти страну" value={query}
@@ -90,6 +96,7 @@ function ArchiveContent() {
               {regions.map(r => <option key={r.title}>{r.title}</option>)}
             </select>
             <span role="status">Найдено: {total}</span>
+            <Filters/>
           </div>
           {results.map(r => <section key={r.title}>
             <h2>{r.title} <small>{r.countries.length}</small></h2>
@@ -105,10 +112,10 @@ function ArchiveContent() {
           </section>)}
           {!total && <p>{filter === 'all' ? 'Страна не найдена.' : 'Нет стран с подходящими вариантами.'} <button className="v2-btn" type="button"
             onClick={() => { setRegion(''); setQuery(''); setFilter('all'); }}>Сбросить фильтры</button></p>}
-          {total>0 && <React.Suspense fallback={<p role="status">Загружаем карту…</p>}>
+          {total>0 && <div ref={atlas} className="oa-map-anchor" tabIndex={-1} aria-label="Карта олимпиад"><React.Suspense fallback={<p role="status">Загружаем карту…</p>}>
             <ArchiveMap countries={results.flatMap(r=>r.countries.map(([code,name])=>({code,name})))}
               open={openCountry}/>
-          </React.Suspense>}
+          </React.Suspense></div>}
         </div> : <div className="oa-collections">
           {tab === 2 && <>
             <div className="oa-tabs oa-levels" role="group" aria-label="Уровень олимпиады">

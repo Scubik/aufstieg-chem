@@ -161,3 +161,43 @@
 .oa-russia button svg { flex:none; }
 .oa-russia button svg:last-child { margin-left:auto; }
 .oa-russia button:hover,.oa-russia button:focus-visible { color:var(--v2-accent-text); border-color:currentColor; }
+
+.v2-container.oa-index { gap:10px; padding-top:16px; }
+.oa-index .oa-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+.oa-index .v2-page-title { margin:0; }
+.oa-heading button { display:flex; align-items:center; gap:6px; font-size:14px; padding:7px 12px; min-height:34px;
+  color:var(--v2-accent-text); background:color-mix(in srgb,var(--v2-accent-text) 8%,transparent);
+  border:1px solid color-mix(in srgb,var(--v2-accent-text) 24%,transparent); border-radius:9px; font-weight:600; cursor:pointer; }
+.oa-heading button:hover { border-color:currentColor; }
+.oa-heading button:disabled { opacity:.5; cursor:default; }
+.oa-index .oa-tabs,.oa-index .oa-tools,.oa-index .oa-filters { margin:0; gap:6px; }
+.oa-index .oa-tabs button,.oa-index .oa-tools input,.oa-index .oa-tools select { padding:7px 11px; border-radius:9px; min-height:36px; }
+.oa-index .oa-tools input { flex:1 1 160px; }
+.oa-index .oa-tools .oa-filters { margin-left:auto; }
+.oa-index .oa-filters [role=group] button { padding:6px 10px; font-size:13px; }
+.oa-index .oa-catalog>section:not(.atlas) h2 { font-size:17px; margin:15px 0 7px; }
+.oa-index .oa-countries { gap:7px; grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr)); }
+.oa-index .oa-countries button { min-height:52px; padding:8px 10px; gap:8px; border-radius:10px; }
+.oa-index .oa-countries .oa-flag { width:30px; height:22.5px; flex-basis:30px; }
+.oa-index .oa-events { margin-top:0; gap:8px; }
+.oa-index .oa-events button { padding:12px; }
+.oa-index .oa-level-group { margin:14px 0; }
+.oa-index .oa-collections .v2-page-subtitle { margin:8px 0; }
+.oa-map-anchor { scroll-margin-block:12px; outline:none; }
+@media(max-width:620px){
+  .v2-container.oa-index { gap:8px; padding-top:10px; }
+  .oa-index .oa-heading h1 { font-size:20px; }
+  .oa-heading button { font-size:13px; padding:6px 9px; }
+  .oa-index .oa-tabs button { font-size:12px; padding:6px; line-height:1.15; gap:4px; }
+  .oa-index .oa-tools input { flex:1 1 40%; font-size:16px; }
+  .oa-index .oa-tools select { flex:1 1 35%; }
+  .oa-index .oa-tools>span { order:3; }
+  .oa-index .oa-tools .oa-filters { order:2; margin-left:0; }
+  .oa-index .oa-filters [role=group] button { padding:6px; font-size:12px; }
+  .oa-index .oa-countries { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .oa-index .oa-countries button { position:relative; padding:8px; gap:6px; font-size:13px; align-items:flex-start; }
+  .oa-index .oa-countries .oa-flag { flex-basis:22px; width:22px; height:16.5px; }
+  .oa-index .oa-countries button>svg { display:none; }
+  .oa-index .oa-country-info>span { flex-direction:column; align-items:flex-start; gap:4px; overflow-wrap:anywhere; }
+  .oa-index .oa-countries small { font-size:11px; overflow-wrap:anywhere; }
+}
