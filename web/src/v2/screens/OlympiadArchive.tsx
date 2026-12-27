@@ -8,6 +8,8 @@ import { regions } from './olympiadCountries';
 import { ArchiveProgress, type Account, useProgress, Score, Filters, EmptyResults } from './archiveProgress';
 import './olympiadArchive.css';
 
+const ArchiveMap = React.lazy(()=>import('./ArchiveMap'));
+
 const groups = [
   { title: 'Национальные олимпиады', icon: Flag },
   { title: 'ВсОШ', icon: Trophy },
@@ -74,6 +76,10 @@ function ArchiveContent() {
           </section>)}
           {!total && <p>{filter === 'all' ? 'Страна не найдена.' : 'Нет стран с подходящими вариантами.'} <button className="v2-btn" type="button"
             onClick={() => { setRegion(''); setQuery(''); setFilter('all'); }}>Сбросить фильтры</button></p>}
+          {total>0 && <React.Suspense fallback={<p role="status">Загружаем карту…</p>}>
+            <ArchiveMap countries={results.flatMap(r=>r.countries.map(([code,name])=>({code,name})))}
+              open={setCountry}/>
+          </React.Suspense>}
         </div> : <div className="oa-collections">
           {tab === 2 && <>
             <div className="oa-tabs oa-levels" role="group" aria-label="Уровень олимпиады">
