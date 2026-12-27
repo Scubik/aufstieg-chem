@@ -1,3 +1,4 @@
+import { libraryBooks } from './libraryBooks';
 import type { ResourceItem } from '../types/models';
 
 export const SUBJECT_PRESETS = [
@@ -6,6 +7,8 @@ export const SUBJECT_PRESETS = [
   'Физхимия',
   'Аналитика',
   'Общее',
+  'Биохимия',
+  'Школьный курс',
 ] as const;
 
 export const FORMAT_PRESETS = [
@@ -39,6 +42,7 @@ export function formatResourceCategory(subject: string, format: string): string 
 }
 
 export const DEFAULT_RESOURCES: ResourceItem[] = [
+  ...libraryBooks,
   {
     id: 'builtin-organic-1',
     title: 'Organic Chemistry Highlights (Douglass F. Taber)',

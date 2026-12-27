@@ -1,3 +1,5 @@
+import { filenames } from '../data/libraryBooks';
+import './library.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -270,21 +272,22 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
     return ordered;
   }, [mergedItems]);
 
+  const [scope,setScope]=useState<'books'|'more'|'all'>('books');
+  const [sort,setSort]=useState('catalog');
+  const inLibrary=(url:string)=>/^https?:\/\/t\.me\/aufchem_lib\/\d+/i.test(url);
+  const bookCount=mergedItems.filter(e=>inLibrary(e.item.url)).length;
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     return mergedItems.filter((entry) => {
       if (activeSubject !== 'all' && entry.subject !== activeSubject) return false;
       if (activeFormat !== 'all' && entry.format !== activeFormat) return false;
-      if (!q) return true;
-      return (
-        entry.item.title.toLowerCase().replace(/ё/g, 'е').includes(q) ||
-        entry.item.description.toLowerCase().replace(/ё/g, 'е').includes(q) ||
-        entry.subject.toLowerCase().replace(/ё/g, 'е').includes(q) ||
-        entry.format.toLowerCase().replace(/ё/g, 'е').includes(q) ||
-        entry.domain.toLowerCase().includes(q)
-      );
-    });
-  }, [mergedItems, query, activeSubject, activeFormat]);
+      if(scope!=='all' && inLibrary(entry.item.url)!==(scope==='books'))return false;
+      const haystack=[entry.item.title,entry.item.description,entry.subject,entry.format,entry.domain,
+        filenames.get(entry.item.id)||''].join(' ').toLowerCase().replace(/ё/g,'е');
+      return q.split(/\s+/).every(word=>haystack.includes(word));
+    }).sort((a,b)=>sort==='title'?a.item.title.localeCompare(b.item.title,'ru',{numeric:true}):
+      sort==='author'?a.item.description.localeCompare(b.item.description,'ru'):0);
+  }, [mergedItems, query, activeSubject, activeFormat,scope,sort]);
 
   const groupedItems = useMemo(() => {
     const groups = new Map<string, EnrichedResource[]>();
@@ -437,10 +440,10 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
       <div className="page-container">
         <div className="reg-page-head">
           <div className="reg-title-row">
-            <h1 className="page-title">Ресурсы</h1>
+            <h1 className="page-title">Библиотека</h1>
             {isAdmin && <span className="admin-badge">Админ</span>}
             <span className="reg-count-meta mono">
-              Показано {filteredItems.length} из {mergedItems.length}
+              Показано {filteredItems.length} из {scope==='all'?mergedItems.length:scope==='books'?bookCount:mergedItems.length-bookCount}
             </span>
             {hasActiveFilters && (
               <button type="button" className="reg-reset-link" onClick={resetFilters}>
@@ -462,6 +465,22 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
           )}
         </div>
 
+        <div className="lib-tools">
+          <div className="lib-tabs" role="group" aria-label="Раздел библиотеки">
+            {(['books','more','all'] as const).map((id,i)=><button type="button" key={id}
+              aria-pressed={scope===id} onClick={()=>{setScope(id);setSort('catalog');setActiveFormat('all');setActiveSubject('all');}}>
+              {['Книги','Другие материалы','Все'][i]}</button>)}
+          </div>
+          <select aria-label="Раздел химии" value={activeSubject} onChange={e=>setActiveSubject(e.target.value)}>
+            <option value="all">Все разделы</option>
+            {subjectCounts.map(([name])=><option key={name}>{name}</option>)}
+          </select>
+          <select aria-label="Сортировка библиотеки" value={sort} onChange={e=>setSort(e.target.value)}>
+            <option value="catalog">По умолчанию</option><option value="title">По названию</option>
+            {scope==='books' && <option value="author">По автору</option>}
+          </select>
+          <a href="https://t.me/Aufchem_lib" target="_blank" rel="noopener noreferrer"><Send size={14}/>Канал библиотеки</a>
+        </div>
         {!hideToolbar && (
         <div className="reg-toolbar">
           <div className="reg-toolbar-top">
@@ -578,6 +597,19 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
                 )}
               </div>
             ) : (
+              scope==='books' ? <div className="lib-list">
+                {filteredItems.map(entry=>{
+                  const {item,subject}=entry;
+                  return <div key={item.id} className="lib-row">
+                    <a href={item.url} target="_blank" rel="noopener noreferrer">
+                      <span className="lib-icon" data-topic={subject}><BookOpen size={19}/></span>
+                      <span className="lib-text"><strong>{item.title}</strong><small>{item.description}</small></span>
+                      <span className="lib-subject">{subject}</span>
+                      <span className="lib-open">Telegram <ExternalLink size={14}/></span>
+                    </a>
+                  </div>;
+                })}
+              </div> :
               <div className="reg-shell">
                 <div className="reg-head reg-col-grid">
                   <div />

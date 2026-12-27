@@ -137,7 +137,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   inorganic: 'Неорганические цепочки',
   test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
-  resources: 'Ресурсы',
+  resources: 'Библиотека',
   archive: 'Архив олимпиад',
   calendar: 'Календарь олимпиад',
   achievements: 'Достижения',
@@ -171,6 +171,7 @@ export const ModernApp: React.FC = () => {
   const [section, setSection] = useState<AppSection>(() => {
     if (window.location.hash === '#achievements') return 'achievements';
     if (window.location.hash === '#calendar') return 'calendar';
+    if (window.location.hash === '#library') return 'resources';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
     if (window.location.hash === '#test2') return 'test2';
@@ -969,7 +970,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'resources' ? '#library' : section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1253,7 +1254,7 @@ export const ModernApp: React.FC = () => {
       : section === 'inorganic' || section === 'ptable'
         ? 'Элемент'
         : section === 'resources'
-          ? 'Поиск ресурса'
+          ? 'Название или автор'
           : section === 'collection'
             ? 'Поиск'
             : section === 'stats'
@@ -1401,18 +1402,6 @@ export const ModernApp: React.FC = () => {
             <span className="v2-nav-group-label">Справочник</span>
             <button
               type="button"
-              className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
-              onClick={() => setSection('resources')}
-              title="Ресурсы и библиотека"
-            >
-              <span className="v2-nav-item-left">
-                <BookOpen size={17} />
-                <span className="v2-nav-label">Ресурсы</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
               className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
               onClick={() => setSection('stats')}
               title="Статистика ВсОШ"
@@ -1421,6 +1410,18 @@ export const ModernApp: React.FC = () => {
                 <BarChart3 size={17} />
                 <span className="v2-nav-label">Статистика ВсОШ</span>
               </span><span className="vsosh-pro">PRO</span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
+              onClick={() => setSection('resources')}
+              title="Библиотека"
+            >
+              <span className="v2-nav-item-left">
+                <BookOpen size={17} />
+                <span className="v2-nav-label">Библиотека</span>
+              </span>
             </button>
 
             <button
@@ -2251,20 +2252,6 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
-                className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('resources');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <BookOpen size={17} />
-                  <span>Ресурсы</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
                 className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
                 onClick={() => {
                   setSection('stats');
@@ -2275,6 +2262,20 @@ export const ModernApp: React.FC = () => {
                   <BarChart3 size={17} />
                   <span>Статистика ВсОШ</span>
                 </span><span className="vsosh-pro">PRO</span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('resources');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <BookOpen size={17} />
+                  <span>Библиотека</span>
+                </span>
               </button>
 
               <button
