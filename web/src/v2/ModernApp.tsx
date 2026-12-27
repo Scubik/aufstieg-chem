@@ -193,7 +193,6 @@ export const ModernApp: React.FC = () => {
   const [collectionQuery, setCollectionQuery] = useState('');
   const [statsQuery, setStatsQuery] = useState('');
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
-  const topSearchRef = useRef<HTMLInputElement | null>(null);
   const topSearchWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [themeMode, setThemeMode] = useState<AppThemeMode>(loadThemeMode);
@@ -425,19 +424,9 @@ export const ModernApp: React.FC = () => {
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [filterPopoverOpen]);
 
-  // Ctrl+K / Cmd+K Command Palette or focus topbar search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (isSearchableSection && !activeItem && !activeChainId) {
-          topSearchRef.current?.focus();
-          topSearchRef.current?.select();
-        } else {
-          setQuickSearchOpen((v) => !v);
-          setCmdIndex(0);
-        }
-      } else if (e.key === 'Escape') {
+      if (e.key === 'Escape') {
         setQuickSearchOpen(false);
         setFilterPopoverOpen(false);
         setMobileMoreOpen(false);
@@ -445,7 +434,7 @@ export const ModernApp: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSearchableSection, activeItem, activeChainId]);
+  }, []);
 
   // Telegram & system theme
   useEffect(() => {
@@ -1575,7 +1564,6 @@ export const ModernApp: React.FC = () => {
               <div className="v2-topbar-search">
                 <Search size={15} style={{ flexShrink: 0 }} />
                 <input
-                  ref={topSearchRef}
                   type="search"
                   value={activeSearchValue}
                   onChange={(e) => setActiveSearchValue(e.target.value)}
@@ -1621,7 +1609,6 @@ export const ModernApp: React.FC = () => {
               >
                 <Search size={15} color="var(--v2-ink-muted)" />
                 <span className="v2-cmd-trigger-text">{activeSearchPlaceholder}</span>
-                <span className="v2-kbd">Ctrl K</span>
               </button>
             )}
 
@@ -2385,7 +2372,7 @@ export const ModernApp: React.FC = () => {
         </div>
       )}
 
-      {/* Spotlight Command Palette (Ctrl+K) */}
+      {/* Глобальный поиск */}
       {quickSearchOpen && (
         <div className="v2-cmd-backdrop" onClick={() => setQuickSearchOpen(false)}>
           <div className="v2-cmd-modal" onClick={(e) => e.stopPropagation()}>
