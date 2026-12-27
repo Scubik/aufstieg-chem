@@ -1,3 +1,4 @@
+import { competitions } from './competitions';
 import { achievements, paperCounts } from './study';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { totals } from './archiveTotals';
@@ -76,7 +77,7 @@ function useAccountProgress({ user, signIn, notify }: Account) {
   }
 
 
-  const progress = (code: string, year?: number) => {
+  const single = (code: string, year?: number) => {
     const years = totals[code];
     const total = year ? years[year] || 0 : Object.values(years).reduce((a,b) => a+b, 0);
     const keys = marks?.get(code);
@@ -87,6 +88,15 @@ function useAccountProgress({ user, signIn, notify }: Account) {
     }
     const done = Math.min(count, total);
     return { total, done, matches: filter === 'all' || (filter === 'done' ? done > 0 : done < total) };
+  };
+  const progress = (code: string, year?: number) => {
+    if (code !== 'ru') return single(code, year);
+    const parts = competitions.slice(0,2).flat().map(item=>single(item.code,year));
+    return {
+      total:parts.reduce((sum,p)=>sum+p.total,0),
+      done:parts.reduce((sum,p)=>sum+p.done,0),
+      matches:parts.some(p=>p.matches),
+    };
   };
   return { user, signIn, marks, state, toggle, progress, filter, setFilter, reload: () => setRetry(n => n + 1) };
 }

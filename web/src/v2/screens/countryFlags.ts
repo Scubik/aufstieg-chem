@@ -1,3 +1,4 @@
+import flag_ru from 'flag-icons/flags/4x3/ru.svg';
 import flag_za from 'flag-icons/flags/4x3/za.svg';
 import flag_sn from 'flag-icons/flags/4x3/sn.svg';
 import flag_rs from 'flag-icons/flags/4x3/rs.svg';
@@ -101,6 +102,7 @@ export const countryFlags: Record<string, string> = {
   pl: flag_pl,
   pt: flag_pt,
   ro: flag_ro,
+  ru: flag_ru,
   se: flag_se,
   sk: flag_sk,
   th: flag_th,

@@ -15,7 +15,7 @@ const presets:Record<string,View>={
   'Мир':home,'Европа':{x:640,y:118,k:4},'Азия':{x:882,y:204,k:2},
   'Америка':{x:324,y:277,k:1.2},'Африка':{x:655,y:296,k:1.85},'Океания':{x:1020,y:421,k:2}
 };
-const priorities='us ca br au cn in kz ar za jp id de fr gb tr es ua it pl se no fi vn nz pk'.split(' ');
+const priorities='ru us ca br au cn in kz ar za jp id de fr gb tr es ua it pl se no fi vn nz pk'.split(' ');
 function view(x:number,y:number,scale:number){
   const k=Math.max(1,Math.min(16,scale));
   const bound=(n:number,size:number)=>Math.max(size/(2*k),Math.min(size-size/(2*k),n));
@@ -49,7 +49,7 @@ export default function ArchiveMap({countries,open}:{countries:Country[];open:(c
     if(!c || !shapes[code])continue;
     const [,cx,cy]=shapes[code];
     const width=(c.name.length*8.2+20)*factor;
-    if(k<1.6*factor && !priorities.slice(0,10).includes(code))continue;
+    if(k<1.6*factor && !priorities.slice(0,11).includes(code))continue;
     if(k<3*factor && !priorities.includes(code))continue;
     if(labels.some(l=>Math.abs(l.cx-cx)*k<(width+l.width)/2 && Math.abs(l.cy-cy)*k<22*factor))continue;
     labels.push({...c,cx,cy,width});

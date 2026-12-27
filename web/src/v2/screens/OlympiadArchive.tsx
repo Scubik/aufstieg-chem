@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CountryArchive } from './CountryArchive';
-import { ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
+import { X, ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { competitions, season, type Competition } from './competitions';
 import { CompetitionArchive } from './CompetitionArchive';
 import { countryFlags } from './countryFlags';
@@ -29,9 +29,25 @@ function ArchiveContent() {
   const [tab, setTab] = useState(0);
   const [region, setRegion] = useState('');
   const [query, setQuery] = useState('');
+  const chooser = React.useRef<HTMLDialogElement>(null);
+  const scroll = React.useRef<HTMLDivElement>(null);
+  const openCountry = (c:{code:string;name:string})=>{
+    if(c.code==='ru') chooser.current?.showModal();
+    else setCountry(c);
+  };
+  const selectRussian = (index:number)=>{
+    chooser.current?.close();
+    setLevel(0);
+    setTab(index);
+    scroll.current?.scrollTo(0,0);
+    scroll.current?.querySelectorAll<HTMLButtonElement>('.oa-tabs button')[index]?.focus({preventScroll:true});
+  };
+  const russia: typeof regions[number]['countries'][number] = ['ru','Россия','ВсОШ и перечневые олимпиады'];
   const search = query.trim().toLowerCase().replace(/ё/g, 'е');
   const results = regions.filter(r => !region || region === r.title).map(r => ({
-    ...r, countries: r.countries.filter(([code, name, source]) =>
+    ...r, countries: (r.title===(region==='Азия'?'Азия':'Европа')
+      ? [...r.countries,russia].sort((a,b)=>a[1].localeCompare(b[1],'ru'))
+      : r.countries).filter(([code, name, source]) =>
       progress(code).matches && [code, name, source].some(v => v?.toLowerCase().replace(/ё/g, 'е').includes(search))),
   })).filter(r => r.countries.length);
   const total = results.reduce((sum, r) => sum + r.countries.length, 0);
@@ -40,7 +56,20 @@ function ArchiveContent() {
   return <>
       {country && <CountryArchive {...country} onBack={() => setCountry(null)} />}
       {event && <CompetitionArchive event={event} onBack={() => setEvent(null)} />}
-    <div className="v2-scroll" style={country || event ? {display:'none'} : undefined}>
+    <dialog ref={chooser} className="oa-russia" aria-labelledby="oa-russia-title"
+      onClick={e=>{if(e.target===e.currentTarget)chooser.current?.close();}}>
+      <div>
+        <header><img src={countryFlags.ru} className="oa-flag" alt="" width={32}/>
+          <h2 id="oa-russia-title">Россия</h2>
+          <button type="button" aria-label="Закрыть" onClick={()=>chooser.current?.close()}><X size={19}/></button>
+        </header>
+        {groups.slice(1,3).map(({title,icon:Icon},i)=>
+          <button type="button" key={title} onClick={()=>selectRussian(i+1)}>
+            <Icon size={20}/>{title}<ChevronRight size={17}/>
+          </button>)}
+      </div>
+    </dialog>
+    <div ref={scroll} className="v2-scroll" style={country || event ? {display:'none'} : undefined}>
       <div className="v2-container">
         <h1 className="v2-page-title">Архив олимпиад</h1>
         <p className="v2-page-subtitle">{tab === 0 ? 'Выберите страну и год, чтобы посмотреть задания и решения.' : 'Выберите подборку, чтобы посмотреть задания и решения по годам.'}</p>
@@ -66,7 +95,7 @@ function ArchiveContent() {
             <h2>{r.title} <small>{r.countries.length}</small></h2>
             <div className="oa-countries">
               {r.countries.map(([code, name, source]) => (
-                <button key={code} type="button" onClick={() => setCountry({code, name})}>
+                <button key={code} type="button" onClick={() => openCountry({code, name})}>
                   <img className="oa-flag" src={countryFlags[code]} width={36} height={27} alt="" />
                   <span className="oa-country-info"><span>{name} <Score code={code}/></span>{source && <small>{source}</small>}</span>
                   <ChevronRight size={16} aria-hidden="true" />
@@ -78,7 +107,7 @@ function ArchiveContent() {
             onClick={() => { setRegion(''); setQuery(''); setFilter('all'); }}>Сбросить фильтры</button></p>}
           {total>0 && <React.Suspense fallback={<p role="status">Загружаем карту…</p>}>
             <ArchiveMap countries={results.flatMap(r=>r.countries.map(([code,name])=>({code,name})))}
-              open={setCountry}/>
+              open={openCountry}/>
           </React.Suspense>}
         </div> : <div className="oa-collections">
           {tab === 2 && <>

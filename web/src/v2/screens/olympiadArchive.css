@@ -149,3 +149,15 @@
   .oa-detail .oa-filters { margin:10px 0; }
   .oa-detail header { margin:12px 0; }
 }
+
+.oa-russia { margin:auto; padding:0; width:min(390px,92vw); color:var(--v2-ink); background:var(--v2-surface); border:1px solid var(--v2-border); border-radius:18px; box-shadow:0 20px 70px #0003; }
+.oa-russia::backdrop { background:#09132880; backdrop-filter:blur(4px); }
+.oa-russia>div { padding:20px; display:grid; gap:10px; }
+.oa-russia header,.oa-russia button { display:flex; align-items:center; gap:12px; }
+.oa-russia header { margin-bottom:8px; }
+.oa-russia h2 { font-size:21px; margin:0; }
+.oa-russia button { font:inherit; font-weight:600; color:inherit; cursor:pointer; padding:14px; background:var(--v2-surface-2); border:1px solid var(--v2-border); border-radius:11px; text-align:left; }
+.oa-russia header button { margin-left:auto; padding:7px; }
+.oa-russia button svg { flex:none; }
+.oa-russia button svg:last-child { margin-left:auto; }
+.oa-russia button:hover,.oa-russia button:focus-visible { color:var(--v2-accent-text); border-color:currentColor; }
