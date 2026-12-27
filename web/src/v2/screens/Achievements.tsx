@@ -1,6 +1,7 @@
+import {StreakCard,type Streak} from './Streak';
 import { Ranking } from './Ranking';
 import React, { useState } from 'react';
-import { Atom, Check, ChevronRight, FlaskConical, Globe2, Medal, Trophy, Zap, Link2, Award, Crown, Flag, Scale, Sparkles, Hexagon, Microscope, Beaker, Orbit, Gem, Compass, MapPin, Layers, GraduationCap, BookOpen, Target, Mountain, Star } from 'lucide-react';
+import { Flame, CalendarDays, Atom, Check, ChevronRight, FlaskConical, Globe2, Medal, Trophy, Zap, Link2, Award, Crown, Flag, Scale, Sparkles, Hexagon, Microscope, Beaker, Orbit, Gem, Compass, MapPin, Layers, GraduationCap, BookOpen, Target, Mountain, Star } from 'lucide-react';
 import { useProgress } from './archiveProgress';
 import { achievements, categories, paperCounts, type Catalog, type Chains } from './study';
 import './achievements.css';
@@ -10,17 +11,19 @@ const icons = [
   [FlaskConical,Hexagon,Microscope,Sparkles],
   [Atom,Beaker,Orbit,Gem],
   [Flag,Target,Trophy,MapPin,Globe2,Layers,GraduationCap,Compass,BookOpen],
+  [Flame,CalendarDays,Crown],
 ];
-export function Achievements({catalog, chains, open, rankReady}: {
+export function Achievements({catalog, chains, open, rankReady, practice}: {
+  practice: Streak;
   rankReady: boolean; catalog: Catalog; chains: Chains; open: (target: 'organic'|'inorganic'|'archive') => void;
 }) {
   const { marks, user, state, reload, signIn } = useProgress();
   const [filter,setFilter] = useState(0);
-  const { badges, earned, solved, countries } = achievements(catalog,chains,paperCounts(marks || new Map()));
+  const { badges, earned, solved, countries } = achievements(catalog,chains,paperCounts(marks || new Map()),practice.best);
   const archiveReady = !!marks;
   const total = badges.length;
   const pct = Math.round(100*earned/total);
-  const targets = ['organic','organic','inorganic','archive'] as const;
+  const targets = ['organic','organic','inorganic','archive','organic'] as const;
   return <div className="v2-scroll"><div className="v2-container ach">
     <h1 className="v2-page-title">Достижения</h1>
     <div className="ach-hero">
@@ -36,6 +39,7 @@ export function Achievements({catalog, chains, open, rankReady}: {
           <div key={label}><b>{n}</b>{label}</div>)}
       </div>
     </div>
+    <StreakCard value={practice}/>
     {user && <Ranking key={user.uid} user={user} ready={rankReady}/>}
     {!user && <p className="ach-note">Цепочки учитываются на этом устройстве. Войдите для синхронизации и достижений по олимпиадам. <button onClick={signIn}>Войти</button></p>}
     {user && state==='error' && <p role="alert" className="ach-note">Не удалось обновить архив. <button onClick={reload}>Повторить</button></p>}

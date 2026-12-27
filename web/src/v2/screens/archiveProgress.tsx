@@ -58,6 +58,7 @@ function useAccountProgress({ user, signIn, notify }: Account) {
     try {
       const result = await request(user, code, { key, solved: value });
       if (result.solved !== value) throw new Error('progress');
+      if(value) window.dispatchEvent(new Event('aufstieg-paper'));
       const next = new Set(solved);
       if (value) next.add(key); else next.delete(key);
       const updated = new Map(marks).set(code, next);

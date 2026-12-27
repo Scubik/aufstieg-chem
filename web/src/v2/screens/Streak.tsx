@@ -1,0 +1,107 @@
+import React, {useCallback,useEffect,useState} from 'react';
+import {Check,ChevronRight,Flame,Trophy} from 'lucide-react';
+import type {User} from 'firebase/auth';
+import './streak.css';
+
+const DAY=86400000;
+const date=()=>Math.floor((Date.now()+10800000)/DAY);
+const storage='aufstieg-guest-practice-v1';
+function localDays():number[] {
+  try {
+    const days=JSON.parse(localStorage.getItem(storage)||'[]');
+    return Array.isArray(days)?days.filter(Number.isInteger):[];
+  } catch {return [];}
+}
+
+export function measure(days:number[],today:number){
+  const done=new Set(days.filter(d=>d<=today));
+  let best=0,run=0,last=-2;
+  for(const d of [...done].sort((a,b)=>a-b)){
+    run=d===last+1?run+1:1;
+    best=Math.max(run,best);
+    last=d;
+  }
+  const current=last>=today-1?run:0;
+  const monday=today-((today+3)%7);
+  return {current,best,done,today,monday};
+}
+export function useStreak(user:User|null,ready:boolean){
+  const uid=user?.uid || '';
+  const [snapshot,setSnapshot]=useState<{uid:string;days:number[]}>();
+  const [error,setError]=useState('');
+  const [today,setToday]=useState(date);
+  const read=useCallback(async(chain=false)=>{
+    if(!ready)return;
+    const day=date(); setToday(day);
+    if(!user){
+      const days=localDays();
+      if(chain && !days.includes(day)){
+        days.push(day);
+        try {localStorage.setItem(storage,JSON.stringify(days));}catch{setError('Запись недоступна в этом браузере.');}
+      }
+      setSnapshot({uid,days});
+      return;
+    }
+    try{
+      const response=await fetch('https://aufstieg-visits.ribbedoleander256.chatgpt.site/progress',{
+        method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:chain,
+        headers:{Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({streak:true,chain}),
+      });
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(!Array.isArray(data.days))throw Error();
+      setSnapshot(old=>old?.uid===uid && old.days.length>data.days.length ? old : {uid,days:data.days});
+      setError('');
+    }catch{setError(chain?'Не удалось сохранить день занятия.':'Не удалось обновить серию.');}
+  },[user,uid,ready]);
+  useEffect(()=>{
+    const refresh=(event?:Event)=>{if(event instanceof StorageEvent && event.key!==storage)return;setToday(date());if(!document.hidden)void read();};
+    const timer=setInterval(()=>setToday(date()),30000);
+    refresh();
+    window.addEventListener('storage',refresh);
+    window.addEventListener('aufstieg-paper',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      clearInterval(timer);
+      window.removeEventListener('storage',refresh);
+      window.removeEventListener('aufstieg-paper',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[read]);
+  return {...measure(snapshot?.uid===uid?snapshot.days:[],today),error,read,loaded:snapshot?.uid===uid,guest:!uid};
+}
+export type Streak = ReturnType<typeof useStreak>;
+function duration(n:number){
+  return n+' '+(n%100>=11&&n%100<=14?'дней':n%10===1?'день':[2,3,4].includes(n%10)?'дня':'дней');
+}
+export function StreakCard({value:s,open}:{value:Streak;open?:()=>void}){
+  const complete=s.done.has(s.today);
+  const goal=[3,7,30].find(n=>n>s.best);
+  return <section className="practice" aria-label="Серия занятий">
+    <div className="practice-row">
+      <div className="practice-info">
+        <span className="practice-flame"><Flame size={27} fill="currentColor"/></span>
+        <div><strong>{!s.loaded?'Серия занятий':s.current?duration(s.current)+' подряд':'Начните серию'}</strong>
+          <div className="practice-best"><Trophy size={14}/>Рекорд · {s.loaded?duration(s.best):'—'}</div></div>
+      </div>
+      <div className="practice-week">
+        {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((name,i)=>{
+          const day=s.monday+i,done=s.done.has(day);
+          return <div key={name} data-done={done} aria-current={day===s.today?'date':undefined}
+            aria-label={name+(done?' · занятие засчитано':'')}><small>{name}</small>
+            <b>{done?<Check size={16}/>:new Date(day*DAY).getUTCDate()}</b></div>;
+        })}
+      </div>
+      {open?<button onClick={open}>Достижения <ChevronRight size={16}/></button>:
+        <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все три награды получены'}</span>}
+    </div>
+    <div className="practice-tip">
+      {s.error?<>{s.error} <button onClick={()=>void s.read(s.error.includes('сохранить'))}>Повторить</button></>:
+        !s.loaded?'Загружаем серию…':complete?'Сегодняшнее занятие засчитано. Продолжайте завтра!':
+        'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады')+' до полуночи по Москве.'}
+      {!open && <div>Одно занятие в день продлевает серию. После пропуска серия начинается заново, рекорд и награды остаются.
+        {s.guest?' Гостевая серия хранится только в этом браузере.':''}</div>}
+    </div>
+  </section>;
+}

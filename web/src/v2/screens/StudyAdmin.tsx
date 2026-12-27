@@ -30,6 +30,7 @@ export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
   const result = useMemo(()=>{
     if (!data) return;
     const people = new Map(accounts.map(a=>[a.uid,a]));
+    const records = new Map((data.streaks || []).map(r=>[r.uid,r.best] as const));
     const snapshots = new Map(data.chains.map(a=>[a.uid,a]));
     const papers = new Map<string,Papers>();
     const archive = contests.map(c=>({...c,solved:0,users:0,guest:0,member:0,questions:0,answers:0}));
@@ -54,13 +55,13 @@ export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
       c.solved+=n;
       c.users++;
     }
-    const ids = new Set([...people.keys(),...snapshots.keys(),...papers.keys()]);
+    const ids = new Set([...people.keys(),...snapshots.keys(),...papers.keys(),...records.keys()]);
     const users = [...ids].map(uid=>{
       const a=people.get(uid);
       const solved = papers.get(uid) || new Map<string,number>();
       const chains = a?.completedIds && a.inorganicCompletedIds ?
         chainCounts(catalog,a.completedIds,a.inorganicCompletedIds) : snapshots.get(uid);
-      const stats = achievements(catalog,chains || {organic:0,inorganic:0},solved);
+      const stats = achievements(catalog,chains || {organic:0,inorganic:0},solved,records.get(uid)||0);
       return {uid, name:a?.displayName || a?.email || uid, email:a?.email, chains, papers:solved,...stats};
     }).sort((a,b)=>b.earned-a.earned || b.solved-a.solved);
     const awards = achievements(catalog,{organic:0,inorganic:0},new Map()).badges.map((b,i)=>({

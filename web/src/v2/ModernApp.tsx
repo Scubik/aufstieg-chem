@@ -1,3 +1,4 @@
+import {useStreak,StreakCard} from './screens/Streak';
 import { Ranking } from './screens/Ranking';
 import { Achievements } from './screens/Achievements';
 import { ArchiveProgress } from './screens/archiveProgress';
@@ -252,6 +253,7 @@ export const ModernApp: React.FC = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   useTraffic(authUser, authReady);
+  const practice = useStreak(authUser,authReady);
   const [authBusy, setAuthBusy] = useState(false);
   const [rankSynced,setRankSynced] = useState('');
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
@@ -506,12 +508,13 @@ export const ModernApp: React.FC = () => {
   },[authUser,syncStatus,status,chainTotals.organic,chainTotals.inorganic]);
   const notifyChain = useCallback((key:'organic'|'inorganic',id:string)=>{
     if (!studyCatalog[key].has(id)) return;
+    void practice.read(true);
     const next = {...chainTotals,[key]:chainTotals[key]+1};
     const opened = achievements(studyCatalog,next,new Map()).badges.filter(b=>b.earned && b.group!==3);
     const prev = achievements(studyCatalog,chainTotals,new Map()).badges.filter(b=>b.earned);
     const titles = opened.filter(b=>!prev.some(p=>p.title===b.title)).map(b=>b.title);
     if (titles.length) showToast('Получено · '+titles.join(', '));
-  },[studyCatalog,chainTotals,showToast]);
+  },[studyCatalog,chainTotals,showToast,practice.read]);
   const activeChainRevealedKeys = useMemo(() => {
     const out = new Set<string>();
     if (!activeChainId) return out;
@@ -1959,6 +1962,7 @@ export const ModernApp: React.FC = () => {
         <main className="v2-stage">
           {section === 'overview' && (
             <OverviewScreenV2
+              practice={<StreakCard value={practice} open={()=>setSection('achievements')}/>}
               allItems={allItems}
               inorganicItems={inorganicItems}
               completedOrganic={completed}
@@ -2064,7 +2068,7 @@ export const ModernApp: React.FC = () => {
             <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем рейтинг…'}</p>)}
           {section === 'achievements' && (status==='ready' ?
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
-              <Achievements rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
+              <Achievements practice={practice} rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'calendar' && <OlympiadCalendar/>}
           {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}

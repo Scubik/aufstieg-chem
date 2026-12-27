@@ -10,7 +10,7 @@
 .oc-toolbar label { flex:1 1 210px; color:var(--muted); }
 .oc-toolbar input { flex:1; min-width:0; color:var(--v2-ink); font:inherit; background:none; border:none; outline:none; }
 .oc-toolbar label:focus-within { border-color:var(--blue); }
-.oc-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(300px,29%,375px); gap:24px; align-items:start; }
+.oc-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(355px,44%,555px); gap:20px; align-items:start; }
 .oc main { grid-area:1/1; min-width:0; }
 .oc aside { grid-area:1/2; position:sticky; top:12px; }
 .oc-month,.oc article,.oc-empty { border:1px solid var(--line); border-radius:17px; background:var(--v2-surface); }
@@ -20,16 +20,16 @@
 .oc-nav button:enabled:hover,.oc .oc-star:hover { background:var(--v2-surface-2); color:var(--blue); }
 .oc-grid { display:grid; grid-template-columns:repeat(7,1fr); margin:14px 0; gap:3px; text-align:center; font-size:14px; font-variant-numeric:tabular-nums; }
 .oc-grid>span { color:var(--muted); font-size:12px; padding-bottom:5px; }
-.oc-grid button { min-height:36px; border-radius:10px; position:relative; }
+.oc-grid button { min-height:clamp(43px,4.2vw,65px); border-radius:10px; position:relative; }
 .oc-grid button:enabled { font-weight:650; background:color-mix(in srgb,var(--blue) 7%,transparent); }
 .oc-grid button[aria-current=date] { outline:1px solid var(--blue); opacity:1; }
 .oc-grid button[aria-pressed=true],.oc-grid button:enabled:hover,.oc-tabs button[aria-pressed=true] { background:var(--v2-btn-primary-bg); color:white; }
-.oc-grid button span { position:absolute; bottom:3px; display:flex; gap:2px; left:0; right:0; justify-content:center; }
+.oc-grid button span { position:absolute; bottom:5px; display:flex; gap:2px; left:0; right:0; justify-content:center; }
 .oc [data-type="0"] { --tone:#0ca887; }
 .oc [data-type="1"] { --tone:#d99115; }
 .oc [data-type="2"] { --tone:#5288f6; }
 .oc [data-type="3"] { --tone:#a076ee; }
-.oc i { width:5px; height:5px; background:var(--tone); border-radius:50%; }
+.oc i { width:6px; height:6px; background:var(--tone); border-radius:50%; }
 .oc-legend { display:grid; grid-template-columns:1fr 1fr; gap:9px; border-top:1px solid var(--line); padding:14px 0; font-size:12px; color:var(--muted); }
 .oc-legend span { gap:7px; }
 .oc-legend i { width:8px; height:8px; }
@@ -46,20 +46,20 @@
 .oc h2 { font-size:19px; margin:24px 0 12px; }
 .oc h2::first-letter { text-transform:uppercase; }
 .oc h2 small { margin-left:6px; color:var(--muted); font-size:13px; }
-.oc article { display:grid; grid-template-columns:58px minmax(0,1fr) 32px; gap:12px 16px; padding:18px; margin-bottom:12px; }
+.oc article { display:grid; grid-template-columns:46px minmax(0,1fr) 32px; gap:7px 11px; padding:12px 14px; margin-bottom:9px; }
 .oc article[data-next=true] { border-color:color-mix(in srgb,var(--tone) 56%,var(--line)); }
-.oc-stamp { display:grid; align-content:center; justify-items:center; height:64px; border-radius:13px; color:color-mix(in srgb,var(--tone) 70%,var(--v2-ink)); background:color-mix(in srgb,var(--tone) 12%,transparent); }
-.oc-stamp b { font-size:24px; line-height:1.1; }
+.oc-stamp { display:grid; align-content:center; justify-items:center; height:52px; border-radius:13px; color:color-mix(in srgb,var(--tone) 70%,var(--v2-ink)); background:color-mix(in srgb,var(--tone) 12%,transparent); }
+.oc-stamp b { font-size:21px; line-height:1.1; }
 .oc-stamp span { font-size:12px; text-transform:uppercase; font-weight:600; margin-top:3px; }
 .oc-tags,.oc-when { flex-wrap:wrap; gap:6px 10px; }
 .oc-tags { font-size:12px; font-weight:500; color:var(--muted); }
 .oc-tags strong { color:color-mix(in srgb,var(--tone) 70%,var(--v2-ink)); }
-.oc h3 { font-size:19px; line-height:1.25; letter-spacing:-.3px; margin:6px 0; }
+.oc h3 { font-size:16px; line-height:1.25; letter-spacing:-.2px; margin:3px 0; }
 .oc-label { font-size:14px; color:var(--v2-ink-2); line-height:1.4; }
-.oc-when { margin-top:9px; font-size:14px; font-weight:600; }
+.oc-when { margin-top:4px; font-size:13px; font-weight:600; }
 .oc-when b { font-size:12px; color:var(--blue); }
 .oc .oc-star[aria-pressed=true] { color:var(--blue); }
-.oc footer { grid-column:2/-1; border-top:1px solid var(--line); padding-top:12px; flex-wrap:wrap; font-weight:600; font-size:13px; gap:15px; }
+.oc footer { grid-column:2/-1; border-top:1px solid var(--line); padding-top:7px; flex-wrap:wrap; font-weight:600; font-size:12px; gap:15px; }
 .oc footer a,.oc footer button { text-decoration:none; color:var(--blue); gap:5px; }
 .oc footer button { margin-left:auto; }
 .oc footer a:hover,.oc footer button:hover { text-decoration:underline; }
@@ -68,7 +68,7 @@
   .oc aside,.oc main { grid-area:auto; position:static; }
   .oc-month { padding:12px; }
   .oc-grid { margin:8px 0; }
-  .oc-grid button { min-height:32px; }
+  .oc-grid button { min-height:40px; }
   .oc-legend { display:flex; flex-wrap:wrap; padding:8px 0; justify-content:space-between; }
 }
 @media(max-width:640px){
@@ -91,4 +91,31 @@
   .oc-tags { font-size:11px; }
   .oc-legend { font-size:11px; gap:4px; }
   .oc-legend span { gap:4px; }
+}
+
+.oc .oc-contest { flex:1 1 200px; min-width:0; max-width:320px; font-weight:600; text-overflow:ellipsis; }
+.oc .oc-toolbar label { min-width:0; flex-basis:160px; }
+.oc .oc-months { display:flex; flex-wrap:wrap; gap:5px; margin-top:12px; }
+.oc-months button { border-radius:8px; background:var(--v2-surface-2); padding:6px 10px; font-size:12px; text-transform:capitalize; }
+.oc .oc-months button[aria-pressed=true] { color:white; background:var(--v2-btn-primary-bg); }
+.oc .oc-date { text-align:left; }
+.oc-date svg { flex:none; }
+.oc .oc-body p { margin-top:4px; font-size:12px; }
+.oc .oc-grid { font-size:16px; }
+.oc .oc-nav b { font-size:19px; }
+.oc .oc-nav button { height:36px; width:36px; }
+@media(max-width:1100px){
+  .oc footer { grid-column:1/-1; }
+  .oc-tabs button { font-size:12px; padding:9px 5px; }
+}
+@media(min-width:641px) and (max-width:950px){
+  .oc aside { width:100%; max-width:500px; justify-self:center; }
+}
+@media(max-width:640px){
+  .oc .oc-contest { grid-column:1/-1; max-width:100%; width:100%; font-size:14px; padding:0 10px; }
+  .oc .oc-grid { font-size:14px; }
+  .oc h2 { margin-top:12px; }
+  .oc article { padding:10px; gap:6px 9px; }
+  .oc h3 { font-size:15px; }
+  .oc .oc-tabs button { padding:9px 2px; }
 }

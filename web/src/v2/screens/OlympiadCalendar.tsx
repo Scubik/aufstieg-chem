@@ -29,7 +29,9 @@ function saveEvent(e:Round) {
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 
+const olympiads=[...new Map(events.map(e=>[String(e.id),e.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
 export function OlympiadCalendar(){
+  const [contest,setContest]=useState('');
   const [now,setNow]=useState(nowMSK);
   const today=now.slice(0,10);
   const [month,setMonth]=useState(clampMonth(today.slice(0,7)));
@@ -52,7 +54,7 @@ export function OlympiadCalendar(){
     setSaved(next);
     try {localStorage.setItem(key,JSON.stringify(next));} catch {setVolatile(true);}
   };
-  const filter=events.filter(e=>(!level||e.level===+level)&&(!grade||e.grade<=+grade)&&
+  const filter=events.filter(e=>(!contest||String(e.id)===contest)&&(!level||e.level===+level)&&(!grade||e.grade<=+grade)&&
     (!kind||e.kind===+kind)&&normalize(e.name+' '+e.label+' '+(e.note||'')).includes(normalize(query))&&
     (mode!==2||saved.includes(e.key)));
   const onDay=(d:string)=>filter.filter(e=>e.start<=d&&e.end>=d);
@@ -63,11 +65,23 @@ export function OlympiadCalendar(){
   const totalDays=+shift(next+'-01',-1).slice(-2);
   const choose=(date:string)=>{setDay(day===date?'':date);};
   const move=(m:string)=>{setMonth(m);setDay('');};
-  const reset=()=>{setQuery('');setLevel('');setGrade('');setKind('');setMode(1);setDay('');};
+  const pick=(id:string)=>{
+    setContest(id);
+    setDay('');
+    if (!id) {setMode(0);setMonth(clampMonth(today.slice(0,7)));return;}
+    setQuery('');setKind('');setGrade('');setLevel('');setMode(1);
+    const matches=events.filter(e=>String(e.id)===id);
+    setMonth((matches.find(e=>finish(e)>=now)||matches[0]).start.slice(0,7));
+  };
+  const reset=()=>{setContest('');setQuery('');setLevel('');setGrade('');setKind('');setMode(1);setDay('');};
   const upcoming=filter.find(e=>finish(e)>=now);
   return <div className="v2-scroll"><div className="v2-container oc">
     <div className="oc-title"><h1 className="v2-page-title">Календарь олимпиад</h1><span>2026 / 27</span></div>
     <div className="oc-toolbar">
+      <select className="oc-contest" aria-label="Олимпиада" value={contest} onChange={e=>pick(e.target.value)}>
+        <option value="">Все олимпиады</option>
+        {olympiads.map(([id,name])=><option key={id} value={id}>{name}</option>)}
+      </select>
       <label><Search size={17}/><input aria-label="Поиск олимпиад" type="search" placeholder="Найти олимпиаду" value={query} onChange={e=>{setQuery(e.target.value);setDay('');}}/></label>
       <select aria-label="Класс" value={grade} onChange={e=>{setGrade(e.target.value);setDay('');}}><option value="">Все классы</option>
         {[5,6,7,8,9,10,11].map(n=><option key={n} value={n}>{n} класс</option>)}</select>
@@ -84,6 +98,8 @@ export function OlympiadCalendar(){
             <b>{monthName(start)}</b>
             <button disabled={month===last} aria-label="Следующий месяц" onClick={()=>move(next)}><ChevronRight size={17}/></button>
           </div>
+          {contest && <div className="oc-months">{[...new Set(filter.map(e=>e.start.slice(0,7)))].map(m=>
+            <button key={m} aria-pressed={month===m} onClick={()=>move(m)}>{monthName(m+'-01')}</button>)}</div>}
           <div className="oc-grid">
             {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><span key={d}>{d}</span>)}
             {Array.from({length:totalDays},(_,i)=>{
@@ -96,13 +112,14 @@ export function OlympiadCalendar(){
             })}
           </div>
           <div className="oc-legend">{types.map((t,i)=><span key={t}><i data-type={i}/>{t}</span>)}</div>
-          <button className="oc-today" onClick={()=>{move(clampMonth(today.slice(0,7)));setMode(0);}}>К ближайшим событиям</button>
+          <button className="oc-today" onClick={()=>{move(clampMonth((filter.find(e=>finish(e)>=now)?.start||today).slice(0,7)));setMode(0);}}>К ближайшим событиям</button>
         </div>
         <p>Время московское. Даты сверены 27 декабря 2026 года. Перед поездкой проверьте расписание у организатора.</p>
       </aside>
       <main>
         <div className="oc-tabs">{['Ближайшие','Весь сезон','Избранное'].map((t,i)=><button key={t} aria-pressed={mode===i&&(!day||i===2)}
           onClick={()=>{setMode(i);setDay('');}}>{i===2&&<Bookmark size={14}/>}{t}{i===2&&saved.length>0?' · '+saved.length:''}</button>)}</div>
+        {contest && <button className="oc-date" onClick={()=>pick('')} aria-label="Сбросить выбор олимпиады">{olympiads.find(([id])=>id===contest)?.[1]} · {list.length} <X size={15}/></button>}
         {mode===2 && <p>{volatile?'Закладки доступны до закрытия страницы.':'Избранное хранится в этом браузере.'}</p>}
         {day && <button className="oc-date" onClick={()=>setDay('')}>{format(day)} · {day.slice(0,4)} <X size={15}/></button>}
         {!list.length && <div className="oc-empty">{mode===2&&!saved.length?'Нажмите на закладку у события, чтобы сохранить его здесь.':'Подходящих событий нет.'}
@@ -117,8 +134,8 @@ export function OlympiadCalendar(){
               <div className="oc-stamp"><b>{+e.start.slice(-2)}</b><span>{new Date(e.start).toLocaleDateString('ru',{weekday:'short',timeZone:'UTC'})}</span></div>
               <div className="oc-body">
                 <div className="oc-tags"><strong>{types[e.kind]}</strong>{e.level!==0&&<span>{levels[e.level]}</span>}<span>{e.grade}–11 кл.</span></div>
-                <h3>{e.name}</h3>
-                <div className="oc-label">{e.label}</div>
+                <h3>{contest?e.label:e.name}</h3>
+                {!contest && <div className="oc-label">{e.label}</div>}
                 <div className="oc-when">{dateText(e)}{e.time?' · '+e.time+' мск':''}
                   {!past && days<=7 && <b>{days<0?'Идёт сейчас':days===0?'Сегодня':days===1?'Завтра':'Через '+days+' дн.'}</b>}
                 </div>

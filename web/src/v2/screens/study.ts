@@ -5,7 +5,7 @@ import { totals } from './archiveTotals';
 export type Catalog = { organic: Set<string>; inorganic: Set<string> };
 export type Chains = { organic: number; inorganic: number };
 export type Papers = Map<string, number>;
-export const categories = ['Цепочки','Органика','Неорганика','Олимпиады'] as const;
+export const categories = ['Цепочки','Органика','Неорганика','Олимпиады','Серия занятий'] as const;
 export type Badge = { title: string; description: string; group: number; value: number; goal: number; earned: boolean };
 
 const sectionNames = ['ВсОШ','Перечневые','Международные'];
@@ -28,7 +28,7 @@ export function paperCounts(marks: Map<string,Set<string>>) {
   return counts;
 }
 
-export function achievements(catalog: Catalog, chains: Chains, papers: Papers) {
+export function achievements(catalog: Catalog, chains: Chains, papers: Papers, best=0) {
   const badges: Badge[] = [];
   const { organic, inorganic } = chains;
   const sum = organic + inorganic;
@@ -71,5 +71,8 @@ export function achievements(catalog: Catalog, chains: Chains, papers: Papers) {
   add(3,'Широкий кругозор','Решить варианты пяти перечневых олимпиад',listed,5);
   add(3,'Международный класс','Решить 10 международных вариантов',world,10);
   add(3,'От корки до корки','Решить все варианты одной подборки',complete,1);
+  add(4,'Искра','Заниматься 3 дня подряд',best,3);
+  add(4,'Неделя в ритме','Заниматься 7 дней подряд',best,7);
+  add(4,'Мастер постоянства','Заниматься 30 дней подряд',best,30);
   return { badges, solved, countries, earned:badges.filter(b=>b.earned).length };
 }

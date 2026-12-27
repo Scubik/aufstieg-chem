@@ -275,6 +275,7 @@ export async function saveNote(user:User,audience:Audience,uid:string,note:strin
 }
 
 export type StudyReport = {
+  streaks?:{uid:string;best:number}[];
   views: {audience: Audience; material: string; opens: number}[];
   rows: {uid: string; contest:string; solved:number}[];
   chains: {uid: string; organic:number; inorganic:number}[];
@@ -285,7 +286,7 @@ export async function fetchStudy(user: User, signal: AbortSignal) {
   const data: StudyReport = {views:[],rows:[],chains:[]};
   do {
     const page = await (await post('report',{study:true,cursor},user,signal)).json();
-    if (!cursor) { data.views=page.views; data.chains=page.chains; }
+    if (!cursor) { data.views=page.views; data.chains=page.chains; data.streaks=page.streaks; }
     data.rows.push(...page.rows);
     cursor = page.next;
   } while (cursor && !signal.aborted);

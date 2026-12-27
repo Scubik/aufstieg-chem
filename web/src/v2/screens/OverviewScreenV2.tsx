@@ -25,6 +25,7 @@ import { ChemDiagramImage } from '../../components/ChemDiagramImage';
 import { ElementPixelIcon } from '../components/ElementPixelIcon';
 
 interface OverviewScreenV2Props {
+  practice?:React.ReactNode;
   allItems: CatalogItem[];
   inorganicItems: InorganicChainMeta[];
   completedOrganic: Set<string>;
@@ -76,6 +77,7 @@ for (const gal of ELEMENT_GALAXIES) {
 }
 
 export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
+  practice,
   allItems,
   inorganicItems,
   completedOrganic,
@@ -334,6 +336,7 @@ export const OverviewScreenV2: React.FC<OverviewScreenV2Props> = ({
           </div>
         </section>
 
+        {practice}
         {/* Primary Dual Study Tracks */}
         <section className="v2-tracks-grid">
           {/* Organic Total Synthesis Deck */}
