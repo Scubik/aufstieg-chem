@@ -605,8 +605,6 @@ export const ModernApp: React.FC = () => {
     const list = allItems.filter((item) => {
       if (filter === 'drugs' && !item.isDrug) return false;
       if (filter === 'natural' && item.isDrug) return false;
-      if (years.from && item.yearInt < years.from) return false;
-      if (years.to && (!item.yearInt || item.yearInt > years.to)) return false;
       if (stages.from && item.stepCount < stages.from) return false;
       if (stages.to && (!item.stepCount || item.stepCount > stages.to)) return false;
       if (!q) return true;
@@ -656,13 +654,21 @@ export const ModernApp: React.FC = () => {
     });
 
     return list;
-  }, [allItems, query, filter, sort, years, stages, rxnChains, organicSearchedRxns, organicRxnExact]);
+  }, [allItems, query, filter, sort, stages, rxnChains, organicSearchedRxns, organicRxnExact]);
 
-  const filteredCatalog = useMemo(() => {
+  const catalogByStatus = useMemo(() => {
     if (organicStudyFilter === 'all') return sortedCatalog;
     if (organicStudyFilter === 'favorites') return sortedCatalog.filter(item => favorites.has(item.path));
     return sortedCatalog.filter(item => completed.has(item.path) === (organicStudyFilter === 'done'));
   }, [sortedCatalog, organicStudyFilter, completed, favorites]);
+
+  // Moving a year thumb only narrows the already ordered results.
+  const filteredCatalog = useMemo(() => {
+    if (!years.from && !years.to) return catalogByStatus;
+    const min = years.from ?? 1;
+    const max = years.to ?? Infinity;
+    return catalogByStatus.filter(item => item.yearInt >= min && item.yearInt <= max);
+  }, [catalogByStatus, years]);
 
   const recentOrganic = useMemo(() => {
     const out: Array<{ item: CatalogItem; history: HistoryEntry }> = [];

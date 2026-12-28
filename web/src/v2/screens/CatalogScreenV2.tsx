@@ -10,23 +10,94 @@ export type OrganicStudyFilter = 'all' | 'todo' | 'favorites' | 'done';
 type CatalogLayout = 'gallery' | 'list';
 export type CatalogRange = { from?: number; to?: number };
 
-const RangePicker = React.memo(function RangePicker({ kind, options, range, onChange }: {
-  kind: 'years' | 'steps';
+interface RangeProps {
   options: number[];
   range: CatalogRange;
   onChange: (range: CatalogRange) => void;
-}) {
-  const years = kind === 'years';
-  const label = years ? 'Год публикации' : 'Количество стадий';
-  const shortLabel = years ? 'Год' : 'Стадии';
-  const reset = years ? 'Сбросить период' : 'Сбросить диапазон стадий';
+}
+
+const YearPicker = React.memo(function YearPicker({ options, range, onChange }: RangeProps) {
+  const rail = useRef<HTMLDivElement>(null);
+  if (!options.length) return null;
+  const min = Math.min(...options);
+  const max = Math.max(...options);
+  const from = range.from ?? min;
+  const to = range.to ?? max;
+  const span = max - min || 1;
+  const active = Boolean(range.from || range.to);
+
+  function update(bound: keyof CatalogRange, year: number) {
+    const next = bound === 'from'
+      ? Math.max(min, Math.min(to, year))
+      : Math.min(max, Math.max(from, year));
+    // At the outer stops the filter is open, including undated items at full width.
+    const value = next === (bound === 'from' ? min : max) ? undefined : next;
+    if (range[bound] !== value) onChange({ ...range, [bound]: value });
+  }
+
+  function field(bound: keyof CatalogRange, value: number) {
+    return (
+      <input key={bound + value} className="v2-year-value" type="text" inputMode="numeric"
+        aria-label={bound === 'from' ? 'Год публикации с' : 'Год публикации по'}
+        maxLength={4} defaultValue={value} onFocus={event => event.target.select()}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            event.currentTarget.value = String(value);
+          }
+          if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
+        }}
+        onBlur={event => {
+          const text = event.currentTarget.value.trim();
+          event.currentTarget.value = String(value);
+          if (!text) update(bound, bound === 'from' ? min : max);
+          else if (/^\d{4}$/.test(text)) update(bound, Number(text));
+        }} />
+    );
+  }
+
+  function jumpToYear(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || !rail.current) return;
+    const { left, width } = rail.current.getBoundingClientRect();
+    const offset = (event.clientX - left) / width;
+    const lower = offset * span < (from + to) / 2 - min;
+    // Each thumb travels the width of the inner rail, offset by half a thumb.
+    const shift = (lower ? 1 : -1) * (event.currentTarget.clientWidth - width) / 4;
+    update(lower ? 'from' : 'to', min + Math.round((offset + shift / width) * span));
+  }
+
+  return (
+    <div className={`v2-year-picker ${active ? 'active' : ''}`} role="group" aria-label="Год публикации">
+      <div className="v2-year-heading">
+        {field('from', from)}
+        <span>Год публикации</span>
+        {active && <button type="button" className="v2-range-reset" onClick={() => onChange({})}
+          aria-label="Сбросить период" title="Сбросить период"><X size={13} /></button>}
+        {field('to', to)}
+      </div>
+      <div className="v2-year-track" onClick={jumpToYear}>
+        <div className="v2-year-rail" ref={rail}>
+          <div style={{ left: `${100 * (from - min) / span}%`, right: `${100 * (max - to) / span}%` }} />
+        </div>
+        <input type="range" min={min} max={max} value={from} aria-label="Начало периода"
+          aria-valuemax={to} onChange={event => update('from', event.target.valueAsNumber)} />
+        <input type="range" min={min} max={max} value={to} aria-label="Конец периода"
+          aria-valuemin={from} onChange={event => update('to', event.target.valueAsNumber)} />
+      </div>
+    </div>
+  );
+});
+
+const StagePicker = React.memo(function StagePicker({ options, range, onChange }: RangeProps) {
+  const label = 'Количество стадий';
+  const reset = 'Сбросить диапазон стадий';
   const hasRange = Boolean(range.from || range.to);
   return (
     <div className={`v2-catalog-range ${hasRange ? 'active' : ''}`} role="group" aria-label={label}>
-      <span className="v2-range-label">{shortLabel}</span>
+      <span className="v2-range-label">Стадии</span>
       {(['from', 'to'] as const).map((bound, idx) => {
         const start = bound === 'from';
-        const prefix = years ? (start ? 'с' : 'по') : (start ? 'от' : 'до');
+        const prefix = start ? 'от' : 'до';
         return (
           <React.Fragment key={bound}>
             {idx === 1 && <span className="v2-range-sep" aria-hidden="true">–</span>}
@@ -248,10 +319,8 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
           </select>
           <ChevronDown size={13} className="v2-sort-icon-right" aria-hidden="true" />
         </label>
-        <div className="v2-catalog-ranges">
-          <RangePicker kind="years" options={publicationYears} range={years} onChange={onYears} />
-          <RangePicker kind="steps" options={stepCounts} range={stages} onChange={onStages} />
-        </div>
+        <YearPicker options={publicationYears} range={years} onChange={onYears} />
+        <StagePicker options={stepCounts} range={stages} onChange={onStages} />
         <span className="v2-publication-count" role="status">
           {displayItems.length.toLocaleString('ru')} из {totalCount.toLocaleString('ru')}
         </span>
