@@ -9,13 +9,22 @@ Run from repository root:
   python web/scripts/prepare_data.py
 """
 
+import io
 import json
+import lzma
 import os
 import shutil
 import sqlite3
 from pathlib import Path
 
 MAX_CHUNK_BYTES = 45 * 1024 * 1024  # 45 MB (well below GitHub's 50 MB warning / 100 MB hard limit)
+
+
+def main_step_count(blob: bytes) -> int:
+    # Match the main sequence in cbydDecoder.ts without counting nested routes.
+    with lzma.LZMAFile(io.BytesIO(blob)) as stream:
+        size = int.from_bytes(stream.read(4), "little")
+        return len(json.loads(stream.read(size))["steps"])
 
 
 def main() -> None:
@@ -88,6 +97,7 @@ def main() -> None:
                     "c": chunk_idx,
                     "o": offset,
                     "l": blen,
+                    "s": main_step_count(blob),
                 }
             else:
                 entry = {
@@ -100,6 +110,7 @@ def main() -> None:
                     "c": -1,
                     "o": 0,
                     "l": 0,
+                    "s": 0,
                 }
             catalog_entries.append(entry)
     finally:
@@ -108,7 +119,7 @@ def main() -> None:
         conn.close()
 
     manifest = {
-        "version": 1,
+        "version": 2,
         "chunks": [f"pack_{i:02d}.bin" for i in range(len(chunk_sizes))],
         "chunkSizes": chunk_sizes,
         "items": catalog_entries,

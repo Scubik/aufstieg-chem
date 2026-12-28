@@ -8,6 +8,44 @@ import { MoleculeGalleryCard } from '../components/MoleculeGalleryCard';
 
 export type OrganicStudyFilter = 'all' | 'todo' | 'favorites' | 'done';
 type CatalogLayout = 'gallery' | 'list';
+export type CatalogRange = { from?: number; to?: number };
+
+const RangePicker = React.memo(function RangePicker({ kind, options, range, onChange }: {
+  kind: 'years' | 'steps';
+  options: number[];
+  range: CatalogRange;
+  onChange: (range: CatalogRange) => void;
+}) {
+  const years = kind === 'years';
+  const label = years ? 'Год публикации' : 'Количество стадий';
+  const reset = years ? 'Сбросить период' : 'Сбросить диапазон стадий';
+  return (
+    <div className="v2-catalog-range" role="group" aria-label={label}>
+      <span>{years ? <>Год<span> публикации</span></> : 'Стадии'}</span>
+      {(['from', 'to'] as const).map(bound => {
+        const start = bound === 'from';
+        const prefix = years ? (start ? 'с' : 'по') : (start ? 'от' : 'до');
+        return (
+          <label key={bound}>{prefix}
+            <select aria-label={`${label} ${prefix}`} value={range[bound] ?? ''}
+              onChange={event => onChange({ ...range, [bound]: Number(event.target.value) || undefined })}>
+              <option value="">—</option>
+              {options.map(n => (
+                <option key={n} value={n} disabled={start ? n > (range.to ?? Infinity) : n < (range.from ?? 0)}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+      {(range.from || range.to) && (
+        <button type="button" className="v2-icon-btn" onClick={() => onChange({})}
+          aria-label={reset} title={reset}><X size={15} /></button>
+      )}
+    </div>
+  );
+});
 
 interface CatalogScreenV2Props {
   items: CatalogItem[];
@@ -16,12 +54,12 @@ interface CatalogScreenV2Props {
   filter: CatalogFilter;
   sort: SortOption;
   onSort: (sort: SortOption) => void;
-  years: number[];
-  yearFrom: number;
-  yearTo: number;
-  onYearFrom: (year: number) => void;
-  onYearTo: (year: number) => void;
-  onResetYears: () => void;
+  publicationYears: number[];
+  years: CatalogRange;
+  onYears: (range: CatalogRange) => void;
+  stepCounts: number[];
+  stages: CatalogRange;
+  onStages: (range: CatalogRange) => void;
   studyFilter: OrganicStudyFilter;
   favorites: Set<string>;
   completed: Set<string>;
@@ -46,12 +84,12 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   filter,
   sort,
   onSort,
+  publicationYears,
   years,
-  yearFrom,
-  yearTo,
-  onYearFrom,
-  onYearTo,
-  onResetYears,
+  onYears,
+  stepCounts,
+  stages,
+  onStages,
   studyFilter,
   favorites,
   completed,
@@ -137,7 +175,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
     const el = listRef.current;
     if (el) el.scrollTop = 0;
     setScrollTop(0);
-  }, [query, filter, sort, studyFilter, layout, yearFrom, yearTo]);
+  }, [query, filter, sort, studyFilter, layout, years, stages]);
 
   useEffect(() => {
     if (randomScrollRequest > lastHandledReq.current && selectedRandomPath) {
@@ -179,14 +217,6 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   const topPad = startRow * gridMetrics.rowPitch;
   const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
 
-  // Keep the year lists stable while scrolling the virtualized gallery.
-  const startOptions = useMemo(() => years.map(year => (
-    <option key={year} disabled={yearTo > 0 && year > yearTo}>{year}</option>
-  )), [years, yearTo]);
-  const endOptions = useMemo(() => years.map(year => (
-    <option key={year} disabled={year < yearFrom}>{year}</option>
-  )), [years, yearFrom]);
-
   return (
     <div className="v2-catalog-shell">
       <div className="v2-publications">
@@ -197,31 +227,16 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
             <option value="name_asc">По названию</option>
             <option value="year_desc">Сначала новые</option>
             <option value="year_asc">Сначала ранние</option>
+            <option value="steps_asc">Сначала короткие</option>
+            <option value="steps_desc">Сначала длинные</option>
             <option value="author_asc">По автору</option>
             <option value="named_desc">Больше именных реакций</option>
             <option value="named_asc">Меньше именных реакций</option>
           </select>
         </label>
-        <div className="v2-publication-years" role="group" aria-label="Год публикации">
-          <span>Год<span> публикации</span></span>
-          <label>с
-            <select aria-label="Год публикации с" value={yearFrom}
-              onChange={event => onYearFrom(Number(event.target.value))}>
-              <option value={0}>—</option>
-              {startOptions}
-            </select>
-          </label>
-          <label>по
-            <select aria-label="Год публикации по" value={yearTo}
-              onChange={event => onYearTo(Number(event.target.value))}>
-              <option value={0}>—</option>
-              {endOptions}
-            </select>
-          </label>
-          {(yearFrom > 0 || yearTo > 0) && (
-            <button type="button" className="v2-icon-btn" onClick={onResetYears}
-              aria-label="Сбросить период" title="Сбросить период"><X size={15} /></button>
-          )}
+        <div className="v2-catalog-ranges">
+          <RangePicker kind="years" options={publicationYears} range={years} onChange={onYears} />
+          <RangePicker kind="steps" options={stepCounts} range={stages} onChange={onStages} />
         </div>
         <span className="v2-publication-count" role="status">
           {displayItems.length.toLocaleString('ru')} из {totalCount.toLocaleString('ru')}

@@ -90,7 +90,7 @@ import { exportSynthesisPdf } from '../pdf/pdfExporter';
 import { searchReactionIds } from '../data/namedReactions';
 import { AufstiegChairLogo } from '../components/AufstiegLogo';
 import { OverviewScreenV2 } from './screens/OverviewScreenV2';
-import { CatalogScreenV2, type OrganicStudyFilter } from './screens/CatalogScreenV2';
+import { CatalogScreenV2, type CatalogRange, type OrganicStudyFilter } from './screens/CatalogScreenV2';
 import { InorganicCatalogScreenV2 } from './screens/InorganicCatalogScreenV2';
 import { ELEMENT_GALAXIES } from '../data/galaxies';
 import { FORMAT_PRESETS, SUBJECT_PRESETS } from '../data/defaultResources';
@@ -185,11 +185,11 @@ export const ModernApp: React.FC = () => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [sort, setSort] = useState<SortOption>('name_asc');
-  const [yearFrom, setYearFrom] = useState(0);
-  const [yearTo, setYearTo] = useState(0);
-  const resetYears = () => {
-    setYearFrom(0);
-    setYearTo(0);
+  const [years, setYears] = useState<CatalogRange>({});
+  const [stages, setStages] = useState<CatalogRange>({});
+  const resetRanges = () => {
+    setYears({});
+    setStages({});
   };
   const [organicStudyFilter, setOrganicStudyFilter] = useState<OrganicStudyFilter>('all');
 
@@ -598,15 +598,20 @@ export const ModernApp: React.FC = () => {
     () => [...new Set(allItems.map(item => item.yearInt).filter(year => year > 0))].sort((a, b) => b - a),
     [allItems],
   );
+  const stepCounts = useMemo(
+    () => [...new Set(allItems.map(item => item.stepCount).filter(n => n > 0))].sort((a, b) => a - b),
+    [allItems],
+  );
 
   const sortedCatalog = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     const list = allItems.filter((item) => {
       if (filter === 'drugs' && !item.isDrug) return false;
       if (filter === 'natural' && item.isDrug) return false;
-      if ((yearFrom || yearTo) && !item.yearInt) return false;
-      if (yearFrom && item.yearInt < yearFrom) return false;
-      if (yearTo && item.yearInt > yearTo) return false;
+      if (years.from && item.yearInt < years.from) return false;
+      if (years.to && (!item.yearInt || item.yearInt > years.to)) return false;
+      if (stages.from && item.stepCount < stages.from) return false;
+      if (stages.to && (!item.stepCount || item.stepCount > stages.to)) return false;
       if (!q) return true;
       const entry = rxnChains[item.path];
       if (organicSearchedRxns.length && entry?.rxns.some((n) => organicSearchedRxns.includes(n))) {
@@ -630,6 +635,13 @@ export const ModernApp: React.FC = () => {
           );
         case 'name_asc':
           return a.displayTitle.localeCompare(b.displayTitle, 'ru');
+        case 'steps_asc':
+        case 'steps_desc': {
+          const direction = sort === 'steps_desc' ? -1 : 1;
+          return Number(!a.stepCount) - Number(!b.stepCount) ||
+            direction * (a.stepCount - b.stepCount) ||
+            a.displayTitle.localeCompare(b.displayTitle, 'ru');
+        }
         case 'year_desc':
         case 'year_asc': {
           // Keep undated syntheses last in either direction.
@@ -647,7 +659,7 @@ export const ModernApp: React.FC = () => {
     });
 
     return list;
-  }, [allItems, query, filter, sort, yearFrom, yearTo, rxnChains, organicSearchedRxns, organicRxnExact]);
+  }, [allItems, query, filter, sort, years, stages, rxnChains, organicSearchedRxns, organicRxnExact]);
 
   const filteredCatalog = useMemo(() => {
     if (organicStudyFilter === 'all') return sortedCatalog;
@@ -1289,7 +1301,8 @@ export const ModernApp: React.FC = () => {
     section === 'organic'
       ? (filter !== 'all' ? 1 : 0) +
         (organicStudyFilter !== 'all' ? 1 : 0) +
-        (yearFrom || yearTo ? 1 : 0) +
+        (years.from || years.to ? 1 : 0) +
+        (stages.from || stages.to ? 1 : 0) +
         (sort !== 'name_asc' ? 1 : 0)
       : section === 'inorganic' || section === 'ptable'
         ? inorganicGalaxy !== 'all'
@@ -1716,7 +1729,7 @@ export const ModernApp: React.FC = () => {
                       setFilter('all');
                       setOrganicStudyFilter('all');
                       setSort('name_asc');
-                      resetYears();
+                      resetRanges();
                     }}
                   >
                     Сбросить фильтры
@@ -2000,12 +2013,12 @@ export const ModernApp: React.FC = () => {
               filter={filter}
               sort={sort}
               onSort={setSort}
-              years={publicationYears}
-              yearFrom={yearFrom}
-              yearTo={yearTo}
-              onYearFrom={setYearFrom}
-              onYearTo={setYearTo}
-              onResetYears={resetYears}
+              publicationYears={publicationYears}
+              years={years}
+              onYears={setYears}
+              stepCounts={stepCounts}
+              stages={stages}
+              onStages={setStages}
               studyFilter={organicStudyFilter}
               favorites={favorites}
               completed={completed}
@@ -2021,7 +2034,7 @@ export const ModernApp: React.FC = () => {
                 setFilter('all');
                 setOrganicStudyFilter('all');
                 setSort('name_asc');
-                resetYears();
+                resetRanges();
               }}
               onToggleFavorite={toggleFavorite}
               onToggleCompleted={toggleCompleted}
@@ -2114,7 +2127,7 @@ export const ModernApp: React.FC = () => {
                 setSeqStack([]);
                 setSeqError(null);
                 setQuery(reactionId);
-                resetYears();
+                resetRanges();
                 setFilter('all');
                 setOrganicStudyFilter('all');
                 setSection('organic');

@@ -5,6 +5,7 @@ import { repository } from '../../data/cbydRepository';
 import { svgRepository } from '../../data/svgRepository';
 import { ChemDiagramImage } from '../../components/ChemDiagramImage';
 import { hapticLight } from '../../utils/telegram';
+import { pluralSteps } from '../../pdf/pdfExporter';
 
 interface MoleculeGalleryCardProps {
   item: CatalogItem;
@@ -96,7 +97,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
   }, [item.path, isHighlighted]);
 
   if (layout === 'list') {
-    const subtitle = [item.author, item.year].filter(Boolean).join(' · ');
+    const subtitle = [item.author, item.year, `${item.stepCount} ${pluralSteps(item.stepCount)}`].filter(Boolean).join(' · ');
     return (
       <div
         ref={cardRef}
@@ -304,6 +305,7 @@ export const MoleculeGalleryCard: React.FC<MoleculeGalleryCardProps> = React.mem
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {item.author || 'Полный синтез'}
           </span>
+          <span className="v2-mol-steps">{item.stepCount} {pluralSteps(item.stepCount)}</span>
           {item.year && <span className="v2-tag-year">{item.year}</span>}
         </div>
       </div>

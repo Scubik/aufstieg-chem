@@ -55,7 +55,7 @@ class CbydRepository {
   async loadCatalog(): Promise<CatalogItem[]> {
     if (this.items.length > 0) return this.items;
 
-    const resp = await fetch('./data/catalog.json', { cache: 'no-cache' });
+    const resp = await fetch('./data/catalog.json?v=2', { cache: 'no-cache' });
     if (!resp.ok) {
       throw new Error(`Не удалось загрузить каталог (${resp.status})`);
     }
@@ -77,6 +77,7 @@ class CbydRepository {
         length: raw.l,
         isDrug: raw.d.trim().length > 0,
         yearInt,
+        stepCount: raw.s,
         displayTitle,
         searchBlob: `${raw.f} ${raw.n} ${raw.a} ${raw.y} ${raw.d}`.toLowerCase(),
       };

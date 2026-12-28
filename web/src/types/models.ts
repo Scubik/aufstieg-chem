@@ -3,7 +3,7 @@ export type ViewMode = 'feed' | 'canvas';
 export type OrganicRenderMode = 'png' | 'svg';
 export type SvgMoleculeTuple = [number, number, string]; // [width, height, pathD]
 export type CatalogFilter = 'all' | 'drugs' | 'natural';
-export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc' | 'named_desc' | 'named_asc';
+export type SortOption = 'name_asc' | 'year_desc' | 'year_asc' | 'author_asc' | 'named_desc' | 'named_asc' | 'steps_asc' | 'steps_desc';
 export type AppSection =
   | 'overview'
   | 'organic'
@@ -33,6 +33,7 @@ export interface RawCatalogEntry {
   c: number; // chunk index (-1 if missing)
   o: number; // byte offset
   l: number; // byte length
+  s: number; // steps of the main sequence, excluding sub-syntheses
 }
 
 export interface CatalogManifest {
@@ -54,6 +55,7 @@ export interface CatalogItem {
   length: number;
   isDrug: boolean;
   yearInt: number;
+  stepCount: number;
   displayTitle: string;
   searchBlob: string;
 }
