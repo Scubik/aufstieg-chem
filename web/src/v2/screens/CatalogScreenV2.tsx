@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search,
+  ArrowUpDown, Search, X,
 } from 'lucide-react';
 import type { CatalogFilter, CatalogItem, SortOption } from '../../types/models';
 import { REACTION_MAP, reactionColorById } from '../../data/namedReactions';
@@ -15,6 +15,13 @@ interface CatalogScreenV2Props {
   query: string;
   filter: CatalogFilter;
   sort: SortOption;
+  onSort: (sort: SortOption) => void;
+  years: number[];
+  yearFrom: number;
+  yearTo: number;
+  onYearFrom: (year: number) => void;
+  onYearTo: (year: number) => void;
+  onResetYears: () => void;
   studyFilter: OrganicStudyFilter;
   favorites: Set<string>;
   completed: Set<string>;
@@ -33,11 +40,18 @@ interface CatalogScreenV2Props {
 }
 
 export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
-  items,
-  totalCount: _totalCount,
+  items: displayItems,
+  totalCount,
   query,
   filter,
   sort,
+  onSort,
+  years,
+  yearFrom,
+  yearTo,
+  onYearFrom,
+  onYearTo,
+  onResetYears,
   studyFilter,
   favorites,
   completed,
@@ -69,13 +83,6 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   const [scrollTop, setScrollTop] = useState(0);
   const scrollRafRef = useRef<number | null>(null);
   const lastHandledReq = useRef(0);
-
-  const displayItems = useMemo(() => {
-    if (studyFilter === 'all') return items;
-    if (studyFilter === 'todo') return items.filter((it) => !completed.has(it.path));
-    if (studyFilter === 'favorites') return items.filter((it) => favorites.has(it.path));
-    return items.filter((it) => completed.has(it.path));
-  }, [items, studyFilter, completed, favorites]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -130,7 +137,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
     const el = listRef.current;
     if (el) el.scrollTop = 0;
     setScrollTop(0);
-  }, [query, filter, sort, studyFilter, layout]);
+  }, [query, filter, sort, studyFilter, layout, yearFrom, yearTo]);
 
   useEffect(() => {
     if (randomScrollRequest > lastHandledReq.current && selectedRandomPath) {
@@ -172,12 +179,54 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   const topPad = startRow * gridMetrics.rowPitch;
   const bottomPad = Math.max(0, (totalRows - 1 - endRow) * gridMetrics.rowPitch);
 
-  const _hasActiveFilters =
-    query.trim().length > 0 || filter !== 'all' || studyFilter !== 'all' || sort !== 'name_asc';
-  void _hasActiveFilters;
+  // Keep the year lists stable while scrolling the virtualized gallery.
+  const startOptions = useMemo(() => years.map(year => (
+    <option key={year} disabled={yearTo > 0 && year > yearTo}>{year}</option>
+  )), [years, yearTo]);
+  const endOptions = useMemo(() => years.map(year => (
+    <option key={year} disabled={year < yearFrom}>{year}</option>
+  )), [years, yearFrom]);
 
   return (
     <div className="v2-catalog-shell">
+      <div className="v2-publications">
+        <label className="v2-publication-sort">
+          <ArrowUpDown size={15} aria-hidden="true" />
+          <select aria-label="Сортировка синтезов" value={sort}
+            onChange={event => onSort(event.target.value as SortOption)}>
+            <option value="name_asc">По названию</option>
+            <option value="year_desc">Сначала новые</option>
+            <option value="year_asc">Сначала ранние</option>
+            <option value="author_asc">По автору</option>
+            <option value="named_desc">Больше именных реакций</option>
+            <option value="named_asc">Меньше именных реакций</option>
+          </select>
+        </label>
+        <div className="v2-publication-years" role="group" aria-label="Год публикации">
+          <span>Год<span> публикации</span></span>
+          <label>с
+            <select aria-label="Год публикации с" value={yearFrom}
+              onChange={event => onYearFrom(Number(event.target.value))}>
+              <option value={0}>—</option>
+              {startOptions}
+            </select>
+          </label>
+          <label>по
+            <select aria-label="Год публикации по" value={yearTo}
+              onChange={event => onYearTo(Number(event.target.value))}>
+              <option value={0}>—</option>
+              {endOptions}
+            </select>
+          </label>
+          {(yearFrom > 0 || yearTo > 0) && (
+            <button type="button" className="v2-icon-btn" onClick={onResetYears}
+              aria-label="Сбросить период" title="Сбросить период"><X size={15} /></button>
+          )}
+        </div>
+        <span className="v2-publication-count" role="status">
+          {displayItems.length.toLocaleString('ru')} из {totalCount.toLocaleString('ru')}
+        </span>
+      </div>
       {displayItems.length === 0 ? (
         <div className="center-screen">
           <Search size={44} style={{ opacity: 0.35 }} />

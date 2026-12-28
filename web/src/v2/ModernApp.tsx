@@ -185,6 +185,12 @@ export const ModernApp: React.FC = () => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('all');
   const [sort, setSort] = useState<SortOption>('name_asc');
+  const [yearFrom, setYearFrom] = useState(0);
+  const [yearTo, setYearTo] = useState(0);
+  const resetYears = () => {
+    setYearFrom(0);
+    setYearTo(0);
+  };
   const [organicStudyFilter, setOrganicStudyFilter] = useState<OrganicStudyFilter>('all');
 
   const [inorganicQuery, setInorganicQuery] = useState('');
@@ -588,11 +594,19 @@ export const ModernApp: React.FC = () => {
     [query],
   );
 
-  const filteredCatalog = useMemo(() => {
+  const publicationYears = useMemo(
+    () => [...new Set(allItems.map(item => item.yearInt).filter(year => year > 0))].sort((a, b) => b - a),
+    [allItems],
+  );
+
+  const sortedCatalog = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     const list = allItems.filter((item) => {
       if (filter === 'drugs' && !item.isDrug) return false;
       if (filter === 'natural' && item.isDrug) return false;
+      if ((yearFrom || yearTo) && !item.yearInt) return false;
+      if (yearFrom && item.yearInt < yearFrom) return false;
+      if (yearTo && item.yearInt > yearTo) return false;
       if (!q) return true;
       const entry = rxnChains[item.path];
       if (organicSearchedRxns.length && entry?.rxns.some((n) => organicSearchedRxns.includes(n))) {
@@ -617,9 +631,13 @@ export const ModernApp: React.FC = () => {
         case 'name_asc':
           return a.displayTitle.localeCompare(b.displayTitle, 'ru');
         case 'year_desc':
-          return b.yearInt - a.yearInt || a.displayTitle.localeCompare(b.displayTitle, 'ru');
-        case 'year_asc':
-          return a.yearInt - b.yearInt || a.displayTitle.localeCompare(b.displayTitle, 'ru');
+        case 'year_asc': {
+          // Keep undated syntheses last in either direction.
+          const direction = sort === 'year_desc' ? -1 : 1;
+          return Number(!a.yearInt) - Number(!b.yearInt) ||
+            direction * (a.yearInt - b.yearInt) ||
+            a.displayTitle.localeCompare(b.displayTitle, 'ru');
+        }
         case 'author_asc':
           return (
             a.author.localeCompare(b.author, 'ru') ||
@@ -629,7 +647,13 @@ export const ModernApp: React.FC = () => {
     });
 
     return list;
-  }, [allItems, query, filter, sort, rxnChains, organicSearchedRxns, organicRxnExact]);
+  }, [allItems, query, filter, sort, yearFrom, yearTo, rxnChains, organicSearchedRxns, organicRxnExact]);
+
+  const filteredCatalog = useMemo(() => {
+    if (organicStudyFilter === 'all') return sortedCatalog;
+    if (organicStudyFilter === 'favorites') return sortedCatalog.filter(item => favorites.has(item.path));
+    return sortedCatalog.filter(item => completed.has(item.path) === (organicStudyFilter === 'done'));
+  }, [sortedCatalog, organicStudyFilter, completed, favorites]);
 
   const recentOrganic = useMemo(() => {
     const out: Array<{ item: CatalogItem; history: HistoryEntry }> = [];
@@ -1070,7 +1094,7 @@ export const ModernApp: React.FC = () => {
   }, [activeItem, activeChainId, handleBackFromSynthesis, handleBackFromChain]);
 
   const handleSelectRandomOrganic = () => {
-    const pool = filteredCatalog.length > 0 ? filteredCatalog : allItems;
+    const pool = section === 'organic' ? filteredCatalog : allItems;
     if (pool.length === 0) return;
     const pick =
       organicRandomQueueRef.current?.popNext(pool, completed) ??
@@ -1265,6 +1289,7 @@ export const ModernApp: React.FC = () => {
     section === 'organic'
       ? (filter !== 'all' ? 1 : 0) +
         (organicStudyFilter !== 'all' ? 1 : 0) +
+        (yearFrom || yearTo ? 1 : 0) +
         (sort !== 'name_asc' ? 1 : 0)
       : section === 'inorganic' || section === 'ptable'
         ? inorganicGalaxy !== 'all'
@@ -1682,32 +1707,6 @@ export const ModernApp: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="v2-popover-section">
-                  <div className="v2-popover-label">Сортировка</div>
-                  <div className="v2-popover-chips">
-                    {(
-                      [
-                        ['name_asc', 'А → Я'],
-                        ['named_desc', 'По именным ↓'],
-                        ['named_asc', 'По именным ↑'],
-                        ['year_desc', 'Новые'],
-                        ['year_asc', 'Старые'],
-                        ['author_asc', 'По автору'],
-                      ] as const
-                    ).map(([val, label]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        className={`v2-chip ${sort === val ? 'active' : ''}`}
-                        style={{ height: 28, fontSize: 12 }}
-                        onClick={() => setSort(val)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
@@ -1717,6 +1716,7 @@ export const ModernApp: React.FC = () => {
                       setFilter('all');
                       setOrganicStudyFilter('all');
                       setSort('name_asc');
+                      resetYears();
                     }}
                   >
                     Сбросить фильтры
@@ -1898,6 +1898,7 @@ export const ModernApp: React.FC = () => {
                   : 'Случайный органический синтез'
               }
               aria-label="Случайная задача"
+              disabled={section === 'organic' && filteredCatalog.length === 0}
             >
               <Dices size={17} />
             </button>
@@ -1998,6 +1999,13 @@ export const ModernApp: React.FC = () => {
               query={query}
               filter={filter}
               sort={sort}
+              onSort={setSort}
+              years={publicationYears}
+              yearFrom={yearFrom}
+              yearTo={yearTo}
+              onYearFrom={setYearFrom}
+              onYearTo={setYearTo}
+              onResetYears={resetYears}
               studyFilter={organicStudyFilter}
               favorites={favorites}
               completed={completed}
@@ -2013,6 +2021,7 @@ export const ModernApp: React.FC = () => {
                 setFilter('all');
                 setOrganicStudyFilter('all');
                 setSort('name_asc');
+                resetYears();
               }}
               onToggleFavorite={toggleFavorite}
               onToggleCompleted={toggleCompleted}
@@ -2105,6 +2114,7 @@ export const ModernApp: React.FC = () => {
                 setSeqStack([]);
                 setSeqError(null);
                 setQuery(reactionId);
+                resetYears();
                 setFilter('all');
                 setOrganicStudyFilter('all');
                 setSection('organic');
