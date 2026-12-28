@@ -19,6 +19,7 @@ import {
   BarChart3,
   Archive,
   CalendarDays,
+  TestTubes,
   Trophy,
   ListOrdered,
   BookOpen,
@@ -131,6 +132,7 @@ const safeSetStorage = (key: string, value: string): void => {
   }
 };
 
+const Experiment = React.lazy(() => import('./lab/Experiment'));
 const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
@@ -140,6 +142,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   resources: 'Библиотека',
   archive: 'Архив олимпиад',
   calendar: 'Календарь олимпиад',
+  lab: 'Экспериментальный тур',
   achievements: 'Достижения',
   ranking: 'Рейтинг',
   stats: 'Статистика',
@@ -171,6 +174,7 @@ export const ModernApp: React.FC = () => {
   const [section, setSection] = useState<AppSection>(() => {
     if (window.location.hash === '#achievements') return 'achievements';
     if (window.location.hash === '#calendar') return 'calendar';
+    if (window.location.hash === '#lab') return 'lab';
     if (window.location.hash === '#library') return 'resources';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
@@ -1009,7 +1013,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'resources' ? '#library' : section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'resources' ? '#library' : section === 'lab' || section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1324,6 +1328,7 @@ export const ModernApp: React.FC = () => {
     section === 'ranking' ||
     section === 'achievements' ||
     section === 'calendar' ||
+    section === 'lab' ||
     section === 'archive' ||
     section === 'stats' ||
     section === 'contacts' ||
@@ -1491,6 +1496,16 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
+              className={`v2-nav-item ${section === 'lab' ? 'active' : ''}`}
+              onClick={() => setSection('lab')}
+              title="Экспериментальный тур"
+            >
+              <span className="v2-nav-item-left">
+                <TestTubes size={17} />
+                <span className="v2-nav-label">Экспериментальный тур</span>
+              </span>
+            </button>
+            <button type="button"
               className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
               onClick={() => setSection('calendar')}
               title="Календарь олимпиад"
@@ -2073,6 +2088,9 @@ export const ModernApp: React.FC = () => {
               <Achievements practice={practice} rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'calendar' && <OlympiadCalendar/>}
+          {section === 'lab' && <React.Suspense fallback={<p>Загружаем экспериментальный тур…</p>}>
+            <Experiment key={authUser?.uid || 'guest'} owner={authUser?.uid || 'guest'}/>
+          </React.Suspense>}
           {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
             <ResourcesScreen
@@ -2312,6 +2330,15 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
+                className={`v2-nav-item ${section === 'lab' ? 'active' : ''}`}
+                onClick={() => {setSection('lab');setMobileMoreOpen(false)}}
+              >
+                <span className="v2-nav-item-left">
+                  <TestTubes size={17} />
+                  <span>Экспериментальный тур</span>
+                </span>
+              </button>
+              <button type="button"
                 className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
                 onClick={() => {
                   setSection('calendar');
