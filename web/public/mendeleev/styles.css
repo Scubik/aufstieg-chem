@@ -3288,6 +3288,15 @@ input {
   white-space: nowrap;
 }
 
+@media screen {
+  .solubility-table { min-width: 860px; }
+  .solubility-section, .solubility-table-wrap { min-width: 0; max-width: 100%; }
+  .solubility-readout { white-space: normal; border-radius: 12px; }
+  .solubility-table .solubility-anion-th,
+  .solubility-table .solubility-corner { position: sticky; left: 0; z-index: 3; }
+  .sol-leg-badge { flex-shrink: 0; }
+}
+
 .solubility-readout strong {
   color: var(--accent);
 }

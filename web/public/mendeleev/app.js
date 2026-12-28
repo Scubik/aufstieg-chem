@@ -669,6 +669,10 @@
   function buildCompoundFormula(cat, an) {
     if (cat.base === "H" && an.base === "OH") return "H₂O";
     if (cat.base === "NH₄" && an.base === "OH") return "NH₃·H₂O";
+    if (cat.base === "H" && an.base.startsWith("H")) {
+      const hydrogenCount = an.base.startsWith("H₂") ? 2 : 1;
+      return "H" + toSubscript(hydrogenCount + an.charge) + an.base.slice(hydrogenCount);
+    }
     if (cat.base === "H" && an.organic) return "CH₃COOH";
     if (an.organic) {
       if (cat.charge === 1) return an.base + cat.base;
@@ -683,16 +687,17 @@
   }
 
   function solubilityStatusText(val) {
+    if (val === "Р*") return "растворимо, но не выделяется из водного раствора (Р*)";
     if (val === "Р") return "растворимо (Р)";
     if (val === "М") return "малорастворимо (М)";
     if (val === "Н") return "нерастворимо (Н)";
-    if (val === "–") return "разлагается водой или не существует (–)";
+    if (val === "–") return "не выделяется из водного раствора или не существует (–)";
     if (val === "?") return "нет достоверных данных (?)";
     return "—";
   }
 
   function solubilityCellClass(val) {
-    if (val === "Р") return "sol-r";
+    if (val === "Р" || val === "Р*") return "sol-r";
     if (val === "М") return "sol-m";
     if (val === "Н") return "sol-h";
     if (val === "–") return "sol-dash";
@@ -758,11 +763,12 @@
         </table>
       </div>
       <div class="solubility-legend-footer">
-        <span class="sol-leg-item"><span class="sol-leg-badge sol-r">Р</span> растворимо</span>
-        <span class="sol-leg-item"><span class="sol-leg-badge sol-m">М</span> малорастворимо</span>
-        <span class="sol-leg-item"><span class="sol-leg-badge sol-h">Н</span> нерастворимо</span>
-        <span class="sol-leg-item"><span class="sol-leg-badge sol-dash">–</span> разлагается водой / не существует</span>
-        <span class="sol-leg-item"><span class="sol-leg-badge sol-q">?</span> нет данных</span>
+        <span>На 100 г воды при 20 °C</span>
+        <span class="sol-leg-item"><span class="sol-leg-badge sol-r">Р</span> растворимо (> 1 г)</span>
+        <span class="sol-leg-item"><span class="sol-leg-badge sol-m">М</span> малорастворимо (0,1–1 г)</span>
+        <span class="sol-leg-item"><span class="sol-leg-badge sol-h">Н</span> нерастворимо (&lt; 0,1 г)</span>
+        <span class="sol-leg-item"><span class="sol-leg-badge sol-dash">–</span> не выделяется из водного раствора или не существует</span>
+        <span class="sol-leg-item"><span class="sol-leg-badge sol-r">Р*</span> растворимо, но не выделяется из водного раствора</span>
       </div>
     `;
   }
