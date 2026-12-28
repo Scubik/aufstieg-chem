@@ -2861,6 +2861,16 @@
       });
     }
 
+    const printFiles = document.getElementById("printFiles");
+    document.getElementById("openPrintFiles").addEventListener("click", () => printFiles.showModal());
+    printFiles.addEventListener("click", (event) => {
+      if (event.target !== printFiles) return;
+      const rect = printFiles.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) printFiles.close();
+    });
+    printFiles.addEventListener("keydown", (event) => event.stopPropagation());
+
     const printTableBtn = document.getElementById("printTableBtn");
     let themeBeforePrint = null;
     window.addEventListener("beforeprint", () => {

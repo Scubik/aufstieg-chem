@@ -17,10 +17,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=sol25" />
+  <link rel="stylesheet" href="styles.css?v=pdf1" />
   <script src="data/elements.js?v=20261221g" defer></script>
   <script src="data/metadata.js?v=sol25" defer></script>
-  <script src="app.js?v=sol25" defer></script>
+  <script src="app.js?v=pdf1" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -74,6 +74,10 @@
 
         <!-- Компактный переключатель языка и печать в правом верхнем углу -->
         <div class="corner-lang-bar">
+          <button type="button" class="print-table-btn pdf-trigger" id="openPrintFiles" aria-haspopup="dialog" aria-controls="printFiles" aria-label="Скачать PDF" title="Скачать таблицы для печати">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            <span><span class="pdf-verb">Скачать </span>PDF</span>
+          </button>
           <button type="button" class="print-table-btn" id="printTableBtn" title="Версия для печати (A4 альбомная)" aria-label="Версия для печати">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             <span>Печать</span>
@@ -174,5 +178,27 @@
 
   <!-- Всплывающая подсказка для кнопок "?" -->
   <div class="tooltip-popover" id="tooltipPopover" hidden role="tooltip"></div>
+  <dialog class="pdf-picker" id="printFiles" aria-labelledby="pdfTitle" aria-describedby="pdfSummary">
+    <form method="dialog">
+      <h2 id="pdfTitle">Скачать таблицы</h2>
+      <button type="submit" aria-label="Закрыть окно скачивания" autofocus>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </form>
+    <p id="pdfSummary">В одном PDF — таблица Менделеева, таблица растворимости и ряд активности металлов.</p>
+    <div class="pdf-formats">
+      <a href="./Aufstieg-A4.pdf" download="Aufstieg-A4.pdf">
+        <b>A4</b><span>Стандартный<small>297 × 210 мм</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      </a>
+      <a href="./Aufstieg-A5.pdf" download="Aufstieg-A5.pdf">
+        <b>A5</b><span>Компактный<small>210 × 148 мм</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      </a>
+      <a href="./Aufstieg-A3.pdf" download="Aufstieg-A3.pdf">
+        <b>A3</b><span>Крупный<small>420 × 297 мм</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      </a>
+    </div>
+    <p class="pdf-note">2 страницы · 2,1 МБ · Альбомная ориентация</p>
+    <p>Для двусторонней печати выберите переворот по короткому краю.</p>
+  </dialog>
 </body>
 </html>
