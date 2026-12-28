@@ -212,12 +212,9 @@ export const ModernApp: React.FC = () => {
   const [defaultViewMode, setDefaultViewMode] = useState<ViewMode>(loadDefaultViewMode);
   const [organicRenderMode, setOrganicRenderMode] = useState<OrganicRenderMode>(loadOrganicRenderMode);
 
-  const toggleOrganicRenderMode = useCallback(() => {
-    setOrganicRenderMode((prev) => {
-      const next: OrganicRenderMode = prev === 'svg' ? 'png' : 'svg';
-      saveOrganicRenderMode(next);
-      return next;
-    });
+  const handleOrganicRenderModeChange = useCallback((mode: OrganicRenderMode) => {
+    setOrganicRenderMode(mode);
+    saveOrganicRenderMode(mode);
   }, []);
 
   const [favoritesList, setFavoritesList] = useState<string[]>(loadFavorites);
@@ -1873,30 +1870,6 @@ export const ModernApp: React.FC = () => {
           )}
 
           <div className="v2-topbar-right">
-            {section === 'organic' && (
-              <button
-                type="button"
-                className={`v2-pill-btn ${organicRenderMode === 'svg' ? 'tonal' : ''}`}
-                onClick={toggleOrganicRenderMode}
-                title={
-                  organicRenderMode === 'svg'
-                    ? 'Режим рендера: SVG (нажмите для PNG)'
-                    : 'Режим рендера: PNG (нажмите для SVG)'
-                }
-                aria-label="Переключить формат изображений PNG / SVG"
-                style={{
-                  height: 36,
-                  padding: '0 11px',
-                  fontFamily: 'var(--v2-font-mono)',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: '0.03em',
-                }}
-              >
-                {organicRenderMode === 'svg' ? 'SVG' : 'PNG'}
-              </button>
-            )}
-
             <button
               type="button"
               className="v2-icon-btn"
@@ -2172,6 +2145,7 @@ export const ModernApp: React.FC = () => {
               themeMode={themeMode}
               adaptiveDark={adaptiveDark}
               defaultViewMode={defaultViewMode}
+              organicRenderMode={organicRenderMode}
               authUser={authUser}
               authBusy={authBusy}
               isAdmin={isAdmin}
@@ -2183,6 +2157,7 @@ export const ModernApp: React.FC = () => {
               onThemeModeChange={handleThemeChange}
               onAdaptiveDarkChange={handleAdaptiveDarkChange}
               onDefaultViewModeChange={handleDefaultViewChange}
+              onOrganicRenderModeChange={handleOrganicRenderModeChange}
               onShowMessage={showToast}
             />
           )}

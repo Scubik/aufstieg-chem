@@ -34,7 +34,7 @@ export function StatsPreview({subscribe,onReturn}:{subscribe:()=>void;onReturn?:
     )}
     <section className="stats-preview" aria-labelledby="stats-preview-title">
       <header><h1 id="stats-preview-title">Статистика ВсОШ</h1><span className="vsosh-pro">PRO · PRO+</span></header>
-      <p>Мы проанализировали 561 стадию синтеза в заданиях ВсОШ за девять сезонов и изучили синтезы из базы CbyD. С подпиской Pro или Pro+ вы увидите, какие именные реакции встречаются чаще всего на олимпиаде и в CbyD.</p>
+      <p>Мы проанализировали задачи ВсОШ за 10 сезонов (2016–2026) по всем разделам: органические именные реакции, элементы неорганики, темы физхимии и биохимии (370+ задач), а также базу CbyD. С подпиской Pro или Pro+ откроется полная статистика по сезонам, классам и этапам.</p>
       <div className="vsosh-demo">
         <Chart/><Chart vertical/>
         <div className="vs-unlock">

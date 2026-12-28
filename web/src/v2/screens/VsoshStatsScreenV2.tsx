@@ -8,6 +8,11 @@ import { Eye, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import type { CatalogItem } from '../../types/models';
 import { openExternalUrl } from '../../utils/telegram';
 import { SiteNamedStatsPanel } from './SiteNamedStatsPanel';
+import {
+  VsoshSectionsStatsPanel,
+  type VsoshSectionKey,
+  type VsoshSectionsPayload,
+} from './VsoshSectionsStatsPanel';
 
 interface ReactionDictEntry {
   canonical: string;
@@ -71,7 +76,81 @@ interface VsoshStatsScreenV2Props {
   onOpenReactionInTest2?: (reactionId: string) => void;
 }
 
-type StatsTab = 'vsosh' | 'site';
+type StatsTab = 'organic' | 'inorganic' | 'physical' | 'biochemistry' | 'site';
+
+interface VsoshOrganicSupplementPayload {
+  updatedAt?: string;
+  years?: string[];
+  dictionary?: Record<string, ReactionDictEntry>;
+  steps?: VsoshStepRecord[];
+}
+
+function mergeOrganicPayload(
+  base: VsoshOrganicStatsPayload,
+  supp: VsoshOrganicSupplementPayload | null,
+): VsoshOrganicStatsPayload {
+  if (!supp || (!supp.steps?.length && !supp.years?.length)) return base;
+  const yearSet = new Set<string>([...(base.years || []), ...(supp.years || [])]);
+  const years = [...yearSet].sort();
+  const dictionary: Record<string, ReactionDictEntry> = { ...base.dictionary };
+  for (const [k, v] of Object.entries(supp.dictionary || {})) {
+    const existing = dictionary[k];
+    if (!existing) {
+      dictionary[k] = v;
+    } else {
+      dictionary[k] = {
+        canonical: existing.canonical || v.canonical,
+        ru: existing.ru || v.ru,
+        desc: existing.desc || v.desc,
+        url: existing.url || v.url,
+      };
+    }
+  }
+  const seen = new Set<string>();
+  const steps: VsoshStepRecord[] = [];
+  for (const st of [...(base.steps || []), ...(supp.steps || [])]) {
+    const key = `${st.year}|${st.stage}|${st.grade}|${st.tour}|${st.task}|${st.step}|${st.reaction}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    steps.push(st);
+  }
+  return {
+    ...base,
+    years,
+    dictionary,
+    steps,
+  };
+}
+
+const SECTION_HEADERS: Record<StatsTab, { title: string; subtitle: (years: string[]) => string }> = {
+  organic: {
+    title: 'Статистика ВсОШ · Органика',
+    subtitle: (years) =>
+      years.length > 0
+        ? `Именные реакции в заданиях ${years[0]}–${years[years.length - 1]} · ${years.length} сезонов`
+        : 'Именные реакции в заданиях ВсОШ',
+  },
+  inorganic: {
+    title: 'Статистика ВсОШ · Неорганика',
+    subtitle: () =>
+      'Разгадываемые элементы и серии соединений · 2016-17–2025-26 (без закл. 2019-20)',
+  },
+  physical: {
+    title: 'Статистика ВсОШ · Физхимия',
+    subtitle: () =>
+      'Темы физической химии, кристаллохимии и спектроскопии · 2016-17–2025-26',
+  },
+  biochemistry: {
+    title: 'Статистика ВсОШ · Биохимия',
+    subtitle: () =>
+      'Темы биохимии и «Химии и жизни» · 2016-17–2025-26',
+  },
+  site: {
+    title: 'Статистика CbyD · Именные реакции',
+    subtitle: () =>
+      'Покрытие и частота распознанных именных реакций по базе CbyD на видимых этапах синтезов',
+  },
+};
 
 
 
@@ -96,8 +175,11 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
   isDark = false,
   onOpenReactionInTest2,
 }) => {
-  const [activeTab, setActiveTab] = useState<StatsTab>('vsosh');
+  const [activeTab, setActiveTab] = useState<StatsTab>('organic');
   const [data, setData] = useState<VsoshOrganicStatsPayload | null>(null);
+  const [sectionsData, setSectionsData] = useState<VsoshSectionsPayload | null>(null);
+  const [sectionsLoading, setSectionsLoading] = useState(true);
+  const [sectionsError, setSectionsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,16 +193,54 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
-    const controller=new AbortController();
-    fetchVsoshStats(user,controller.signal)
-      .then(json=>{if(!controller.signal.aborted)setData(json)})
-      .catch(error=>{
-        if(!controller.signal.aborted)setError(error.message==='blocked'
-          ? 'blocked'
-          : 'Не удалось загрузить статистику ВсОШ. Попробуйте ещё раз.');
+    const controller = new AbortController();
+    setLoading(true);
+    setSectionsLoading(true);
+    setError(null);
+    setSectionsError(null);
+
+    const suppPromise = fetch('./data/vsosh_organic_stats_supplement.json', { signal: controller.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<VsoshOrganicSupplementPayload>) : null))
+      .catch(() => null);
+
+    const sectionsPromise = fetch('./data/vsosh_sections_stats.json', { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<VsoshSectionsPayload>;
       })
-      .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
-    return ()=>controller.abort();
+      .then((json) => {
+        if (!controller.signal.aborted) setSectionsData(json);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && err?.name !== 'AbortError') {
+          setSectionsError('Не удалось загрузить статистику по разделам ВсОШ.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSectionsLoading(false);
+      });
+
+    Promise.all([fetchVsoshStats(user, controller.signal), suppPromise])
+      .then(([baseJson, suppJson]) => {
+        if (!controller.signal.aborted) {
+          setData(mergeOrganicPayload(baseJson as VsoshOrganicStatsPayload, suppJson));
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(
+            err?.message === 'blocked'
+              ? 'blocked'
+              : 'Не удалось загрузить статистику ВсОШ. Попробуйте ещё раз.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    void sectionsPromise;
+    return () => controller.abort();
   }, [user]);
 
   const filteredSteps = useMemo(() => {
@@ -377,54 +497,53 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
   }
 
   const maxTableSteps = Math.max(1, sortedTable[0]?.totalSteps ?? 1);
+  const headerMeta = SECTION_HEADERS[activeTab];
+  const isSectionTab =
+    activeTab === 'inorganic' || activeTab === 'physical' || activeTab === 'biochemistry';
 
   return (
     <div className="v2-scroll">
       <div className="v2-container">
         <div className="v2-page-header">
           <div>
-            <h1 className="v2-page-title">
-              {activeTab === 'site' ? 'Статистика CbyD · Именные реакции' : 'Статистика ВсОШ · Органика'}
-            </h1>
-            <div className="v2-page-subtitle">
-              {activeTab === 'site'
-                ? 'Покрытие и частота распознанных именных реакций по базе CbyD на видимых этапах синтезов'
-                : `Именные реакции в заданиях ${data.years[0]}–${data.years[data.years.length - 1]} · версия таблицы v3`}
-            </div>
+            <h1 className="v2-page-title">{headerMeta.title}</h1>
+            <div className="v2-page-subtitle">{headerMeta.subtitle(data.years)}</div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <div className="v2-segmented" role="tablist" aria-label="Источник статистики">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'vsosh'}
-                className={`v2-seg-item ${activeTab === 'vsosh' ? 'active' : ''}`}
-                onClick={() => setActiveTab('vsosh')}
-              >
-                ВсОШ
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'site'}
-                className={`v2-seg-item ${activeTab === 'site' ? 'active' : ''}`}
-                onClick={() => setActiveTab('site')}
-              >
-                CbyD
-              </button>
+            <div className="v2-segmented" role="tablist" aria-label="Раздел статистики">
+              {(
+                [
+                  ['organic', 'Органика'],
+                  ['inorganic', 'Неорганика'],
+                  ['physical', 'Физхимия'],
+                  ['biochemistry', 'Биохимия'],
+                  ['site', 'CbyD'],
+                ] as const
+              ).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  className={`v2-seg-item ${activeTab === tab ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             {onPreviewChange && isAdminUser(user) && (
               <button type="button" className="v2-btn" onClick={() => onPreviewChange(true)}>
                 <Eye size={16} aria-hidden="true" /> Превью без подписки
               </button>
             )}
-            {activeTab === 'vsosh' && hasActiveFilters && (
+            {activeTab === 'organic' && hasActiveFilters && (
               <button type="button" className="v2-pill-btn" onClick={resetAllFilters}>
                 Сбросить фильтры
               </button>
             )}
-            {activeTab === 'vsosh' && (
+            {activeTab === 'organic' && (
               <button
                 type="button"
                 className="v2-pill-btn"
@@ -445,6 +564,15 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
             vsoshCountsByName={vsoshCountsByName}
             onClearSearch={onClearSearch}
             onOpenReactionInTest2={onOpenReactionInTest2}
+          />
+        ) : isSectionTab ? (
+          <VsoshSectionsStatsPanel
+            section={activeTab as VsoshSectionKey}
+            data={sectionsData}
+            loading={sectionsLoading}
+            error={sectionsError}
+            searchQuery={searchQuery}
+            onClearSearch={onClearSearch}
           />
         ) : (
         <>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, Search, X,
+  ArrowUpDown, ChevronDown, Search, X,
 } from 'lucide-react';
 import type { CatalogFilter, CatalogItem, SortOption } from '../../types/models';
 import { REACTION_MAP, reactionColorById } from '../../data/namedReactions';
@@ -18,17 +18,23 @@ const RangePicker = React.memo(function RangePicker({ kind, options, range, onCh
 }) {
   const years = kind === 'years';
   const label = years ? 'Год публикации' : 'Количество стадий';
+  const shortLabel = years ? 'Год' : 'Стадии';
   const reset = years ? 'Сбросить период' : 'Сбросить диапазон стадий';
+  const hasRange = Boolean(range.from || range.to);
   return (
-    <div className="v2-catalog-range" role="group" aria-label={label}>
-      <span>{years ? <>Год<span> публикации</span></> : 'Стадии'}</span>
-      {(['from', 'to'] as const).map(bound => {
+    <div className={`v2-catalog-range ${hasRange ? 'active' : ''}`} role="group" aria-label={label}>
+      <span className="v2-range-label">{shortLabel}</span>
+      {(['from', 'to'] as const).map((bound, idx) => {
         const start = bound === 'from';
         const prefix = years ? (start ? 'с' : 'по') : (start ? 'от' : 'до');
         return (
-          <label key={bound}>{prefix}
-            <select aria-label={`${label} ${prefix}`} value={range[bound] ?? ''}
-              onChange={event => onChange({ ...range, [bound]: Number(event.target.value) || undefined })}>
+          <React.Fragment key={bound}>
+            {idx === 1 && <span className="v2-range-sep" aria-hidden="true">–</span>}
+            <select
+              aria-label={`${label} ${prefix}`}
+              value={range[bound] ?? ''}
+              onChange={event => onChange({ ...range, [bound]: Number(event.target.value) || undefined })}
+            >
               <option value="">—</option>
               {options.map(n => (
                 <option key={n} value={n} disabled={start ? n > (range.to ?? Infinity) : n < (range.from ?? 0)}>
@@ -36,12 +42,19 @@ const RangePicker = React.memo(function RangePicker({ kind, options, range, onCh
                 </option>
               ))}
             </select>
-          </label>
+          </React.Fragment>
         );
       })}
-      {(range.from || range.to) && (
-        <button type="button" className="v2-icon-btn" onClick={() => onChange({})}
-          aria-label={reset} title={reset}><X size={15} /></button>
+      {hasRange && (
+        <button
+          type="button"
+          className="v2-range-reset"
+          onClick={() => onChange({})}
+          aria-label={reset}
+          title={reset}
+        >
+          <X size={12} />
+        </button>
       )}
     </div>
   );
@@ -220,8 +233,8 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   return (
     <div className="v2-catalog-shell">
       <div className="v2-publications">
-        <label className="v2-publication-sort">
-          <ArrowUpDown size={15} aria-hidden="true" />
+        <label className={`v2-publication-sort ${sort !== 'name_asc' ? 'active' : ''}`}>
+          <ArrowUpDown size={13} className="v2-sort-icon-left" aria-hidden="true" />
           <select aria-label="Сортировка синтезов" value={sort}
             onChange={event => onSort(event.target.value as SortOption)}>
             <option value="name_asc">По названию</option>
@@ -233,6 +246,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
             <option value="named_desc">Больше именных реакций</option>
             <option value="named_asc">Меньше именных реакций</option>
           </select>
+          <ChevronDown size={13} className="v2-sort-icon-right" aria-hidden="true" />
         </label>
         <div className="v2-catalog-ranges">
           <RangePicker kind="years" options={publicationYears} range={years} onChange={onYears} />

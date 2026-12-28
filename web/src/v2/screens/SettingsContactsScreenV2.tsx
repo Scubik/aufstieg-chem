@@ -14,7 +14,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { AppThemeMode, ViewMode } from '../../types/models';
+import type { AppThemeMode, OrganicRenderMode, ViewMode } from '../../types/models';
 import type { SyncStatus } from '../../data/cloudSync';
 import { AufstiegChairLogo } from '../../components/AufstiegLogo';
 import { openExternalUrl } from '../../utils/telegram';
@@ -23,6 +23,7 @@ interface SettingsContactsScreenV2Props {
   themeMode: AppThemeMode;
   adaptiveDark: boolean;
   defaultViewMode: ViewMode;
+  organicRenderMode: OrganicRenderMode;
   authUser: User | null;
   authBusy: boolean;
   isAdmin: boolean;
@@ -34,6 +35,7 @@ interface SettingsContactsScreenV2Props {
   onThemeModeChange: (m: AppThemeMode) => void;
   onAdaptiveDarkChange: (v: boolean) => void;
   onDefaultViewModeChange: (v: ViewMode) => void;
+  onOrganicRenderModeChange: (mode: OrganicRenderMode) => void;
   onShowMessage: (msg: string) => void;
 }
 
@@ -49,6 +51,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
   themeMode,
   adaptiveDark,
   defaultViewMode,
+  organicRenderMode,
   authUser,
   authBusy,
   isAdmin,
@@ -60,6 +63,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
   onThemeModeChange,
   onAdaptiveDarkChange,
   onDefaultViewModeChange,
+  onOrganicRenderModeChange,
   onShowMessage,
 }) => {
   const copyText = async (text: string) => {
@@ -129,6 +133,37 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
                   >
                     <span className="switch-knob" />
                   </button>
+                </div>
+
+                <div className="divider" />
+
+                <div className="setting-row">
+                  <div>
+                    <div style={{ fontSize: 13.5, fontWeight: 600 }}>Формат схем органического синтеза</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--v2-ink-muted)', marginTop: 2 }}>
+                      Векторный SVG (чёткие формулы при любом масштабе) или оригинальный растровый PNG
+                    </div>
+                  </div>
+                  <div className="v2-segmented" role="radiogroup" aria-label="Формат схем органического синтеза">
+                    {(
+                      [
+                        ['svg', 'SVG'],
+                        ['png', 'PNG'],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={organicRenderMode === mode}
+                        className={`v2-seg-item ${organicRenderMode === mode ? 'active' : ''}`}
+                        style={{ minWidth: 52, justifyContent: 'center', fontFamily: 'var(--v2-font-mono)', fontSize: 12 }}
+                        onClick={() => onOrganicRenderModeChange(mode)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
