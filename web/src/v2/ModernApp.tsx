@@ -2085,7 +2085,7 @@ export const ModernApp: React.FC = () => {
             <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем рейтинг…'}</p>)}
           {section === 'achievements' && (status==='ready' ?
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
-              <Achievements practice={practice} rankReady={rankReady} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
+              <Achievements practice={practice} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'calendar' && <OlympiadCalendar/>}
           {section === 'lab' && <React.Suspense fallback={<p>Загружаем экспериментальный тур…</p>}>

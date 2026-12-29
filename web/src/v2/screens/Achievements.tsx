@@ -1,5 +1,4 @@
 import {StreakCard,type Streak} from './Streak';
-import { Ranking } from './Ranking';
 import React, { useState } from 'react';
 import { Flame, CalendarDays, CalendarRange, Sun, Infinity as InfinityIcon, Atom, Check, ChevronRight, FlaskConical, Globe2, Medal, Trophy, Zap, Link2, Award, Crown, Flag, Scale, Sparkles, Hexagon, Microscope, Beaker, Orbit, Gem, Compass, MapPin, Layers, GraduationCap, BookOpen, Target, Mountain, Star } from 'lucide-react';
 import { useProgress } from './archiveProgress';
@@ -14,9 +13,9 @@ const icons = [
   [Flame,CalendarDays,Crown,CalendarRange,Sun,InfinityIcon],
   [Beaker,FlaskConical,Layers,Microscope,Medal,Trophy,Crown],
 ];
-export function Achievements({catalog, chains, open, rankReady, practice}: {
+export function Achievements({catalog, chains, open, practice}: {
   practice: Streak;
-  rankReady: boolean; catalog: Catalog; chains: Chains; open: (target: 'organic'|'inorganic'|'archive'|'lab') => void;
+  catalog: Catalog; chains: Chains; open: (target: 'organic'|'inorganic'|'archive'|'lab') => void;
 }) {
   const { marks, user, state, reload, signIn } = useProgress();
   const [filter,setFilter] = useState(0);
@@ -41,7 +40,6 @@ export function Achievements({catalog, chains, open, rankReady, practice}: {
       </div>
     </div>
     <StreakCard value={practice}/>
-    {user && chains.organic + chains.inorganic > 0 && <Ranking key={user.uid} user={user} ready={rankReady}/>}
     {!user && <p className="ach-note">Цепочки учитываются на этом устройстве. Войдите для синхронизации и достижений по олимпиадам. <button onClick={signIn}>Войти</button></p>}
     {user && state==='error' && <p role="alert" className="ach-note">Не удалось обновить архив. <button onClick={reload}>Повторить</button></p>}
     {user && !marks && state==='loading' && <p role="status">Загружаем отметки архива…</p>}

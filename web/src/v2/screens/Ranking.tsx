@@ -10,13 +10,11 @@ const keys = ['chains','variants','awards'] as const;
 const labels = { chains:'Цепочки', variants:'Варианты олимпиад', awards:'Достижения' };
 type Key = typeof keys[number];
 type Positions = Partial<Record<Key,number>>;
-type MyRank = {places:Positions};
 type Row = Record<Key,number> & {uid:string; name?:string; email?:string; organic:number; inorganic:number; places:Positions};
-type Props = {user:User; catalog?:Catalog; ready:boolean};
+type Props = {user:User; catalog:Catalog; ready:boolean};
 
 export function Ranking({user,catalog,ready}:Props) {
-  const full = !!catalog;
-  const [result,setResult] = useState<(MyRank & {rows?:Row[]})>();
+  const [result,setResult] = useState<Row[]>();
   const [warning,setWarning] = useState(false);
   const [error,setError] = useState(false);
   const [reload,setReload] = useState(0);
@@ -28,12 +26,6 @@ export function Ranking({user,catalog,ready}:Props) {
     setError(false);
     setWarning(false);
     async function read() {
-      if (!catalog) {
-        const res = await postRanking(user,{ranking:'mine'},signal);
-        const data = await res.json();
-        if (!signal.aborted) setResult(data);
-        return;
-      }
       const accounts = await fetchAllUsersStats().catch(()=>{
         if (!signal.aborted) setWarning(true);
         return [];
@@ -49,38 +41,30 @@ export function Ranking({user,catalog,ready}:Props) {
         await postRanking(user,{ranking:'admin',legacy:legacy.splice(0,250),seedOnly:true},signal);
       }
       const res = await postRanking(user,{ranking:'admin',legacy},signal);
-      const data: MyRank & {rows:Row[]} = await res.json();
+      const data: {rows:Row[]} = await res.json();
       for (const row of data.rows) {
         const a = people.get(row.uid);
         row.name ||= a?.displayName;
         row.email ||= a?.email;
       }
-      if (!signal.aborted) setResult(data);
+      if (!signal.aborted) setResult(data.rows);
     }
     const timer=window.setTimeout(()=>read().catch(()=>{if(!signal.aborted){setResult(undefined);setError(true);}}),ready?0:1600);
     return ()=>{clearTimeout(timer);controller.abort();};
   },[user,catalog,reload,ready]);
 
   const q = query.trim().toLowerCase();
-  const rows = (result?.rows || []).filter(r=>r[key]>0 && (!q || [r.name,r.email,r.uid].some(s=>s?.toLowerCase().includes(q))))
+  const rows = (result || []).filter(r=>r[key]>0 && (!q || [r.name,r.email,r.uid].some(s=>s?.toLowerCase().includes(q))))
     .sort((a,b)=>b[key]-a[key] || (a.name || a.uid).localeCompare(b.name || b.uid,'ru'));
-  const refresh = <button type="button" className="pos-refresh" aria-label="Обновить места" onClick={()=>setReload(n=>n+1)}>
+  const refresh = <button type="button" className="pos-refresh" aria-label="Обновить рейтинг" onClick={()=>setReload(n=>n+1)}>
     <RefreshCw size={15}/>Обновить</button>;
-  const panel = result && !result.places.chains ? null : <section className="pos-panel">
-    <div className="pos-heading"><h2>Мои места</h2>{refresh}</div>
-    {error ? <p role="alert">Не удалось загрузить места. Попробуйте обновить.</p> :
-      !result ? <p role="status">Считаем места…</p> : <>
-      <div className="pos-grid">{keys.map(k=><div key={k}>
-        <span>{labels[k]}</span>
-        <strong>{result.places[k] ? result.places[k]+'-е место' : '—'}</strong>
-      </div>)}</div>
-      <p>По сохранённым отметкам за всё время. При равном результате место общее. Прочерк означает, что пока нет результата.</p>
-    </>}
-  </section>;
-  if (!full) return panel;
   return <div className="v2-scroll"><div className="v2-container pos-page">
-    <h1 className="v2-page-title">Рейтинг пользователей</h1>
-    {panel}
+    <div className="pos-heading">
+      <h1 className="v2-page-title">Рейтинг пользователей</h1>
+      {refresh}
+    </div>
+    {error ? <p role="alert">Не удалось загрузить рейтинг. Попробуйте обновить.</p> :
+      !result && <p role="status">Загружаем рейтинг…</p>}
     {warning && <p role="alert">Не удалось сверить старые аккаунты. Показаны синхронизированные результаты.</p>}
     {result && <>
       <div className="pos-tools">
