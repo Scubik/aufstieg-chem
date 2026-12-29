@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowLeft,Check,Lightbulb,RotateCcw} from 'lucide-react'
+import {ArrowLeft,Lightbulb,RotateCcw} from 'lucide-react'
+import {signFor,SignLegend} from './Signs'
 import {shuffle,useLab,type Practical,type Qualitative,type Titration,type Entry} from './variants'
 import {stages,sub} from './reagents'
 import {Tube} from './Visual'
@@ -10,8 +11,9 @@ import {setup,solution,ExercisePanel} from './Exercise'
 export type Trial={
  order:string[];answers:string[];log:number[][];solved:boolean;revealed:boolean;volume:number;readings:number[];retry?:number;value:string
 }
-export function freshTrial(t:Practical):Trial{
+export function freshTrial(t:Practical,previous?:string[]):Trial{
  const order='list' in t?shuffle(t.list):[]
+ if(order.length>1&&order.every((x,i)=>previous?.[i]===x))order.push(order.shift()!)
  const initial='options' in t||'equations' in t?setup(t):{order,answers:order.map(()=>'')}
  return {...initial,log:[],solved:false,revealed:false,volume:0,readings:[],value:''}
 }
@@ -22,7 +24,7 @@ function shade(desc:string){
  const s=desc.toLowerCase().replace(/ё/g,'е')
  return /голуб|син/.test(s)?'#55aee3':/бур|корич/.test(s)?'#a36339':/фиолет/.test(s)?'#9471ce':/зелен/.test(s)?'#64be98':/роз|малин/.test(s)?'#f2a4c6':/красн/.test(s)?'#cf5656':/оранж/.test(s)?'#e58432':/желт/.test(s)?'#f4d15b':/бел/.test(s)?'#fff':'#dceef8'
 }
-function Samples({t,r,change}:{t:Qualitative}&RunProps){
+function Samples({t,r,change,reset}:{t:Qualitative;reset:()=>void}&RunProps){
  const [first,select]=useState<number>()
  const {order,log}=r
  const [mixing,setMixing]=useState(!!t.pairs&&(!log.length||log[0][1]>=0))
@@ -46,7 +48,7 @@ function Samples({t,r,change}:{t:Qualitative}&RunProps){
   const at=log.findIndex(([x,y])=>a===x&&b===y)
   const label=title([i,j])+(at>=0?' · '+result([a,b]):'')
   return <button key={i} title={label} aria-label={label} data-active={at===0&&first===undefined}
-   data-tried={at>=0} onClick={()=>test(i,j)}>{at>=0?<Check size={15}/>:'+'}</button>
+   data-tried={at>=0} onClick={()=>test(i,j)}>{at>=0?signFor(result([a,b])):'+'}</button>
  }
  return <div className="lab-stack">
   <section className="lab-panel">
@@ -71,12 +73,14 @@ function Samples({t,r,change}:{t:Qualitative}&RunProps){
       t.tests.map((a,j)=><React.Fragment key={j}><span>{a.name}</span>{order.map((_,i)=>cell(i,-1-j))}</React.Fragment>)}
     </div>
    </div>
+   <SignLegend/>
    <div ref={output} className="lab-observation" role="status">
     {first===undefined&&log.length&&mixing===(log[0][1]>=0)?<div className="lab-result"><div><b>{title(log[0])}</b><div>{result(log[0])}</div></div></div>:
-     <small>Нажмите «+», чтобы провести опыт. Галочкой отмечены проверенные сочетания.</small>}
+     <small>Выберите ячейку, чтобы увидеть результат опыта.</small>}
    </div>
   </section>
-  <section className="lab-panel"><div className="lab-between"><h3>Журнал наблюдений</h3><span>Всего опытов · {log.length}</span></div>
+  <section className="lab-panel"><div className="lab-between"><h3>Журнал наблюдений · {log.length}</h3>
+   <button className="lab-plain" onClick={reset}><RotateCcw size={15}/>Сбросить всё</button></div>
    {!log.length&&<p>Здесь появятся результаты проб.</p>}
    <div className="lab-log">{log.map(([i,j])=><button style={{gridTemplateColumns:'minmax(90px,32%) 1fr'}} key={i+':'+j} onClick={()=>test(i,j)}><b>{title([i,j])}</b><span>{result([i,j])}</span></button>)}</div>
   </section>
@@ -135,7 +139,7 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
    {hint&&<p className="lab-hint">{t.hint}</p>}
   </section>
   <div className="lab-work">
-   {exercise?<ExercisePanel t={t} r={r} change={change}/>:'list' in t?<Samples key={attempt} t={t} r={r} change={change}/>:<Burette t={t} r={r} change={change}/>}
+   {exercise?<ExercisePanel t={t} r={r} change={change}/>:'list' in t?<Samples key={attempt} t={t} r={r} change={change} reset={()=>ask('new')}/>:<Burette t={t} r={r} change={change}/>}
    <section className="lab-panel lab-answer">
     <h3>{r.revealed?'Ключ к варианту':'Ваш ответ'}</h3>
     {exercise?null:'list' in t?<Identification t={t} r={r} change={change} checked={checked}/>:<Calculation t={t} r={r} change={change}/>}
@@ -151,7 +155,7 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
   </div>
   {confirm&&<Confirm reset={confirm==='new'} cancel={()=>ask(undefined)} accept={()=>{
    if(confirm==='reveal')change({revealed:true})
-   else{save(freshTrial(t));check(false);help(false);setAttempt(attempt+1)}
+   else{save(freshTrial(t,r.order));check(false);help(false);setAttempt(attempt+1)}
    ask(undefined)
   }}/>}
  </>

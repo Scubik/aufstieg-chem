@@ -6,6 +6,7 @@ import {Tube,Result,solutionFill} from './Visual'
 import Reference,{Original} from './Reference'
 import './lab.css'
 import './tour.css'
+import {signFor,SignLegend} from './Signs'
 import {Catalog} from './Catalog'
 import {Paper} from './Paper'
 import {Confirm,Station,freshTrial,type Trial} from './Practical'
@@ -13,9 +14,9 @@ import {Confirm,Station,freshTrial,type Trial} from './Practical'
 const modes=['Варианты','Свободная практика','Вещества','Уравнения','Архив туров']
 type Run={order:string[]; answers:string[]; tests:number[][]; solved:boolean; revealed:boolean; assisted:boolean; extra?:string[]}
 type Book=Record<string,Run>
-function fresh(t:Variant):Run{
+function fresh(t:Variant,previous?:string[]):Run{
  let order=shuffle(t.list)
- if(order.every((x,i)=>x===t.list[i])) order.push(order.shift()!)
+ if(order.every((x,i)=>x===(previous??t.list)[i])) order.push(order.shift()!)
  return {order,answers:order.map(()=>''),tests:[],solved:false,revealed:false,assisted:false}
 }
 function restore(key:string,variants:Variant[]):Book{
@@ -129,7 +130,8 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
        <div className="lab-empty"><FlaskConical size={21}/>{first===undefined?'Здесь появится результат опыта':'№ '+(first+1)+' · '+color(order[first])[0]+' раствор'}</div>}
     </section>
     <section className="lab-panel">
-     <div className="lab-between"><h3>Журнал наблюдений</h3><span>{tests.length} / {max}</span></div>
+     <div className="lab-between"><h3>Журнал наблюдений · {tests.length} / {max}</h3>
+      <button className="lab-plain" onClick={()=>ask('new')}><RotateCcw size={15}/>Сбросить всё</button></div>
      <div className="lab-grid" style={{gridTemplateColumns:'22px repeat('+order.length+',minmax(0,1fr))'}}>
       <i/>{order.map((_,i)=><b key={i}>{i+1}</b>)}
       {order.map((a,i)=><React.Fragment key={a}><b>{i+1}</b>{order.map((b,j)=>{
@@ -137,11 +139,11 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
         const done=tried(Math.min(i,j),Math.max(i,j)),r=observe(a,b)!
         const title='№ '+(i+1)+' + № '+(j+1)+(done?' · '+r.title:'')
         return <button key={j} title={title} aria-label={title} data-active={first===undefined&&focus?.[0]===Math.min(i,j)&&focus[1]===Math.max(i,j)} onClick={()=>mix(i,j)}>
-         {!done?'+':<>{r.solid&&<i style={{background:r.solid}}/>}{r.gas?'↑':r.liquid?<i style={{background:r.liquid}}/>:!r.solid?'–':''}</>}
+         {!done?'+':<>{(r.solid||r.liquid)&&<i style={{background:r.solid||r.liquid}}/>}{signFor(r.title,r)}</>}
         </button>
        })}</React.Fragment>)}
      </div>
-     <small>+ провести опыт · ● цвет осадка или раствора · ↑ газ · – без видимых изменений</small>
+     <SignLegend/>
      {tests.length>0&&<div className="lab-log">{tests.slice().reverse().map(([i,j])=>{
        const entry=observe(order[i],order[j])!
        return <button key={i+'-'+j} onClick={()=>mix(i,j)}><b>{i+1} + {j+1}</b><span>{entry.title}
@@ -168,7 +170,7 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
   <p className="lab-foot">Модель разбавленных водных растворов. Для кислот и карбонатов принята достаточная порция кислоты. Концентрации и порядок смешивания могут менять результат. Только для виртуальных опытов.</p>
   {confirm&&<Confirm reset={confirm==='new'} cancel={()=>ask(undefined)} accept={()=>{
     if(confirm==='reveal')update({revealed:true})
-    else{save(fresh(t));select(undefined);setFocus(undefined);check(false);setHint(false)}
+    else{save(fresh(t,run.order));select(undefined);setFocus(undefined);check(false);setHint(false)}
     ask(undefined)
    }}/>}
  </>
