@@ -1496,14 +1496,14 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
-              className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
+              className={`v2-nav-item lab-nav ${section === 'lab' ? 'active' : ''}`}
               onClick={() => setSection('lab')}
               title="Экспериментальный тур"
             >
               <span className="v2-nav-item-left">
-                <TestTubes size={17} />
-                <span className="v2-nav-label">Экспериментальный тур</span>
-              </span><span className="vsosh-pro">PRO</span>
+                <TestTubes size={17} style={{flexShrink:0}} />
+                <span className="v2-nav-label">Экспериментальный<br />тур <span className="vsosh-pro">PRO</span></span>
+              </span>
             </button>
             <button type="button"
               className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
