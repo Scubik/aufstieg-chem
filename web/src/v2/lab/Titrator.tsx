@@ -21,21 +21,27 @@ function Glassware({v,fill}:{v:number;fill:string}){
  </svg>
 }
 export function Burette({t,r,change}:{t:Titration}&RunProps){
- const {volume:v,readings}=r
- const done=readings.length>=2||r.revealed||r.solved
- const state=v<t.volume?0:v===t.volume?1:2
- const mean=(readings[0]+readings[1])/2
+ const {volume:v,readings,retry}=r
+ const count=readings.length-(retry===undefined?0:1)
+ const done=count>=2||r.revealed||r.solved
+ const fill=v<t.volume?t.startColor:t.endColor
+ const mean=count===2?(readings[0]+readings[1])/2:undefined
+ function record(){
+  const next=readings.slice()
+  next[retry??next.length]=v
+  change({readings:next,volume:next.length===2?v:0,retry:undefined})
+ }
  return <section className="lab-panel">
-  <div className="lab-between"><h3>Титрование</h3><span>{readings.length} / 2 измерения</span></div>
+  <div className="lab-between"><h3>Титрование</h3><span>{count} / 2 измерения</span></div>
   <div className="lab-instrument">
-   <Glassware v={v} fill={state?t.endColor:t.startColor}/>
+   <Glassware v={v} fill={fill}/>
    <div className="lab-stack">
     <div><small>В бюретке</small><strong>{t.titrant}</strong></div>
-    <div><small>{t.indicator}</small>Перед переходом и после него<br/>{t.before} → {t.after}</div>
+    <div><small>Индикатор</small><strong>{t.indicator}</strong></div>
     <div className="lab-reading" aria-live="polite">
-     <strong>{fmt(v)} мл</strong><div><i style={{background:state?t.endColor:t.startColor}}/>{state?t.after:t.before}</div>
+     <strong>{fmt(v)} мл</strong>
     </div>
-    <p>{done?'':v===25?'Бюретка пуста. Для повторного опыта возьмите новую порцию.':state===2?'Окраска уже изменилась. Можно продолжить опыт или взять новую порцию.':state===1?'Окраска изменилась и сохраняется.':'Следите за первой устойчивой сменой окраски. Одна капля — 0,05 мл.'}</p>
+    <small>Бюретка · 25 мл<br/>Одна капля · 0,05 мл</small>
    </div>
   </div>
   {!done&&<>
@@ -44,12 +50,20 @@ export function Burette({t,r,change}:{t:Titration}&RunProps){
    <div className="lab-between">
     <button className="lab-plain" disabled={!v} onClick={()=>change({volume:0})}><RotateCcw size={14}/>Новая порция</button>
     {v>0&&v<25&&<button className="lab-plain" onClick={()=>change({volume:25})}>Вылить остаток · {fmt(25-v)} мл</button>}
-    <button className="lab-primary" disabled={state!==1} onClick={()=>change({readings:[...readings,v],volume:readings.length?v:0})}>Записать объём</button>
+    <button className="lab-primary" onClick={record}>Записать объём</button>
    </div>
   </>}
-  <div className="lab-measures">{['Проба 1','Проба 2','Среднее'].map((name,i)=><div key={i}><small>{name}</small><b>{(i===2?mean:readings[i])?fmt(i===2?mean:readings[i])+' мл':'—'}</b></div>)}</div>
-  {readings.length===1&&!done&&<small>В колбе новая порция, бюретка снова на нуле. Повторите титрование.</small>}
-  {readings.length===2&&<small>Обе порции одинаковые. Используйте среднее значение в расчёте.</small>}
+  <div className="lab-measures">{[readings[0],readings[1],mean].map((n,i)=>{
+   const digits=i===2&&n!==undefined&&Math.round(n*40)%2?3:2
+   return <div key={i}><small>{i===2?'Среднее':'Проба '+(i+1)}</small>
+    <b>{n===undefined||i===retry?'—':n.toFixed(digits).replace('.',',')+' мл'}</b></div>
+  })}</div>
+  {!done&&<small>Сейчас измеряется проба {(retry??count)+1}.</small>}
+  {count===2&&<small>Используйте среднее значение в расчёте.</small>}
+  {count>0&&retry===undefined&&!r.revealed&&!r.solved&&<div className="lab-actions">
+   {readings.map((_,i)=><button key={i} className="lab-plain" onClick={()=>change({volume:0,retry:i,value:''})}>
+    <RotateCcw size={14}/>Повторить пробу {i+1}</button>)}
+  </div>}
  </section>
 }
 

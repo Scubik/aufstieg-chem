@@ -8,7 +8,7 @@ import {caption} from './Paper'
 import {setup,solution,ExercisePanel} from './Exercise'
 
 export type Trial={
- order:string[];answers:string[];log:number[][];solved:boolean;revealed:boolean;volume:number;readings:number[];value:string
+ order:string[];answers:string[];log:number[][];solved:boolean;revealed:boolean;volume:number;readings:number[];retry?:number;value:string
 }
 export function freshTrial(t:Practical):Trial{
  const order='list' in t?shuffle(t.list):[]
@@ -113,11 +113,15 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
  const [attempt,setAttempt]=useState(0)
  const change:Change=p=>{check(false);save({...r,...p})}
  const done=r.solved||r.revealed
- const mean=r.readings.reduce((a,b)=>a+b,0)/r.readings.length
  const value=Number(r.value.trim().replace(',','.'))
  const exercise='options' in t||'equations' in t
- const allowed=exercise?solution(t,r).ready:'list' in t?r.answers.every(Boolean):r.readings.length===2&&!!r.value.trim()&&Number.isFinite(value)
- const correct=exercise?solution(t,r).valid:'list' in t?r.order.every((x,i)=>r.answers[i]===x):Math.abs(value-answer(t,mean))<=Math.abs(answer(t,mean))*0.005+1e-12
+ const allowed=exercise?solution(t,r).ready:'list' in t?r.answers.every(Boolean):r.retry===undefined&&r.readings.length===2&&!!r.value.trim()&&Number.isFinite(value)
+ function verify(){
+  if(exercise)return solution(t,r).valid
+  if('list' in t)return r.order.every((x,i)=>r.answers[i]===x)
+  const expected=answer(t,t.volume)
+  return r.readings.length===2&&r.readings.every(v=>v===t.volume)&&Math.abs(value-expected)<=Math.abs(expected)*0.005+1e-12
+ }
  return <>
   <div className="lab-between"><button className="lab-plain" onClick={back}><ArrowLeft size={16}/>К вариантам</button>
    <button className="lab-plain" onClick={()=>ask('new')}><RotateCcw size={15}/>Заново</button></div>
@@ -138,8 +142,10 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
     {done?<><strong className="lab-hint" role="status">{r.solved?'Вариант решён!':'Открыт ключ. Попытка не засчитана.'}</strong>
       {'volume' in t&&<div>V = {fmt(t.volume)} мл · {fmt(answer(t,t.volume),7)} {t.unit}</div>}
       <p>{t.explain}</p><button className="lab-primary" onClick={back}>К вариантам</button></>:
-     <>{checked&&<p role="status">{exercise?'Ответ неверный. Попробуйте ещё раз.':'list' in t?'Проверьте выделенные ответы.':'Проверьте единицы и коэффициенты реакции.'}</p>}
-      <button className="lab-primary" disabled={!allowed} onClick={()=>correct?change({solved:true}):check(true)}>Проверить</button>
+     <>{checked&&<div role="status">{exercise?'Ответ неверный. Попробуйте ещё раз.':'list' in t?'Проверьте выделенные ответы.':
+       r.readings.some(v=>v!==t.volume)?r.readings.map((v,i)=><p key={i}>Проба {i+1} · {v<t.volume?'титранта недостаточно':v>t.volume?'избыток титранта':'объём верный'}</p>):
+       'Оба объёма верны. Проверьте единицы и коэффициенты реакции.'}</div>}
+      <button className="lab-primary" disabled={!allowed} onClick={()=>verify()?change({solved:true}):check(true)}>Проверить</button>
       <button className="lab-plain" onClick={()=>ask('reveal')}>Показать решение</button></>}
    </section>
   </div>
