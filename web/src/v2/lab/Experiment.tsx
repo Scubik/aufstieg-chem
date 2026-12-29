@@ -133,10 +133,10 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
      <div className="lab-grid" style={{gridTemplateColumns:'22px repeat('+order.length+',minmax(0,1fr))'}}>
       <i/>{order.map((_,i)=><b key={i}>{i+1}</b>)}
       {order.map((a,i)=><React.Fragment key={a}><b>{i+1}</b>{order.map((b,j)=>{
-        if(j<=i)return <i key={j}>{i===j?'—':''}</i>
-        const done=tried(i,j),r=observe(a,b)!
+        if(j===i)return <i key={j}>—</i>
+        const done=tried(Math.min(i,j),Math.max(i,j)),r=observe(a,b)!
         const title='№ '+(i+1)+' + № '+(j+1)+(done?' · '+r.title:'')
-        return <button key={j} title={title} aria-label={title} data-active={first===undefined&&focus?.[0]===i&&focus[1]===j} onClick={()=>mix(i,j)}>
+        return <button key={j} title={title} aria-label={title} data-active={first===undefined&&focus?.[0]===Math.min(i,j)&&focus[1]===Math.max(i,j)} onClick={()=>mix(i,j)}>
          {!done?'+':<>{r.solid&&<i style={{background:r.solid}}/>}{r.gas?'↑':r.liquid?<i style={{background:r.liquid}}/>:!r.solid?'–':''}</>}
         </button>
        })}</React.Fragment>)}

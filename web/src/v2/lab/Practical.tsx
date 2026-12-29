@@ -25,6 +25,8 @@ function shade(desc:string){
 function Samples({t,r,change}:{t:Qualitative}&RunProps){
  const [first,select]=useState<number>()
  const {order,log}=r
+ const [mixing,setMixing]=useState(!!t.pairs&&(!log.length||log[0][1]>=0))
+ const output=useRef<HTMLDivElement>(null)
  const index=order.map(x=>t.list.indexOf(x))
  const describe=(i:number)=>t.colors?.[index[i]]||'Бесцветный раствор'
  const title=([i,j]:number[])=>'№ '+(i+1)+' + '+(j<0?t.tests[-j-1].name:'№ '+(j+1))
@@ -32,20 +34,49 @@ function Samples({t,r,change}:{t:Qualitative}&RunProps){
  function test(i:number,j:number){
   const [a,b]=j>=0&&i>j?[j,i]:[i,j]
   change({log:[[a,b],...log.filter(([x,y])=>x!==a||y!==b)]})
+  setMixing(j>=0)
   select(undefined)
+  requestAnimationFrame(()=>output.current?.scrollIntoView({block:'nearest'}))
+ }
+ const n=order.length
+ const count=log.filter(([,j])=>mixing===(j>=0)).length
+ function cell(i:number,j:number){
+  if(i===j)return <i key={i} aria-hidden>—</i>
+  const [a,b]=j>=0&&i>j?[j,i]:[i,j]
+  const at=log.findIndex(([x,y])=>a===x&&b===y)
+  const label=title([i,j])+(at>=0?' · '+result([a,b]):'')
+  return <button key={i} title={label} aria-label={label} data-active={at===0&&first===undefined}
+   data-tried={at>=0} onClick={()=>test(i,j)}>{at>=0?<Check size={15}/>:'+'}</button>
  }
  return <div className="lab-stack">
   <section className="lab-panel">
    <h3>Пробы</h3>
-   <p>{t.pairs?'Выберите две пробирки для смешивания. ':''}{t.tests.length>0?'Выберите пробирку и способ проверки. ':''}Для каждого опыта берётся свежая порция.</p>
+   <p>{t.pairs?'Выберите две пробирки или нажмите на пересечение их номеров в таблице.':'Выберите образец и способ проверки в таблице.'} Для каждого опыта берётся свежая порция.</p>
    <div className="lab-rack">{order.map((_,i)=><button key={i} aria-pressed={i===first} title={describe(i)}
     onClick={()=>first===i?select(undefined):first===undefined||!t.pairs?select(i):test(first,i)}>
     <Tube fill={shade(describe(i))}/><b>№ {i+1}</b></button>)}</div>
    {first!==undefined&&<><strong>№ {first+1} · {describe(first)}</strong>
     {t.tests.length>0&&<div className="lab-actions">{t.tests.map((a,j)=><button key={j} onClick={()=>test(first,-1-j)}>{a.name}</button>)}</div>}</>}
-   {first===undefined&&(log.length?<div role="status" className="lab-result"><div><b>{title(log[0])}</b><div>{result(log[0])}</div></div></div>:<div className="lab-empty">Выберите пробирку, чтобы осмотреть образец</div>)}
+   <div className="lab-between">
+    {t.pairs&&t.tests.length?<div className="lab-actions">
+     <button aria-pressed={mixing} onClick={()=>{select(undefined);setMixing(true)}}>Смешивание</button>
+     <button aria-pressed={!mixing} onClick={()=>{select(undefined);setMixing(false)}}>Проверки</button>
+    </div>:<h3>{mixing?'Таблица смешивания':'Таблица проверок'}</h3>}
+    <span>{count} / {mixing?n*(n-1)/2:t.tests.length*n}</span>
+   </div>
+   <div className="lab-matrix-scroll">
+    <div className="lab-grid lab-matrix" style={{gridTemplateColumns:(mixing?'22px':'minmax(100px,1.8fr)')+' repeat('+n+',minmax(0,1fr))',minWidth:(mixing?22:100)+n*31}}>
+     <i>{mixing?'№':'Проверка'}</i>{order.map((_,i)=><b key={i}>{i+1}</b>)}
+     {mixing?order.map((_,j)=><React.Fragment key={j}><b>{j+1}</b>{order.map((_,i)=>cell(i,j))}</React.Fragment>):
+      t.tests.map((a,j)=><React.Fragment key={j}><span>{a.name}</span>{order.map((_,i)=>cell(i,-1-j))}</React.Fragment>)}
+    </div>
+   </div>
+   <div ref={output} className="lab-observation" role="status">
+    {first===undefined&&log.length&&mixing===(log[0][1]>=0)?<div className="lab-result"><div><b>{title(log[0])}</b><div>{result(log[0])}</div></div></div>:
+     <small>Нажмите «+», чтобы провести опыт. Галочкой отмечены проверенные сочетания.</small>}
+   </div>
   </section>
-  <section className="lab-panel"><div className="lab-between"><h3>Журнал наблюдений</h3><span>{log.length} опытов</span></div>
+  <section className="lab-panel"><div className="lab-between"><h3>Журнал наблюдений</h3><span>Всего опытов · {log.length}</span></div>
    {!log.length&&<p>Здесь появятся результаты проб.</p>}
    <div className="lab-log">{log.map(([i,j])=><button style={{gridTemplateColumns:'minmax(90px,32%) 1fr'}} key={i+':'+j} onClick={()=>test(i,j)}><b>{title([i,j])}</b><span>{result([i,j])}</span></button>)}</div>
   </section>

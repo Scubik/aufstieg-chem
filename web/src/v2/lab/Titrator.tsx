@@ -35,14 +35,15 @@ export function Burette({t,r,change}:{t:Titration}&RunProps){
     <div className="lab-reading" aria-live="polite">
      <strong>{fmt(v)} мл</strong><div><i style={{background:state?t.endColor:t.startColor}}/>{state?t.after:t.before}</div>
     </div>
-    <p>{done?'':state===2?'Избыток титранта. Возьмите новую порцию и уменьшите шаг у перехода.':state===1?'Окраска устойчива. Запишите показание.':'Остановитесь при первой устойчивой смене окраски. Одна капля — 0,05 мл.'}</p>
+    <p>{done?'':v===25?'Бюретка пуста. Для повторного опыта возьмите новую порцию.':state===2?'Окраска уже изменилась. Можно продолжить опыт или взять новую порцию.':state===1?'Окраска изменилась и сохраняется.':'Следите за первой устойчивой сменой окраски. Одна капля — 0,05 мл.'}</p>
    </div>
   </div>
   {!done&&<>
-   <div className="lab-doses">{[5,1,0.1,0.05].map(d=><button key={d} disabled={v+d>25||state===2} onClick={()=>change({volume:Math.round((v+d)*20)/20})}>
+   <div className="lab-doses">{[5,1,0.1,0.05].map(d=><button key={d} disabled={Math.round(v*20)+d*20>500} onClick={()=>change({volume:Math.round((v+d)*20)/20})}>
     {d===.05&&<Droplet size={14}/>}+{String(d).replace('.',',')} мл</button>)}</div>
    <div className="lab-between">
     <button className="lab-plain" disabled={!v} onClick={()=>change({volume:0})}><RotateCcw size={14}/>Новая порция</button>
+    {v>0&&v<25&&<button className="lab-plain" onClick={()=>change({volume:25})}>Вылить остаток · {fmt(25-v)} мл</button>}
     <button className="lab-primary" disabled={state!==1} onClick={()=>change({readings:[...readings,v],volume:readings.length?v:0})}>Записать объём</button>
    </div>
   </>}
