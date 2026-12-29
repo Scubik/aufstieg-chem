@@ -122,7 +122,7 @@ const SECTION_META: Record<
 
 // Standard IUPAC 18-column layout: [atomicNumber, symbol, row(1..9), col(1..18)]
 // Rows 8 and 9 are lanthanides (57-71) and actinides (89-103) placed in cols 4..18
-const PT_CELLS: Array<[number, string, number, number]> = [
+export const PT_CELLS: Array<[number, string, number, number]> = [
   [1, 'H', 1, 1], [2, 'He', 1, 18],
   [3, 'Li', 2, 1], [4, 'Be', 2, 2], [5, 'B', 2, 13], [6, 'C', 2, 14], [7, 'N', 2, 15], [8, 'O', 2, 16], [9, 'F', 2, 17], [10, 'Ne', 2, 18],
   [11, 'Na', 3, 1], [12, 'Mg', 3, 2], [13, 'Al', 3, 13], [14, 'Si', 3, 14], [15, 'P', 3, 15], [16, 'S', 3, 16], [17, 'Cl', 3, 17], [18, 'Ar', 3, 18],

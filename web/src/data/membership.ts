@@ -2,6 +2,10 @@ import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firest
 import { db } from '../firebase';
 
 export type Plan = 'Pro' | 'Pro+';
+export const supportPlans = [
+  { name: 'Aufstieg Pro', monthly: 99, halfYear: 500, annual: 1000 },
+  { name: 'Aufstieg Pro+', monthly: 199, halfYear: 1000, annual: 2000 },
+] as const;
 export type Membership = {
   plan: Plan | null;
   expires: Timestamp | null;

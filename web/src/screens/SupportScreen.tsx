@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import { isFirebaseConfigured } from '../firebase';
 import { StatusBadge, useMembership } from '../Membership';
+import { supportPlans as plans } from '../data/membership';
 import { useState } from 'react';
 import { CheckCircle2, Heart, Send, User as UserIcon } from 'lucide-react';
 import { openExternalUrl } from '../utils/telegram';
@@ -12,10 +13,6 @@ const periods = [
   { label: 'На год', term: 'за год', months: 12 },
   { label: 'Разово', term: '', months: 0 },
 ] as const;
-const plans = [
-  { name: 'Aufstieg Pro', monthly: 99, halfYear: 500, annual: 1000 },
-  { name: 'Aufstieg Pro+', monthly: 199, halfYear: 1000, annual: 2000 },
-];
 const rubles = (value: number) => value.toLocaleString('ru-RU') + ' ₽';
 
 export function SupportScreen({ user, signIn, busy }: {
