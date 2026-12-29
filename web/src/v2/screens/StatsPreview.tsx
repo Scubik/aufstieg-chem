@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Atom, CalendarDays, ChartNoAxesColumn, Check,
-  ChevronDown, Dna, FlaskConical, GraduationCap, LockKeyhole, Network, Trophy,
+  Dna, FlaskConical, GraduationCap, LockKeyhole, Network, Trophy,
 } from 'lucide-react';
 import { supportPlans } from '../../data/membership';
 import { PT_CELLS } from './VsoshSectionsStatsPanel';
@@ -196,13 +196,6 @@ export function StatsPreview({ subscribe, onReturn }: { subscribe: () => void; o
             </div>
           </div>
         </div>
-        <details className="vs-method">
-          <summary>Как мы разобрали 119 задач по органике и 370 задач по другим разделам<ChevronDown size={16} /></summary>
-          <p>Мы разобрали теоретические туры за 10 сезонов с 2016/17 по 2025/26. В архиве нет заключительного этапа 2019/20.</p>
-          <p>В органике мы отметили 618 стадий в 119 задачах. Одну реакцию можно сравнить по числу стадий и по числу разных задач.</p>
-          <p>В неорганике, физхимии и биохимии разобрано 370 задач. Из них 102 затрагивают несколько разделов, поэтому числа по разделам нельзя складывать. Долю темы мы определяли по критериям оценивания или оценивали вручную. В отчёте указан способ подсчёта.</p>
-          <p>В базе CbyD отдельно подсчитаны именные реакции в синтезах. Эти примеры помогают отработать темы из олимпиадных заданий.</p>
-        </details>
       </section>
     </div>
   );
