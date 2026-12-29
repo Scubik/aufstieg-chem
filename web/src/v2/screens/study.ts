@@ -78,13 +78,15 @@ export function achievements(catalog: Catalog, chains: Chains, papers: Papers, b
   add(4,'Год с химией','Заниматься 365 дней подряд',best,365);
   add(4,'Два года с химией','Заниматься 730 дней подряд',best,730);
   const ids = [...new Set(labs)];
-  const n = ['mun','reg','final'].map(stage=>ids.filter(id=>id.startsWith(stage+'-')).length);
+  const core=ids.filter(id=>/^(mun-[123]|(reg|final)-[1234])$/.test(id));
+  const stages=['mun','reg','final'];
+  const n = stages.map(stage=>core.filter(id=>id.startsWith(stage+'-')).length);
   add(5,'Первая проба','Решить вариант экспериментального тура',ids.length,1);
   add(5,'Серия опытов','Решить три разных экспериментальных варианта',ids.length,3);
-  add(5,'От муниципалитета до финала','Решить по варианту каждого этапа',n.filter(Boolean).length,3);
-  add(5,'Лаборант','Решить все муниципальные варианты',n[0],3);
-  add(5,'Эксперт региона','Решить все региональные варианты',n[1],4);
-  add(5,'Мастер финала','Решить все заключительные варианты',n[2],4);
-  add(5,'Виртуоз анализа','Решить все 11 вариантов экспериментального тура',ids.length,11);
+  add(5,'От муниципалитета до финала','Решить по варианту каждого этапа',stages.filter(s=>ids.some(id=>id.startsWith(s+'-'))).length,3);
+  add(5,'Лаборант','Авторский качественный анализ · муниципальный этап',n[0],3);
+  add(5,'Эксперт региона','Авторский качественный анализ · региональный этап',n[1],4);
+  add(5,'Мастер финала','Авторский качественный анализ · заключительный этап',n[2],4);
+  add(5,'Виртуоз анализа','Решить 11 авторских вариантов качественного анализа',core.length,11);
   return { badges, solved, countries, earned:badges.filter(b=>b.earned).length };
 }

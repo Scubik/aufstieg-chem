@@ -11,8 +11,13 @@ export function shuffle(list:string[]){
 
 
 export type Entry={key:string;stage:string;year:string;grades:number[];area:string;type:string;url:string;hits:string[];limited?:boolean}
-export type LabPayload={variants:Variant[];observations:Record<string,Observation>;docs:Entry[];eqs:{formula:string;refs:string[]}[]}
-export function prepare({variants,observations,docs,eqs}:LabPayload){
+type Base={id:string;stage:Stage;title:string;hint:string;prompt:string;explain:string;source?:string}
+export type Qualitative=Base&{list:string[];colors?:string[];tests:{name:string;results:string[]}[];pairs?:string[][]}
+export type Titration=Base&{titrant:string;indicator:string;before:string;after:string;startColor:string;endColor:string;volume:number;question:string;unit:string;factor:number;inverse?:boolean;offset?:number}
+export type Exercise=Base&({options:string[]}|{equations:string[]})
+export type Practical=Qualitative|Titration|Exercise
+export type LabPayload={variants:Variant[];practicals?:Practical[];observations:Record<string,Observation>;docs:Entry[];eqs:{formula:string;refs:string[]}[]}
+export function prepare({variants,observations,docs,eqs,practicals=[]}:LabPayload){
  const observe=(a:string,b:string):Observation|undefined=>observations[pair(a,b)]
  const byKey=new Map(docs.map(d=>[d.key,d]))
  const years=Array.from(new Set(docs.map(d=>d.year))).sort().reverse()
@@ -25,7 +30,14 @@ export function prepare({variants,observations,docs,eqs}:LabPayload){
  }
  const known=(a:string,b:string)=>observe(a,b)||sources.has(pair(a,b))
  const playable=register.filter(a=>register.some(b=>known(a,b)))
- return {variants,observe,docs,eqs,byKey,years,sources,known,playable}
+ const papers=new Map<string,Entry[]>()
+ for(const d of docs){
+  const key=[d.stage,d.year,d.area,d.grades].join('/')
+  papers.set(key,[...papers.get(key)||[],d])
+ }
+ const volumes=[...papers.values()].map(files=>files.sort((a,b)=>Number(b.type.startsWith('Задания'))-Number(a.type.startsWith('Задания'))))
+ const paperOf=new Map(volumes.flatMap(files=>files.map(d=>[d.key,files] as const)))
+ return {variants,practicals,volumes,paperOf,observe,docs,eqs,byKey,years,sources,known,playable}
 }
 export const LabContext=createContext<ReturnType<typeof prepare>|null>(null)
 export const useLab=()=>useContext(LabContext)!

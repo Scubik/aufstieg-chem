@@ -1,14 +1,16 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {ArrowLeft,ArrowRight,Check,ChevronRight,FlaskConical,Lightbulb,RotateCcw,TestTubes} from 'lucide-react'
-import {color,display,labels,stages,type Stage} from './reagents'
-import {pairs,useLab,shuffle,type Variant} from './variants'
+import {ArrowLeft,ArrowRight,ChevronRight,FlaskConical,Lightbulb,RotateCcw} from 'lucide-react'
+import {color,display,labels,stages} from './reagents'
+import {pairs,useLab,shuffle,type Variant,type Practical,type Entry} from './variants'
 import {Tube,Result,solutionFill} from './Visual'
 import Reference,{Original} from './Reference'
 import './lab.css'
+import './tour.css'
+import {Catalog} from './Catalog'
+import {Paper} from './Paper'
+import {Confirm,Station,freshTrial,type Trial} from './Practical'
 
 const modes=['Варианты','Свободная практика','Вещества','Уравнения','Архив туров']
-const levelNames=Object.keys(stages) as Stage[]
-const fmt=(n:number)=>n+' '+(n===1?'раствор':n<5?'раствора':'растворов')
 type Run={order:string[]; answers:string[]; tests:number[][]; solved:boolean; revealed:boolean; assisted:boolean; extra?:string[]}
 type Book=Record<string,Run>
 function fresh(t:Variant):Run{
@@ -29,50 +31,56 @@ function restore(key:string,variants:Variant[]):Book{
  }catch{return {}}
 }
 export default function Experiment({owner,solvedIds}:{owner:string;solvedIds:string[]}){
- const {variants}=useLab()
+ const {variants,practicals}=useLab()
  const key='aufstieg.lab.1.'+owner
  const [book,setBook]=useState(()=>restore(key,variants))
  const [local,setLocal]=useState(true)
  const [mode,setMode]=useState(0)
- const [stage,setStage]=useState<Stage>('mun')
- const [task,setTask]=useState<Variant>()
+ const [task,setTask]=useState<Variant|Practical>()
+ const [files,notebook]=useState<Entry[]>()
+ const trialsKey='aufstieg.practicals.1.'+owner
+ const [trials,store]=useState<Record<string,Trial>>(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(trialsKey)||'{}')
+   return Object.fromEntries(practicals.filter(t=>{
+    const v=saved[t.id]
+    return v&&Array.isArray(v.readings)&&Array.isArray(v.order)&&(!('list' in t)||[...v.order].sort().join() === [...t.list].sort().join())
+   }).map(t=>[t.id,saved[t.id]]))
+  }catch{return {}}
+ })
  const scroll=useRef<HTMLDivElement>(null)
+ const position=useRef(0)
  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(book))}catch{setLocal(false)}},[book,key])
- useEffect(()=>{scroll.current?.scrollTo(0,0)},[task,mode,stage])
+ useEffect(()=>{try{localStorage.setItem(trialsKey,JSON.stringify(trials))}catch{setLocal(false)}},[trials,trialsKey])
+ useEffect(()=>{scroll.current?.scrollTo(0,task||files||mode?0:position.current)},[task,files,mode])
+ function credit(id:string,r:Run|Trial){
+  if(!r.solved||r.revealed||book[id]?.solved||trials[id]?.solved)return
+  window.dispatchEvent(new CustomEvent('aufstieg-lab',{detail:{owner,id}}))
+ }
  function update(t:Variant,r:Run){
   setBook(old=>({...old,[t.id]:r}))
-  if(!r.solved||r.revealed||book[t.id]?.solved)return
-  window.dispatchEvent(new CustomEvent('aufstieg-lab',{detail:{owner,id:t.id}}))
+  credit(t.id,r)
  }
- const tasks=variants.filter(t=>t.stage===stage)
- const completed=variants.filter(t=>book[t.id]?.solved||solvedIds.includes(t.id)).length
+ function start(t:Variant|Practical){
+  if(!files)position.current=scroll.current?.scrollTop||0
+  notebook(undefined)
+  if('prompt' in t){
+   if(!trials[t.id])store(old=>({...old,[t.id]:freshTrial(t)}))
+  }else if(!book[t.id])update(t,fresh(t))
+  setTask(t)
+ }
+ const attempt=(id:string)=>trials[id]||book[id]
+ const status=(id:string)=>attempt(id)?.solved?'Решено':attempt(id)?.revealed?'Разбор':attempt(id)?'Продолжить':''
  return <div ref={scroll} className="v2-scroll"><div className="v2-container lab">
-  {task?<Bench t={task} run={book[task.id]} save={r=>update(task,r)} back={()=>setTask(undefined)}/>:
-   <>
-    <nav className="lab-tabs" aria-label="Экспериментальный тур">{modes.map((m,i)=><button key={m} aria-pressed={i===mode} onClick={()=>setMode(i)}>{m}</button>)}</nav>
-    {mode===0?<>
-     <header className="lab-intro">
-      <div><span className="lab-over"><TestTubes size={16}/>Качественный анализ</span>
-      <h2>Что в пробирках?</h2>
-      <p>Смешивайте виртуальные пробы, сравнивайте наблюдения и определите каждый раствор.</p></div>
-      <div className="lab-art" aria-hidden>{['#49b3eb','#f1be42','#dbeef6','#66baaa','#8a78d9'].map((h,i)=><Tube key={h} fill={h} level={[39,25,48,32,41][i]} solid={i===2?'#ffffff':undefined}/>)}</div>
-     </header>
-     <div className="lab-levels">{levelNames.map(s=>{
-      const list=variants.filter(t=>t.stage===s)
-      return <button key={s} onClick={()=>setStage(s)} aria-pressed={s===stage}><span>{stages[s]}</span><small>{list.filter(t=>book[t.id]?.solved||solvedIds.includes(t.id)).length} / {list.length}</small></button>
-     })}</div>
-     <div className="lab-between"><h3>Тренировочные варианты</h3><span>Решено {completed} из {variants.length}</span></div>
-     <div className="lab-stack">{tasks.map((t,i)=>{
-      const r=book[t.id], completedBefore=solvedIds.includes(t.id)
-      return <button key={t.id} className="lab-choice" onClick={()=>{if(!r)update(t,fresh(t));setTask(t)}}>
-       <span className={'lab-number'+((r?.solved||completedBefore)?' done':'')}>{(r?.solved||completedBefore)?<Check size={20}/>:String(i+1).padStart(2,'0')}</span>
-       <span><strong>{t.title}</strong><small>{fmt(t.list.length)} · {t.year?'По мотивам ВсОШ '+t.year:'Авторский вариант'}{t.stage==='mun'&&t.year?' · Липецкая область':''}</small></span>
-       <span className="lab-go">{r?.solved?'Решено':r?.revealed?'Разбор':r?'Продолжить':completedBefore?'Повторить':'Начать'}<ChevronRight size={17}/></span>
-      </button>
-     })}</div>
-     <p className="lab-foot">Задания адаптированы для виртуального опыта. Нумерация пробирок случайная. {local?'Ответы и журнал сохраняются в этом браузере.':'Сохранение в этом браузере недоступно.'}</p>
-    </>:<Reference key={mode} mode={mode}/>}
-   </>}
+  {!task&&!files&&<nav className="lab-tabs" aria-label="Экспериментальный тур">{modes.map((m,i)=><button key={m} aria-pressed={i===mode} onClick={()=>{position.current=0;setMode(i)}}>{m}</button>)}</nav>}
+  <Catalog owner={owner} hidden={!!task||!!files||!!mode} local={local} status={status} start={start}
+   completed={id=>!!attempt(id)?.solved||solvedIds.includes(id)}
+   paper={d=>{position.current=scroll.current?.scrollTop||0;notebook(d)}}/>
+  {files?<Paper files={files} owner={owner} start={start} fromTask={!!task} back={()=>notebook(undefined)}/>:
+   task?'prompt' in task?<Station key={task.id} t={task} r={trials[task.id]} notebook={notebook} back={()=>setTask(undefined)}
+    save={r=>{store(old=>({...old,[task.id]:r}));credit(task.id,r)}}/>:
+    <Bench t={task} run={book[task.id]} save={r=>update(task,r)} back={()=>setTask(undefined)}/>:
+   mode!==0?<Reference key={mode} mode={mode}/>:null}
  </div></div>
 }
 
@@ -165,13 +173,3 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
    }}/>}
  </>
 }
-function Confirm({reset,cancel,accept}:{reset:boolean;cancel:()=>void;accept:()=>void}){
- const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{ref.current?.showModal()},[])
- return <dialog className="lab-panel" ref={ref} onCancel={cancel} aria-label={reset?'Повторить вариант':'Показать решение'}>
-  <h3>{reset?'Перемешать пробирки?':'Открыть решение?'}</h3>
-  <p>{reset?'Текущие ответы, журнал и отметка этого варианта будут сброшены.':'Появятся все правильные ответы. Попытка не будет засчитана.'}</p>
-  <div className="lab-actions"><button onClick={cancel}>Отмена</button><button className="lab-primary" onClick={accept}>{reset?'Начать заново':'Открыть'}</button></div>
- </dialog>
-}
-

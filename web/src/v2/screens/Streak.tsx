@@ -54,7 +54,7 @@ export function useStreak(user:User|null,ready:boolean){
     try {
       localStorage.setItem(cache,JSON.stringify(pending));
     } catch {}
-    const labs=pending.labs.filter(id=>/^(mun-[123]|(reg|final)-[1234])$/.test(id));
+    const labs=pending.labs.filter(id=>/^(mun|reg|final)-(?:[1-4]|[qtes]-(?:basic|(?:mun|reg|final)\d{4}_\d+(?:-\d+)?))$/.test(id));
     const labToday=pending.day===day?pending.id:undefined;
     try{
       const response=await fetch('https://aufstieg-visits.ribbedoleander256.chatgpt.site/progress',{

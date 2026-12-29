@@ -1,0 +1,54 @@
+import React from 'react'
+import {Droplet,RotateCcw} from 'lucide-react'
+import type {Titration} from './variants'
+import type {RunProps} from './Practical'
+export const answer=(t:Titration,v:number)=>(t.inverse?t.factor/v:t.factor*v)+(t.offset||0)
+export const fmt=(n:number,sig?:number)=>sig?Number(n.toPrecision(sig)).toString().replace('.',','):n.toFixed(2).replace('.',',')
+function Glassware({v,fill}:{v:number;fill:string}){
+ const y=13+v*6
+ return <svg className="lab-glass" viewBox="0 0 174 320" role="img" aria-label={'Из бюретки добавлено '+fmt(v)+' мл'}>
+  <path d="M22 310H152M31 310V16M31 43H78" stroke="#8595a7" strokeWidth="5" strokeLinecap="round" fill="none"/>
+  <path d="M75 5V168L83 178V197L87 209L91 197V178L99 168V5" stroke="#7394ac" strokeWidth="2" fill="#8fc8e81a"/>
+  <path d={'M76 '+y+'q11 4 22 0V168L90 178V197L87 204L84 197V178L76 168Z'} fill="#6baede" opacity=".55"/>
+  <path d={'M76 '+y+'q11 4 22 0'} stroke="#297ab4" fill="none"/>
+  {Array.from({length:51},(_,i)=><g key={i}><path d={'M99 '+(13+i*3)+'h-'+(i%10===0?16:i%2===0?9:5)} stroke="currentColor" opacity=".7"/>
+   {i%10===0&&<text x="106" y={17+i*3} fontSize="11" fill="currentColor">{i/2}</text>}</g>)}
+  <text x="125" y="17" fontSize="11" fill="currentColor">мл</text>
+  <rect x="63" y="180" width="48" height="8" rx="3" fill="#68859d"/><circle cx="87" cy="184" r="7" fill="#0c938a"/>
+  <path d="M73 221H101M76 222V246L48 294Q43 305 56 305H118Q131 305 126 294L98 246V222" stroke="#7394ac" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="#8fc8e81a"/>
+  <path d="M65 269Q77 272 109 269L124 295Q128 303 117 303H57Q46 303 50 295Z" fill={fill}/>
+  <path d="M59 294L77 262" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".65"/>
+ </svg>
+}
+export function Burette({t,r,change}:{t:Titration}&RunProps){
+ const {volume:v,readings}=r
+ const done=readings.length>=2||r.revealed||r.solved
+ const state=v<t.volume?0:v===t.volume?1:2
+ const mean=(readings[0]+readings[1])/2
+ return <section className="lab-panel">
+  <div className="lab-between"><h3>Титрование</h3><span>{readings.length} / 2 измерения</span></div>
+  <div className="lab-instrument">
+   <Glassware v={v} fill={state?t.endColor:t.startColor}/>
+   <div className="lab-stack">
+    <div><small>В бюретке</small><strong>{t.titrant}</strong></div>
+    <div><small>{t.indicator}</small>Перед переходом и после него<br/>{t.before} → {t.after}</div>
+    <div className="lab-reading" aria-live="polite">
+     <strong>{fmt(v)} мл</strong><div><i style={{background:state?t.endColor:t.startColor}}/>{state?t.after:t.before}</div>
+    </div>
+    <p>{done?'':state===2?'Избыток титранта. Возьмите новую порцию и уменьшите шаг у перехода.':state===1?'Окраска устойчива. Запишите показание.':'Остановитесь при первой устойчивой смене окраски. Одна капля — 0,05 мл.'}</p>
+   </div>
+  </div>
+  {!done&&<>
+   <div className="lab-doses">{[5,1,0.1,0.05].map(d=><button key={d} disabled={v+d>25||state===2} onClick={()=>change({volume:Math.round((v+d)*20)/20})}>
+    {d===.05&&<Droplet size={14}/>}+{String(d).replace('.',',')} мл</button>)}</div>
+   <div className="lab-between">
+    <button className="lab-plain" disabled={!v} onClick={()=>change({volume:0})}><RotateCcw size={14}/>Новая порция</button>
+    <button className="lab-primary" disabled={state!==1} onClick={()=>change({readings:[...readings,v],volume:readings.length?v:0})}>Записать объём</button>
+   </div>
+  </>}
+  <div className="lab-measures">{['Проба 1','Проба 2','Среднее'].map((name,i)=><div key={i}><small>{name}</small><b>{(i===2?mean:readings[i])?fmt(i===2?mean:readings[i])+' мл':'—'}</b></div>)}</div>
+  {readings.length===1&&!done&&<small>В колбе новая порция, бюретка снова на нуле. Повторите титрование.</small>}
+  {readings.length===2&&<small>Обе порции одинаковые. Используйте среднее значение в расчёте.</small>}
+ </section>
+}
+

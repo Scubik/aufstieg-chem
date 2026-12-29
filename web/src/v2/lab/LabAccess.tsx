@@ -12,7 +12,7 @@ function Preview({subscribe,back}:{subscribe:()=>void;back?:()=>void}){
  return <div className="v2-scroll"><section className="stats-preview">
   {back&&<button className="v2-btn" onClick={back}><ArrowLeft size={16}/> Вернуться к туру</button>}
   <header><h1>Экспериментальный тур</h1><span className="vsosh-pro">PRO · PRO+</span></header>
-  <p>Определяйте неизвестные растворы по цвету осадка, выделению газа и другим признакам. Тренируйтесь на вариантах муниципального, регионального и заключительного этапов ВсОШ.</p>
+  <p>Исследуйте неизвестные вещества и проводите титрование в виртуальной лаборатории. Выбирайте авторские варианты или задания прошлых лет трёх этапов ВсОШ.</p>
   <div className="vsosh-demo">
    {['Виртуальные пробы','Журнал наблюдений'].map((title,i)=><div className="vs-chart" key={title}>
     <h2>{title}</h2><div className="vs-blur" aria-hidden="true" style={{minHeight:280}}>
