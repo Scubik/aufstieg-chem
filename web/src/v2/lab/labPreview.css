@@ -1,0 +1,44 @@
+.lp-heading { display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+.lp-heading > div:first-child { max-width: 800px; }
+.lp-tubes {
+  position: relative; display: flex; justify-content: space-evenly; flex: 0 0 22%; max-width: 240px;
+  padding: 0 6px 6px; margin-right: 3%; border-bottom: 6px solid #879eb4; border-radius: 4px;
+  background: radial-gradient(ellipse at bottom, var(--v2-accent-soft), transparent 70%);
+}
+.lp-tubes svg { width: 18%; }
+.lp-tubes::after { content: ''; position: absolute; inset: 52% 0 auto; height: 4px; border-radius: 4px; background: #96acbf; }
+.lab-preview .vs-sections button:nth-child(2) { --subject: var(--v2-teal); }
+.lab-preview .vs-sections button:nth-child(3) { --subject: var(--v2-amber); }
+.lab-preview .vs-sections button:nth-child(4) { --subject: var(--gal-s); }
+.lab-preview .vs-sections button:nth-child(5) { --subject: var(--v2-rose); }
+.lab-preview .vs-legend span:nth-child(3)::before { background: var(--v2-amber); }
+.lab-preview .vs-ranking > div > div { background: var(--v2-amber); display: flex; }
+.lab-preview .vs-ranking i + i { background: var(--v2-teal); }
+.lab-preview .vs-seasons > div > div { background: var(--v2-accent); }
+.lab-preview .vs-drawing > div { filter: blur(4px); }
+.lab-preview .vs-plot { min-height: 270px; }
+.lab-preview .vs-guide li svg { flex: none; }
+@container (max-width: 1060px) {
+  .lab-preview .vs-sections button { gap: 7px; padding-inline: 9px; }
+  .lab-preview .vs-sections strong { font-size: 14px; }
+}
+@container (max-width: 800px) {
+  .lp-tubes { display: none; }
+  .lab-preview .vs-sections strong { font-size: 13px; }
+  .lab-preview .vs-sections small { font-size: 11px; }
+}
+@container (max-width: 679px) {
+  .lab-preview .vs-plot { min-height: 210px; height: 210px; }
+  .lab-preview .vs-legend { margin: 12px 0; gap: 5px 10px; font-size: 11px; }
+  .lab-preview .vs-scope { font-size: 12px; gap: 5px 12px; }
+  .lab-preview .vs-drawing > div { filter: blur(3px); }
+  .lab-preview .vs-sample-top { gap: 7px; }
+  .lab-preview .vs-ranking { gap: 4px; }
+}
+@container (max-width: 350px) {
+  .lab-preview .vs-sections button { padding: 9px 5px; gap: 4px; }
+  .lab-preview .vs-sections strong { font-size: 12px; }
+  .lab-preview .vs-sections small { font-size: 10px; }
+  .lab-preview .vs-sections .vs-icon { width: 21px; }
+  .lab-preview .vs-chart-lock { font-size: 11px; }
+}

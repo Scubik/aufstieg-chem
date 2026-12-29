@@ -8,10 +8,11 @@ import './lab.css'
 import './tour.css'
 import {signFor,SignLegend} from './Signs'
 import {Catalog} from './Catalog'
+import {LabStats} from './LabStats'
 import {Paper} from './Paper'
 import {Confirm,Station,freshTrial,type Trial} from './Practical'
 
-const modes=['Варианты','Свободная практика','Вещества','Уравнения','Архив туров']
+const modes=['Варианты','Статистика','Свободная практика','Вещества','Уравнения','Архив туров']
 type Run={order:string[]; answers:string[]; tests:number[][]; solved:boolean; revealed:boolean; assisted:boolean; extra?:string[]}
 type Book=Record<string,Run>
 function fresh(t:Variant,previous?:string[]):Run{
@@ -53,7 +54,12 @@ export default function Experiment({owner,solvedIds}:{owner:string;solvedIds:str
  const position=useRef(0)
  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(book))}catch{setLocal(false)}},[book,key])
  useEffect(()=>{try{localStorage.setItem(trialsKey,JSON.stringify(trials))}catch{setLocal(false)}},[trials,trialsKey])
- useEffect(()=>{scroll.current?.scrollTo(0,task||files||mode?0:position.current)},[task,files,mode])
+ useEffect(()=>{scroll.current?.scrollTo(0,task||files?0:position.current)},[task,files,mode])
+ function openPaper(d:Entry[]){
+  position.current=scroll.current?.scrollTop||0
+  notebook(d)
+ }
+ const backLabel=mode===1?'К статистике':'К вариантам'
  function credit(id:string,r:Run|Trial){
   if(!r.solved||r.revealed||book[id]?.solved||trials[id]?.solved)return
   window.dispatchEvent(new CustomEvent('aufstieg-lab',{detail:{owner,id}}))
@@ -76,12 +82,13 @@ export default function Experiment({owner,solvedIds}:{owner:string;solvedIds:str
   {!task&&!files&&<nav className="lab-tabs" aria-label="Экспериментальный тур">{modes.map((m,i)=><button key={m} aria-pressed={i===mode} onClick={()=>{position.current=0;setMode(i)}}>{m}</button>)}</nav>}
   <Catalog owner={owner} hidden={!!task||!!files||!!mode} local={local} status={status} start={start}
    completed={id=>!!attempt(id)?.solved||solvedIds.includes(id)}
-   paper={d=>{position.current=scroll.current?.scrollTop||0;notebook(d)}}/>
-  {files?<Paper files={files} owner={owner} start={start} fromTask={!!task} back={()=>notebook(undefined)}/>:
-   task?'prompt' in task?<Station key={task.id} t={task} r={trials[task.id]} notebook={notebook} back={()=>setTask(undefined)}
+   paper={openPaper}/>
+  {mode===1&&<LabStats hidden={!!task||!!files} paper={openPaper} start={start}/>}
+  {files?<Paper files={files} owner={owner} start={start} fromTask={!!task} backLabel={backLabel} back={()=>notebook(undefined)}/>:
+   task?'prompt' in task?<Station key={task.id} t={task} r={trials[task.id]} notebook={notebook} backLabel={backLabel} back={()=>setTask(undefined)}
     save={r=>{store(old=>({...old,[task.id]:r}));credit(task.id,r)}}/>:
     <Bench t={task} run={book[task.id]} save={r=>update(task,r)} back={()=>setTask(undefined)}/>:
-   mode!==0?<Reference key={mode} mode={mode}/>:null}
+   mode>1?<Reference key={mode} mode={mode-1}/>:null}
  </div></div>
 }
 

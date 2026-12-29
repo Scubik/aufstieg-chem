@@ -3,7 +3,7 @@ import {ArrowLeft,Check,ExternalLink} from 'lucide-react'
 import {useLab,type Entry,type Practical} from './variants'
 import {sub,stages,type Stage} from './reagents'
 export const season=(year:string)=>Number(year)-1+'/'+year.slice(-2)
-export const caption=(d:Entry)=>['ВсОШ '+season(d.year),d.grades.join(', ')+' кл.',d.area].filter(Boolean).join(' · ')
+export const caption=(d:Entry)=>['ВсОШ '+season(d.year),d.grades.length ? d.grades.join(', ')+' кл.' : '',d.area].filter(Boolean).join(' · ')
 const fields=['Ход работы и наблюдения','Уравнения и расчёты','Ответ и выводы']
 type Notes={notes:string[];complete:boolean}
 export function readNotes(owner:string,d:Entry):Notes{
@@ -28,7 +28,7 @@ function Balance({formula}:{formula:string}){
   </div>
  </div>
 }
-export function Paper({files,owner,back,start,fromTask}:{files:Entry[];owner:string;back:()=>void;start:(t:Practical)=>void;fromTask:boolean}){
+export function Paper({files,owner,back,start,fromTask,backLabel}:{files:Entry[];owner:string;back:()=>void;start:(t:Practical)=>void;fromTask:boolean;backLabel:string}){
  const {eqs,practicals}=useLab()
  const d=files[0],hasQuestion=d.type.startsWith('Задания')
  const [doc,open]=useState(d)
@@ -42,7 +42,7 @@ export function Paper({files,owner,back,start,fromTask}:{files:Entry[];owner:str
  const src=online?'https://docs.google.com/gview?embedded=1&url='+encodeURIComponent(doc.url):doc.url+'#view=FitH'
  return <>
   <div className="lab-between">
-   <button className="lab-plain" onClick={back}><ArrowLeft size={16}/>{fromTask?'К опыту':'К вариантам'}</button>
+   <button className="lab-plain" onClick={back}><ArrowLeft size={16}/>{fromTask?'К опыту':backLabel}</button>
    <span>{stages[d.stage as Stage]} этап</span>
   </div>
   <h2>{caption(d)}</h2>

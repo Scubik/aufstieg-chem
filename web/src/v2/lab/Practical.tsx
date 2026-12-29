@@ -110,7 +110,7 @@ export function Confirm({reset,cancel,accept}:{reset:boolean;cancel:()=>void;acc
   <div className="lab-actions"><button onClick={cancel}>Отмена</button><button className="lab-primary" onClick={accept}>{reset?'Начать заново':'Открыть'}</button></div>
  </dialog>
 }
-export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Trial)=>void;back:()=>void;notebook:(d:Entry[])=>void}){
+export function Station({t,r,save,back,notebook,backLabel}:{t:Practical;r:Trial;save:(r:Trial)=>void;back:()=>void;notebook:(d:Entry[])=>void;backLabel:string}){
  const {paperOf}=useLab()
  const files=t.source?paperOf.get(t.source):undefined
  const [checked,check]=useState(false),[hint,help]=useState(false),[confirm,ask]=useState<'new'|'reveal'>()
@@ -127,7 +127,7 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
   return r.readings.length===2&&r.readings.every(v=>v===t.volume)&&Math.abs(value-expected)<=Math.abs(expected)*0.005+1e-12
  }
  return <>
-  <div className="lab-between"><button className="lab-plain" onClick={back}><ArrowLeft size={16}/>К вариантам</button>
+  <div className="lab-between"><button className="lab-plain" onClick={back}><ArrowLeft size={16}/>{backLabel}</button>
    <button className="lab-plain" onClick={()=>ask('new')}><RotateCcw size={15}/>Заново</button></div>
   <span className="lab-over">{stages[t.stage]} этап · {files?caption(files[0]):'Авторский вариант'}</span>
   <h2>{t.title}</h2>
@@ -145,7 +145,7 @@ export function Station({t,r,save,back,notebook}:{t:Practical;r:Trial;save:(r:Tr
     {exercise?null:'list' in t?<Identification t={t} r={r} change={change} checked={checked}/>:<Calculation t={t} r={r} change={change}/>}
     {done?<><strong className="lab-hint" role="status">{r.solved?'Вариант решён!':'Открыт ключ. Попытка не засчитана.'}</strong>
       {'volume' in t&&<div>V = {fmt(t.volume)} мл · {fmt(answer(t,t.volume),7)} {t.unit}</div>}
-      <p>{t.explain}</p><button className="lab-primary" onClick={back}>К вариантам</button></>:
+      <p>{t.explain}</p><button className="lab-primary" onClick={back}>{backLabel}</button></>:
      <>{checked&&<div role="status">{exercise?'Ответ неверный. Попробуйте ещё раз.':'list' in t?'Проверьте выделенные ответы.':
        r.readings.some(v=>v!==t.volume)?r.readings.map((v,i)=><p key={i}>Проба {i+1} · {v<t.volume?'титранта недостаточно':v>t.volume?'избыток титранта':'объём верный'}</p>):
        'Оба объёма верны. Проверьте единицы и коэффициенты реакции.'}</div>}

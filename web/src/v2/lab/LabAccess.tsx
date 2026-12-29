@@ -1,30 +1,13 @@
 import React,{useEffect,useState} from 'react'
-import {ArrowLeft,ArrowRight,Eye,LockKeyhole,TestTubes} from 'lucide-react'
+import {Eye} from 'lucide-react'
 import type {User} from 'firebase/auth'
 import {isAdminUser} from '../../firebase'
 import {useMembership} from '../../Membership'
 import {fetchLab} from '../../data/traffic'
 import {LabContext,prepare,type LabPayload} from './variants'
 import Experiment from './Experiment'
-import '../screens/statsPreview.css'
+import Preview from './LabPreview'
 
-function Preview({subscribe,back}:{subscribe:()=>void;back?:()=>void}){
- return <div className="v2-scroll"><section className="stats-preview">
-  {back&&<button className="v2-btn" onClick={back}><ArrowLeft size={16}/> Вернуться к туру</button>}
-  <header><h1>Экспериментальный тур</h1><span className="vsosh-pro">PRO · PRO+</span></header>
-  <p>Исследуйте неизвестные вещества и проводите титрование в виртуальной лаборатории. Выбирайте авторские варианты или задания прошлых лет трёх этапов ВсОШ.</p>
-  <div className="vsosh-demo">
-   {['Виртуальные пробы','Журнал наблюдений'].map((title,i)=><div className="vs-chart" key={title}>
-    <h2>{title}</h2><div className="vs-blur" aria-hidden="true" style={{minHeight:280}}>
-    {['Белые хлопья','Голубой осадок','Газ','Без изменений','Изменение окраски'].map((v,j)=><div key={j} style={{padding:14,display:'flex',gap:16,alignItems:'center'}}><TestTubes size={32} color={['#76b4eb','#0e8baa','#dfaa30','#71b897','#ad78dd'][j]}/>{i?v:'Проба № '+(j+1)}</div>)}
-    </div></div>)}
-   <div className="vs-unlock"><strong><LockKeyhole size={18}/> Доступ по подписке</strong>
-    <p>Тренажёр, справочник и архив тура доступны с Pro и Pro+.</p>
-    <button className="v2-btn primary" onClick={subscribe}>Оформить подписку <ArrowRight size={17}/></button>
-   </div>
-  </div>
- </section></div>
-}
 type Props={solvedIds:string[];user:User|null;ready:boolean;subscribe:()=>void}
 export default function LabAccess({solvedIds,user,ready,subscribe}:Props){
  const status=useMembership()

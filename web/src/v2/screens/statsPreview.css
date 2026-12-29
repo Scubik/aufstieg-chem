@@ -7,37 +7,6 @@
 .v2-sidebar:not(.collapsed) .vsosh-nav { gap:3px; padding-inline:7px; }
 .v2-sidebar .vsosh-nav .v2-nav-item-left { gap:6px; white-space:nowrap; font-size:12px; }
 
-/* Existing experimental tour preview shares the subscription badge. */
-.stats-preview { width:min(1220px,calc(100% - 48px)); margin:28px auto 110px; color:var(--v2-ink); }
-.stats-preview header,.vs-unlock strong { display:flex; align-items:center; gap:10px; }
-.stats-preview header { flex-wrap:wrap; }
-.stats-preview h1 { margin:0; font:700 clamp(24px,3vw,34px)/1.15 var(--v2-font-display); letter-spacing:-.03em; }
-.stats-preview .vsosh-pro { font-size:11px; padding:5px 8px; }
-.stats-preview p,.stats-preview small { color:var(--v2-ink-muted); line-height:1.5; }
-.stats-preview>p { margin:10px 0 22px; font-size:15px; }
-.stats-preview small { display:block; text-align:center; font-size:12px; margin-top:12px; }
-.vsosh-demo { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-.vs-chart,.vs-unlock { padding:24px; border-radius:18px; border:1px solid var(--v2-border); background:var(--v2-surface); }
-.vs-chart { display:flex; flex-direction:column; gap:20px; min-width:0; overflow:hidden; }
-.vs-chart h2 { font:700 clamp(16px,1.5vw,20px)/1.25 var(--v2-font-display); margin:0; }
-.vs-blur { filter:blur(4.5px); opacity:.85; user-select:none; pointer-events:none; font-size:12px; }
-.vs-unlock { position:absolute; top:51%; left:50%; transform:translate(-50%,-50%); text-align:center;
-  box-sizing:border-box; width:min(360px,92%); box-shadow:0 12px 50px #08163226; }
-.vs-unlock strong { justify-content:center; font-size:19px; }
-.vs-unlock strong svg { color:var(--v2-accent-text); }
-.vs-unlock p { margin:8px 0 16px; font-size:14px; }
-.vs-unlock .v2-btn.primary { width:100%; justify-content:center; min-height:44px; color:white; background:var(--v2-btn-primary-bg); }
-@media(max-width:760px){
-  .stats-preview { width:calc(100% - 28px); margin-top:18px; }
-  .stats-preview>p { margin:8px 0 14px; font-size:14px; }
-  .vsosh-demo { grid-template-columns:1fr; gap:8px; }
-  .vs-chart { padding:14px; gap:12px; }
-  .vs-chart:nth-child(2) { flex-direction:column-reverse; }
-  .vs-blur { filter:blur(3.5px); }
-  .vs-unlock { padding:16px; width:min(304px,88%); top:50%; }
-  .vs-unlock strong { font-size:17px; }
-}
-
 /* Interactive statistics preview */
 .vs-report-preview {
   width: min(1190px, calc(100% - 52px));
