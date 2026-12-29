@@ -2,7 +2,12 @@
 .lab-signs span{white-space:nowrap}
 .lab-signs b{font-size:15px;color:var(--lab-teal)}
 .lab .lab-grid button{font-size:15px;font-weight:700}
-@media(max-width:660px){.lab .lab-grid button i{display:none}}
+.lab-mark{display:inline-flex;align-items:center;gap:3px;line-height:1;white-space:nowrap;letter-spacing:-.05em}
+.lab-dot{display:inline-block;flex:none;width:11px;height:11px;vertical-align:middle;border-radius:50%;border:1px solid #53667c99;box-shadow:0 0 0 1px #ffffff90}
+@media(max-width:660px){
+ .lab-mark{font-size:13px;gap:1px}
+ .lab-dot{width:9px;height:9px}
+}
 .lab button.lab-option{justify-content:flex-start;text-align:left;padding:14px;gap:14px}
 .lab .lab-option:disabled{opacity:1}
 .lab .lab-option b{color:var(--lab-teal)}

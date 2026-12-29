@@ -6,7 +6,7 @@ import {Tube,Result,solutionFill} from './Visual'
 import Reference,{Original} from './Reference'
 import './lab.css'
 import './tour.css'
-import {signFor,SignLegend} from './Signs'
+import {ResultSign,SignLegend} from './Signs'
 import {Catalog} from './Catalog'
 import {LabStats} from './LabStats'
 import {Paper} from './Paper'
@@ -146,7 +146,7 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
         const done=tried(Math.min(i,j),Math.max(i,j)),r=observe(a,b)!
         const title='№ '+(i+1)+' + № '+(j+1)+(done?' · '+r.title:'')
         return <button key={j} title={title} aria-label={title} data-active={first===undefined&&focus?.[0]===Math.min(i,j)&&focus[1]===Math.max(i,j)} onClick={()=>mix(i,j)}>
-         {!done?'+':<>{(r.solid||r.liquid)&&<i style={{background:r.solid||r.liquid}}/>}{signFor(r.title,r)}</>}
+         {!done?'+':<ResultSign text={r.title} obs={r}/>}
         </button>
        })}</React.Fragment>)}
      </div>

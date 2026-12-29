@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Lightbulb,RotateCcw} from 'lucide-react'
-import {signFor,SignLegend} from './Signs'
+import {ResultSign,SignLegend} from './Signs'
 import {shuffle,useLab,type Practical,type Qualitative,type Titration,type Entry} from './variants'
 import {stages,sub} from './reagents'
 import {Tube} from './Visual'
@@ -48,7 +48,7 @@ function Samples({t,r,change,reset}:{t:Qualitative;reset:()=>void}&RunProps){
   const at=log.findIndex(([x,y])=>a===x&&b===y)
   const label=title([i,j])+(at>=0?' · '+result([a,b]):'')
   return <button key={i} title={label} aria-label={label} data-active={at===0&&first===undefined}
-   data-tried={at>=0} onClick={()=>test(i,j)}>{at>=0?signFor(result([a,b])):'+'}</button>
+   data-tried={at>=0} onClick={()=>test(i,j)}>{at>=0?<ResultSign text={result([a,b])}/>:'+'}</button>
  }
  return <div className="lab-stack">
   <section className="lab-panel">
@@ -67,7 +67,7 @@ function Samples({t,r,change,reset}:{t:Qualitative;reset:()=>void}&RunProps){
     <span>{count} / {mixing?n*(n-1)/2:t.tests.length*n}</span>
    </div>
    <div className="lab-matrix-scroll">
-    <div className="lab-grid lab-matrix" style={{gridTemplateColumns:(mixing?'22px':'minmax(100px,1.8fr)')+' repeat('+n+',minmax(0,1fr))',minWidth:(mixing?22:100)+n*31}}>
+    <div className="lab-grid lab-matrix" style={{gridTemplateColumns:(mixing?'22px':'minmax(100px,1.8fr)')+' repeat('+n+',minmax(0,1fr))',minWidth:(mixing?22:100)+n*30}}>
      <i>{mixing?'№':'Проверка'}</i>{order.map((_,i)=><b key={i}>{i+1}</b>)}
      {mixing?order.map((_,j)=><React.Fragment key={j}><b>{j+1}</b>{order.map((_,i)=>cell(i,j))}</React.Fragment>):
       t.tests.map((a,j)=><React.Fragment key={j}><span>{a.name}</span>{order.map((_,i)=>cell(i,-1-j))}</React.Fragment>)}
