@@ -27,10 +27,10 @@ export function measure(days:number[],today:number){
 }
 export function useStreak(user:User|null,ready:boolean){
   const uid=user?.uid || '';
-  const [snapshot,setSnapshot]=useState<{uid:string;days:number[]}>();
+  const [snapshot,setSnapshot]=useState<{uid:string;days:number[];labs?:string[]}>();
   const [error,setError]=useState('');
   const [today,setToday]=useState(date);
-  const read=useCallback(async(chain=false)=>{
+  const read=useCallback(async(chain=false, solvedId?:string)=>{
     if(!ready)return;
     const day=date(); setToday(day);
     if(!user){
@@ -42,21 +42,43 @@ export function useStreak(user:User|null,ready:boolean){
       setSnapshot({uid,days});
       return;
     }
+    const cache='aufstieg-lab-credit.'+uid;
+    let pending:{labs:string[];id?:string;day?:number}={labs:[]};
+    try {
+      pending=JSON.parse(localStorage.getItem(cache)||'null')||pending;
+      const book=JSON.parse(localStorage.getItem('aufstieg.lab.1.'+uid)||'{}');
+      const legacy=Object.keys(book).filter(id=>book[id]?.solved&&!book[id]?.revealed);
+      pending.labs=[...new Set([...pending.labs,...legacy])];
+    } catch { pending={labs:[]}; }
+    if(solvedId)pending={labs:[...new Set([...pending.labs,solvedId])],id:solvedId,day};
+    try {
+      localStorage.setItem(cache,JSON.stringify(pending));
+    } catch {}
+    const labs=pending.labs.filter(id=>/^(mun-[123]|(reg|final)-[1234])$/.test(id));
+    const labToday=pending.day===day?pending.id:undefined;
     try{
       const response=await fetch('https://aufstieg-visits.ribbedoleander256.chatgpt.site/progress',{
-        method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:chain,
+        method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:chain||!!labToday,
         headers:{Authorization:'Bearer '+await user.getIdToken(),'Content-Type':'text/plain;charset=UTF-8'},
-        body:JSON.stringify({streak:true,chain}),
+        body:JSON.stringify({streak:true,chain,labs,labToday}),
       });
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.days))throw Error();
-      setSnapshot(old=>old?.uid===uid && old.days.length>data.days.length ? old : {uid,days:data.days});
+      setSnapshot(old=>old?.uid===uid ? {uid,days:[...new Set<number>([...old.days,...data.days])],labs:[...new Set<string>([...old.labs||[],...data.labs||[]])]} : {uid,days:data.days,labs:data.labs});
+      if(labToday&&data.days.includes(day)&&data.labs?.includes(labToday)){
+        try{if(localStorage.getItem(cache)===JSON.stringify(pending))localStorage.setItem(cache,JSON.stringify({labs}))}catch{}
+      }
       setError('');
     }catch{setError(chain?'Не удалось сохранить день занятия.':'Не удалось обновить серию.');}
   },[user,uid,ready]);
   useEffect(()=>{
     const refresh=(event?:Event)=>{if(event instanceof StorageEvent && event.key!==storage)return;setToday(date());if(!document.hidden)void read();};
+    const solved=(event:Event)=>{
+      const {owner,id}=(event as CustomEvent).detail;
+      if(uid&&uid===owner)void read(false,id);
+    };
+    window.addEventListener('aufstieg-lab',solved);
     const timer=setInterval(()=>setToday(date()),30000);
     refresh();
     window.addEventListener('storage',refresh);
@@ -64,12 +86,13 @@ export function useStreak(user:User|null,ready:boolean){
     document.addEventListener('visibilitychange',refresh);
     return ()=>{
       clearInterval(timer);
+      window.removeEventListener('aufstieg-lab',solved);
       window.removeEventListener('storage',refresh);
       window.removeEventListener('aufstieg-paper',refresh);
       document.removeEventListener('visibilitychange',refresh);
     };
-  },[read]);
-  return {...measure(snapshot?.uid===uid?snapshot.days:[],today),error,read,loaded:snapshot?.uid===uid,guest:!uid};
+  },[read,uid]);
+  return {...measure(snapshot?.uid===uid?snapshot.days:[],today),labs:snapshot?.uid===uid?snapshot.labs||[]:[],error,read,loaded:snapshot?.uid===uid,guest:!uid};
 }
 export type Streak = ReturnType<typeof useStreak>;
 function duration(n:number){
@@ -107,7 +130,7 @@ export function StreakCard({value:s}:{value:Streak}){
     <div className="practice-tip">
       {s.error?<>{s.error} <button onClick={()=>void s.read(s.error.includes('сохранить'))}>Повторить</button></>:
         !s.loaded?'Загружаем серию…':complete?'Сегодняшнее занятие засчитано. Продолжайте завтра!':
-        'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады')+' до полуночи по Москве.'}
+        'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады или экспериментального тура')+' до полуночи по Москве.'}
       {s.guest && <div>Гостевая серия хранится только в этом браузере.</div>}
     </div>
   </section>;

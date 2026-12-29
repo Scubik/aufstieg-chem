@@ -28,7 +28,7 @@ function restore(key:string,variants:Variant[]):Book{
   return book
  }catch{return {}}
 }
-export default function Experiment({owner}:{owner:string}){
+export default function Experiment({owner,solvedIds}:{owner:string;solvedIds:string[]}){
  const {variants}=useLab()
  const key='aufstieg.lab.1.'+owner
  const [book,setBook]=useState(()=>restore(key,variants))
@@ -39,9 +39,13 @@ export default function Experiment({owner}:{owner:string}){
  const scroll=useRef<HTMLDivElement>(null)
  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(book))}catch{setLocal(false)}},[book,key])
  useEffect(()=>{scroll.current?.scrollTo(0,0)},[task,mode,stage])
- function update(t:Variant,r:Run){setBook(old=>({...old,[t.id]:r}))}
+ function update(t:Variant,r:Run){
+  setBook(old=>({...old,[t.id]:r}))
+  if(!r.solved||r.revealed||book[t.id]?.solved)return
+  window.dispatchEvent(new CustomEvent('aufstieg-lab',{detail:{owner,id:t.id}}))
+ }
  const tasks=variants.filter(t=>t.stage===stage)
- const completed=variants.filter(t=>book[t.id]?.solved).length
+ const completed=variants.filter(t=>book[t.id]?.solved||solvedIds.includes(t.id)).length
  return <div ref={scroll} className="v2-scroll"><div className="v2-container lab">
   {task?<Bench t={task} run={book[task.id]} save={r=>update(task,r)} back={()=>setTask(undefined)}/>:
    <>
@@ -55,15 +59,15 @@ export default function Experiment({owner}:{owner:string}){
      </header>
      <div className="lab-levels">{levelNames.map(s=>{
       const list=variants.filter(t=>t.stage===s)
-      return <button key={s} onClick={()=>setStage(s)} aria-pressed={s===stage}><span>{stages[s]}</span><small>{list.filter(t=>book[t.id]?.solved).length} / {list.length}</small></button>
+      return <button key={s} onClick={()=>setStage(s)} aria-pressed={s===stage}><span>{stages[s]}</span><small>{list.filter(t=>book[t.id]?.solved||solvedIds.includes(t.id)).length} / {list.length}</small></button>
      })}</div>
      <div className="lab-between"><h3>Тренировочные варианты</h3><span>Решено {completed} из {variants.length}</span></div>
      <div className="lab-stack">{tasks.map((t,i)=>{
-      const r=book[t.id]
+      const r=book[t.id], completedBefore=solvedIds.includes(t.id)
       return <button key={t.id} className="lab-choice" onClick={()=>{if(!r)update(t,fresh(t));setTask(t)}}>
-       <span className={'lab-number'+(r?.solved?' done':'')}>{r?.solved?<Check size={20}/>:String(i+1).padStart(2,'0')}</span>
+       <span className={'lab-number'+((r?.solved||completedBefore)?' done':'')}>{(r?.solved||completedBefore)?<Check size={20}/>:String(i+1).padStart(2,'0')}</span>
        <span><strong>{t.title}</strong><small>{fmt(t.list.length)} · {t.year?'По мотивам ВсОШ '+t.year:'Авторский вариант'}{t.stage==='mun'&&t.year?' · Липецкая область':''}</small></span>
-       <span className="lab-go">{r?.solved?'Решено':r?.revealed?'Разбор':r?'Продолжить':'Начать'}<ChevronRight size={17}/></span>
+       <span className="lab-go">{r?.solved?'Решено':r?.revealed?'Разбор':r?'Продолжить':completedBefore?'Повторить':'Начать'}<ChevronRight size={17}/></span>
       </button>
      })}</div>
      <p className="lab-foot">Задания адаптированы для виртуального опыта. Нумерация пробирок случайная. {local?'Ответы и журнал сохраняются в этом браузере.':'Сохранение в этом браузере недоступно.'}</p>

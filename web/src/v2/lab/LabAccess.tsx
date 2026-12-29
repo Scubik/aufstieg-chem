@@ -25,16 +25,16 @@ function Preview({subscribe,back}:{subscribe:()=>void;back?:()=>void}){
   </div>
  </section></div>
 }
-type Props={user:User|null;ready:boolean;subscribe:()=>void}
-export default function LabAccess({user,ready,subscribe}:Props){
+type Props={solvedIds:string[];user:User|null;ready:boolean;subscribe:()=>void}
+export default function LabAccess({solvedIds,user,ready,subscribe}:Props){
  const status=useMembership()
  const admin=isAdminUser(user)
  if(!ready||(!admin&&user&&(status?.uid!==user.uid||status.loading)))return <p role="status">Проверяем подписку…</p>
  if(user&&!admin&&status?.error)return <p role="alert">Не удалось проверить подписку. Обновите страницу.</p>
  if(!user||(!admin&&status?.label!=='Pro'&&status?.label!=='Pro+'))return <Preview subscribe={subscribe}/>
- return <Authorized key={user.uid} user={user} subscribe={subscribe} admin={admin}/>
+ return <Authorized solvedIds={solvedIds} key={user.uid} user={user} subscribe={subscribe} admin={admin}/>
 }
-function Authorized({user,subscribe,admin}:{user:User;subscribe:()=>void;admin:boolean}){
+function Authorized({solvedIds,user,subscribe,admin}:{solvedIds:string[];user:User;subscribe:()=>void;admin:boolean}){
  const [preview,setPreview]=useState(false)
  const [attempt,retry]=useState(0)
  const [data,setData]=useState<ReturnType<typeof prepare>>()
@@ -52,7 +52,7 @@ function Authorized({user,subscribe,admin}:{user:User;subscribe:()=>void;admin:b
  if(admin&&preview)return <Preview subscribe={subscribe} back={()=>setPreview(false)}/>
  return <LabContext.Provider value={data}>
   {admin&&<button className="v2-btn" style={{alignSelf:'flex-start',margin:'10px 16px 0'}} onClick={()=>setPreview(true)}><Eye size={16}/> Превью без подписки</button>}
-  <Experiment owner={user.uid}/>
+  <Experiment solvedIds={solvedIds} owner={user.uid}/>
  </LabContext.Provider>
 }
 

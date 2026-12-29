@@ -5,7 +5,7 @@ import { totals } from './archiveTotals';
 export type Catalog = { organic: Set<string>; inorganic: Set<string> };
 export type Chains = { organic: number; inorganic: number };
 export type Papers = Map<string, number>;
-export const categories = ['Цепочки','Органика','Неорганика','Олимпиады','Серия занятий'] as const;
+export const categories = ['Цепочки','Органика','Неорганика','Олимпиады','Серия занятий','Экспериментальный тур'] as const;
 export type Badge = { title: string; description: string; group: number; value: number; goal: number; earned: boolean };
 
 const sectionNames = ['ВсОШ','Перечневые','Международные'];
@@ -28,7 +28,7 @@ export function paperCounts(marks: Map<string,Set<string>>) {
   return counts;
 }
 
-export function achievements(catalog: Catalog, chains: Chains, papers: Papers, best=0) {
+export function achievements(catalog: Catalog, chains: Chains, papers: Papers, best=0, labs:string[]=[]) {
   const badges: Badge[] = [];
   const { organic, inorganic } = chains;
   const sum = organic + inorganic;
@@ -77,5 +77,14 @@ export function achievements(catalog: Catalog, chains: Chains, papers: Papers, b
   add(4,'Три месяца в ритме','Заниматься 90 дней подряд',best,90);
   add(4,'Год с химией','Заниматься 365 дней подряд',best,365);
   add(4,'Два года с химией','Заниматься 730 дней подряд',best,730);
+  const ids = [...new Set(labs)];
+  const n = ['mun','reg','final'].map(stage=>ids.filter(id=>id.startsWith(stage+'-')).length);
+  add(5,'Первая проба','Решить вариант экспериментального тура',ids.length,1);
+  add(5,'Серия опытов','Решить три разных экспериментальных варианта',ids.length,3);
+  add(5,'От муниципалитета до финала','Решить по варианту каждого этапа',n.filter(Boolean).length,3);
+  add(5,'Лаборант','Решить все муниципальные варианты',n[0],3);
+  add(5,'Эксперт региона','Решить все региональные варианты',n[1],4);
+  add(5,'Мастер финала','Решить все заключительные варианты',n[2],4);
+  add(5,'Виртуоз анализа','Решить все 11 вариантов экспериментального тура',ids.length,11);
   return { badges, solved, countries, earned:badges.filter(b=>b.earned).length };
 }

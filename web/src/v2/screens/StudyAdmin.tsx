@@ -55,13 +55,13 @@ export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
       c.solved+=n;
       c.users++;
     }
-    const ids = new Set([...people.keys(),...snapshots.keys(),...papers.keys(),...records.keys()]);
+    const ids = new Set([...people.keys(),...snapshots.keys(),...papers.keys(),...records.keys(),...Object.keys(data.labs||{})]);
     const users = [...ids].map(uid=>{
       const a=people.get(uid);
       const solved = papers.get(uid) || new Map<string,number>();
       const chains = a?.completedIds && a.inorganicCompletedIds ?
         chainCounts(catalog,a.completedIds,a.inorganicCompletedIds) : snapshots.get(uid);
-      const stats = achievements(catalog,chains || {organic:0,inorganic:0},solved,records.get(uid)||0);
+      const stats = achievements(catalog,chains || {organic:0,inorganic:0},solved,records.get(uid)||0,data.labs?.[uid]);
       return {uid, name:a?.displayName || a?.email || uid, email:a?.email, chains, papers:solved,...stats};
     }).sort((a,b)=>b.earned-a.earned || b.solved-a.solved);
     const awards = achievements(catalog,{organic:0,inorganic:0},new Map()).badges.map((b,i)=>({

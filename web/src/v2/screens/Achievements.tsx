@@ -12,18 +12,19 @@ const icons = [
   [Atom,Beaker,Orbit,Gem],
   [Flag,Target,Trophy,MapPin,Globe2,Layers,GraduationCap,Compass,BookOpen],
   [Flame,CalendarDays,Crown,CalendarRange,Sun,InfinityIcon],
+  [Beaker,FlaskConical,Layers,Microscope,Medal,Trophy,Crown],
 ];
 export function Achievements({catalog, chains, open, rankReady, practice}: {
   practice: Streak;
-  rankReady: boolean; catalog: Catalog; chains: Chains; open: (target: 'organic'|'inorganic'|'archive') => void;
+  rankReady: boolean; catalog: Catalog; chains: Chains; open: (target: 'organic'|'inorganic'|'archive'|'lab') => void;
 }) {
   const { marks, user, state, reload, signIn } = useProgress();
   const [filter,setFilter] = useState(0);
-  const { badges, earned, solved, countries } = achievements(catalog,chains,paperCounts(marks || new Map()),practice.best);
+  const { badges, earned, solved, countries } = achievements(catalog,chains,paperCounts(marks || new Map()),practice.best,practice.labs);
   const archiveReady = !!marks;
   const total = badges.length;
   const pct = Math.round(100*earned/total);
-  const targets = ['organic','organic','inorganic','archive','organic'] as const;
+  const targets = ['organic','organic','inorganic','archive','organic','lab'] as const;
   return <div className="v2-scroll"><div className="v2-container ach">
     <h1 className="v2-page-title">Достижения</h1>
     <div className="ach-hero">
@@ -58,7 +59,7 @@ export function Achievements({catalog, chains, open, rankReady, practice}: {
           const Icon = icons[i][list.indexOf(b)] || Star;
           const locked = i===3 && !archiveReady;
           return <button type="button" className="ach-card" key={b.title} data-earned={b.earned}
-            onClick={()=>open(targets[i])} title={i===3?'Открыть архив олимпиад':'Открыть каталог цепочек'}>
+            onClick={()=>open(targets[i])} title={i===5?'Открыть экспериментальный тур':i===3?'Открыть архив олимпиад':'Открыть каталог цепочек'}>
             <div className="ach-heading"><span><Icon size={20}/></span><strong>{b.title}</strong>
               {b.earned?<Check size={18} aria-label="Получено"/>:<ChevronRight size={16}/>}</div>
             <p>{b.description}</p>
