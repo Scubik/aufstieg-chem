@@ -1,9 +1,11 @@
 // Run with Node 24. A relabeling preserving every visible test would make the puzzle ambiguous.
 import assert from 'node:assert/strict'
-import {variants,pairs,observe,controls} from '../src/v2/lab/variants.ts'
-import {reactions} from '../src/v2/lab/chemistry.ts'
+import {readFileSync} from 'node:fs'
+import {pairs,prepare} from '../src/v2/lab/variants.ts'
 import {labels,color,register} from '../src/v2/lab/reagents.ts'
-import data from '../src/v2/lab/archive.json' with {type:'json'}
+// Supply the private Worker dataset locally. Never ship this file with the frontend.
+const data=JSON.parse(readFileSync(process.argv[2],'utf8'))
+const {variants,observe}=prepare(data)
 const refs=new Set(data.docs.map(d=>d.key))
 assert.equal(refs.size,data.docs.length)
 assert.equal(register[83],'ИКБ')
@@ -36,7 +38,6 @@ for(const item of data.eqs){
  assert.deepEqual(atoms(a),atoms(b),item.formula)
  for(const reagent of a.split('+'))assert(labels[reagent.replace(/^\d+/,'')],reagent)
 }
-for(const k of controls.keys())assert(!reactions.has(k))
 const seen=new Set()
 for(const test of variants){
  const {id,list,source}=test
@@ -57,5 +58,5 @@ for(const test of variants){
  assert.equal(count([]),1,'Неоднозначный вариант '+id)
  console.log(id,pairs(list).length)
 }
-console.log('OK',variants.length,reactions.size,controls.size,data.docs.length,data.eqs.length)
+console.log('OK',variants.length,Object.keys(data.observations).length,data.docs.length,data.eqs.length)
 

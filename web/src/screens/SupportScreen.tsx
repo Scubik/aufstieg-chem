@@ -46,7 +46,7 @@ export function SupportScreen({ user, signIn, busy }: {
       <section className="support-page" aria-labelledby="support-title">
         <header>
           <h1 id="support-title"><Heart size={22} strokeWidth={1.75} aria-hidden="true" /> Поддержать проект</h1>
-          <p>Спасибо, что помогаете развивать Aufstieg. Каталоги синтезов и цепочки остаются бесплатными. Подписка Pro или Pro+ открывает статистику ВсОШ.</p>
+          <p>Спасибо, что помогаете развивать Aufstieg. Каталоги синтезов и цепочки остаются бесплатными. Подписка Pro или Pro+ открывает статистику ВсОШ и экспериментальный тур.</p>
         </header>
         <div className="support-box support-account">
           <div>
@@ -100,7 +100,7 @@ export function SupportScreen({ user, signIn, busy }: {
                 onClick={() => setSelected(i)}>
                 <span className="support-name">{plan.name}</span>
                 <strong>{rubles(price(plan))} <small>{term}</small></strong>
-                <span>Доступ к статистике ВсОШ</span>
+                <span>Статистика ВсОШ и экспериментальный тур</span>
                 {months > 1 && <span>Экономия {rubles(plan.monthly * months - price(plan))}</span>}
                 <span className="support-choice">{selected === i && <CheckCircle2 size={16} strokeWidth={1.75} />} {selected === i ? 'Выбрано' : 'Выбрать'}</span>
               </button>
@@ -132,7 +132,7 @@ export function SupportScreen({ user, signIn, busy }: {
         <div className="support-box">
           <h2>Частые вопросы</h2>
           <details><summary>Чем отличаются Pro и Pro+?</summary>
-            <p>Оба тарифа открывают статистику ВсОШ. Они отличаются суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц, полгода или год с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
+            <p>Оба тарифа открывают статистику ВсОШ и экспериментальный тур. Они отличаются суммой и значком рядом с аватаром. Pro и Pro+ действуют месяц, полгода или год с момента подтверждения. Продление того же тарифа добавляет срок, смена тарифа заменяет его сразу. Автосписаний нет.</p>
           </details>
           <details><summary>Как подтвердить перевод?</summary>
             <p>Укажите ID аккаунта и сумму в чате с автором. Когда автор проверит перевод и подтвердит его в админке, значок появится справа вверху. Доступ к статистике после разового перевода администратор подтверждает отдельно.</p>

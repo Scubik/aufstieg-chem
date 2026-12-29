@@ -132,7 +132,7 @@ const safeSetStorage = (key: string, value: string): void => {
   }
 };
 
-const Experiment = React.lazy(() => import('./lab/Experiment'));
+const Experiment = React.lazy(() => import('./lab/LabAccess'));
 const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
@@ -1496,14 +1496,14 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
-              className={`v2-nav-item ${section === 'lab' ? 'active' : ''}`}
+              className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
               onClick={() => setSection('lab')}
               title="Экспериментальный тур"
             >
               <span className="v2-nav-item-left">
                 <TestTubes size={17} />
                 <span className="v2-nav-label">Экспериментальный тур</span>
-              </span>
+              </span><span className="vsosh-pro">PRO</span>
             </button>
             <button type="button"
               className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
@@ -2089,7 +2089,7 @@ export const ModernApp: React.FC = () => {
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'calendar' && <OlympiadCalendar/>}
           {section === 'lab' && <React.Suspense fallback={<p>Загружаем экспериментальный тур…</p>}>
-            <Experiment key={authUser?.uid || 'guest'} owner={authUser?.uid || 'guest'}/>
+            <Experiment ready={authReady} user={authUser} subscribe={()=>setSection('support')}/>
           </React.Suspense>}
           {section === 'archive' && <OlympiadArchive notify={showToast} user={authUser} signIn={handleSignInGoogle} />}
           {section === 'resources' && (
@@ -2330,13 +2330,13 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
-                className={`v2-nav-item ${section === 'lab' ? 'active' : ''}`}
+                className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
                 onClick={() => {setSection('lab');setMobileMoreOpen(false)}}
               >
                 <span className="v2-nav-item-left">
                   <TestTubes size={17} />
                   <span>Экспериментальный тур</span>
-                </span>
+                </span><span className="vsosh-pro">PRO</span>
               </button>
               <button type="button"
                 className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}

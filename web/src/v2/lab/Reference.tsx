@@ -1,25 +1,10 @@
 import React,{useState} from 'react'
 import {ExternalLink,ArrowRight} from 'lucide-react'
 import {labels,register,normal,display,sub,stages,type Stage,requirements,commission} from './reagents'
-import {observe} from './variants'
+import {useLab,type Entry} from './variants'
 import {pair} from './chemistry'
 import {Result,solutionFill} from './Visual'
-import archive from './archive.json'
-
-const {docs,eqs}=archive
-type Entry=typeof docs[number]
-const byKey=new Map(docs.map(d=>[d.key,d]))
-const years=Array.from(new Set(docs.map(d=>d.year))).sort().reverse()
 const season=(year:string)=>Number(year)-1+'/'+year.slice(-2)
-const sources=new Map<string,typeof eqs>()
-for(const eq of eqs){
- const reactants=eq.formula.split('→')[0].split('+').map(x=>x.replace(/^\d+/,''))
- if(reactants.length!==2)continue
- const k=pair(reactants[0],reactants[1])
- sources.set(k,[...sources.get(k)||[],eq])
-}
-const known=(a:string,b:string)=>observe(a,b)||sources.has(pair(a,b))
-const playable=register.filter(a=>register.some(b=>known(a,b)))
 const match=(id:string,q:string)=>normal(id+' '+labels[id]).includes(q)
 const stageOf=(d:Entry)=>stages[d.stage as Stage]
 const desc=(d:Entry)=>[season(d.year),stageOf(d),d.area,d.grades.join(', ')+' кл.',d.type].filter(Boolean).join(' · ')
@@ -27,8 +12,9 @@ const formula=(eq:string)=>eq.split('→').map(s=>s.split('+').map(x=>x.match(/^
 function Source({d}:{d:Entry}){
  return <a className="lab-link" href={d.url} target="_blank" rel="noopener noreferrer">{desc(d)} <ExternalLink size={13}/></a>
 }
-export function Original({id}:{id:string}){return <Source d={byKey.get(id)!}/>}
+export function Original({id}:{id:string}){return <Source d={useLab().byKey.get(id)!}/>}
 function Practice(){
+ const {observe,known,sources,playable}=useLab()
  const [a,choose]=useState('AgNO3')
  const [b,select]=useState('NaCl')
  const [test,show]=useState<string[]>()
@@ -58,6 +44,7 @@ function Practice(){
  </section>
 }
 export default function Reference({mode}:{mode:number}){
+ const {docs,eqs,byKey,years}=useLab()
  const [query,search]=useState('')
  const [stage,filter]=useState('')
  const [year,date]=useState('')

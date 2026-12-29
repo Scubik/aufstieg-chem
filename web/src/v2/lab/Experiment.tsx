@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,Check,ChevronRight,FlaskConical,Lightbulb,RotateCcw,TestTubes} from 'lucide-react'
 import {color,display,labels,stages,type Stage} from './reagents'
-import {pairs,variants,shuffle,observe,type Variant} from './variants'
+import {pairs,useLab,shuffle,type Variant} from './variants'
 import {Tube,Result,solutionFill} from './Visual'
 import Reference,{Original} from './Reference'
 import './lab.css'
@@ -16,7 +16,7 @@ function fresh(t:Variant):Run{
  if(order.every((x,i)=>x===t.list[i])) order.push(order.shift()!)
  return {order,answers:order.map(()=>''),tests:[],solved:false,revealed:false,assisted:false}
 }
-function restore(key:string):Book{
+function restore(key:string,variants:Variant[]):Book{
  try{
   const saved=JSON.parse(localStorage.getItem(key)||'{}')
   const book:Book={}
@@ -29,8 +29,9 @@ function restore(key:string):Book{
  }catch{return {}}
 }
 export default function Experiment({owner}:{owner:string}){
+ const {variants}=useLab()
  const key='aufstieg.lab.1.'+owner
- const [book,setBook]=useState(()=>restore(key))
+ const [book,setBook]=useState(()=>restore(key,variants))
  const [local,setLocal]=useState(true)
  const [mode,setMode]=useState(0)
  const [stage,setStage]=useState<Stage>('mun')
@@ -72,6 +73,7 @@ export default function Experiment({owner}:{owner:string}){
 }
 
 function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>void}){
+ const {observe}=useLab()
  const {order,answers,tests,solved,revealed}=run
  const finished=solved||revealed
  const [first,select]=useState<number>()
