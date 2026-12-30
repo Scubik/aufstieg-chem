@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Lightbulb,RotateCcw} from 'lucide-react'
-import {ResultSign,SignLegend} from './Signs'
+import {describeResult,ResultSign,SignLegend} from './Signs'
 import {shuffle,useLab,type Practical,type Qualitative,type Titration,type Entry} from './variants'
 import {stages,sub} from './reagents'
 import {Tube} from './Visual'
@@ -32,7 +32,7 @@ function Samples({t,r,change,reset}:{t:Qualitative;reset:()=>void}&RunProps){
  const index=order.map(x=>t.list.indexOf(x))
  const describe=(i:number)=>t.colors?.[index[i]]||'Бесцветный раствор'
  const title=([i,j]:number[])=>'№ '+(i+1)+' + '+(j<0?t.tests[-j-1].name:'№ '+(j+1))
- const result=([i,j]:number[])=>j<0?t.tests[-j-1].results[index[i]]:t.pairs![index[i]][index[j]]
+ const result=([i,j]:number[])=>describeResult(j<0?t.tests[-j-1].results[index[i]]:t.pairs![index[i]][index[j]],order[i],j<0?t.tests[-j-1].name:undefined)
  function test(i:number,j:number){
   const [a,b]=j>=0&&i>j?[j,i]:[i,j]
   change({log:[[a,b],...log.filter(([x,y])=>x!==a||y!==b)]})
