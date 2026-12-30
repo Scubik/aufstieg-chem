@@ -78,7 +78,7 @@ export function achievements(catalog: Catalog, chains: Chains, papers: Papers, b
   add(4,'Год с химией','Заниматься 365 дней подряд',best,365);
   add(4,'Два года с химией','Заниматься 730 дней подряд',best,730);
   const ids = [...new Set(labs)];
-  const core=ids.filter(id=>/^(mun-[123]|(reg|final)-[1234])$/.test(id));
+  const core=ids.filter(id=>/^(mun-[123]|(reg|final)-(?:[1234]|expert-q-[a-z]+))$/.test(id));
   const stages=['mun','reg','final'];
   const n = stages.map(stage=>core.filter(id=>id.startsWith(stage+'-')).length);
   add(5,'Первая проба','Решить вариант экспериментального тура',ids.length,1);

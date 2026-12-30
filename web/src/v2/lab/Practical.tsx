@@ -20,7 +20,7 @@ export function freshTrial(t:Practical,previous?:string[]):Trial{
 }
 export type Change=(p:Partial<Trial>)=>void
 export type RunProps={r:Trial;change:Change}
-const formula=(s:string)=>/^[A-Za-z0-9()[\]·]+$/.test(s)?sub(s):s
+const formula=(s:string)=>s.split(' + ').map(part=>/^[A-Za-z0-9()[\]·]+$/.test(part)?sub(part):part).join(' + ')
 function shade(desc:string){
  const s=desc.toLowerCase().replace(/ё/g,'е')
  return /голуб|син/.test(s)?'#55aee3':/бур|корич/.test(s)?'#a36339':/фиолет/.test(s)?'#9471ce':/зелен/.test(s)?'#64be98':/роз|малин/.test(s)?'#f2a4c6':/красн/.test(s)?'#cf5656':/оранж/.test(s)?'#e58432':/желт/.test(s)?'#f4d15b':/бел/.test(s)?'#fff':'#dceef8'
@@ -130,7 +130,7 @@ export function Station({t,r,save,back,notebook,backLabel}:{t:Practical;r:Trial;
  return <>
   <div className="lab-between"><button className="lab-plain" onClick={back}><ArrowLeft size={16}/>{backLabel}</button>
    <button className="lab-plain" onClick={()=>ask('new')}><RotateCcw size={15}/>Заново</button></div>
-  <span className="lab-over">{stages[t.stage]} этап · {files?caption(files[0]):'Авторский вариант'}</span>
+  <span className="lab-over">{stages[t.stage]} этап · {files?caption(files[0]):'Авторский вариант'}{t.expert&&' · Повышенная сложность'}</span>
   <h2>{t.title}</h2>
   {t.source==='mun2024_75'&&<small>В архиве указан 11 класс, в файле задания — 10 класс. Вопрос составлен по общему фрагменту задания и критериев.</small>}
   <section className="lab-panel"><div>{t.prompt}</div>

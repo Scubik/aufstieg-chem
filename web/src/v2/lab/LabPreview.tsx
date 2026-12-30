@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, Droplet, FlaskConical, LockKeyhole,
-  Palette, Pipette, Repeat2, TestTubes, Trophy,
+  Palette, Pipette, Repeat2, TestTubes, Trophy, GraduationCap,
 } from 'lucide-react'
 import { supportPlans } from '../../data/membership'
 import { categories, categoryKeys, type Category } from './statistics'
@@ -100,11 +100,12 @@ export default function LabPreview({ subscribe, back }: { subscribe: () => void;
       <div className="lp-heading">
         <div>
           <header><h1 id="tour-preview-title">Экспериментальный тур</h1><span className="vsosh-pro">PRO · PRO+</span></header>
-          <p className="vs-intro">Сравните задания ВсОШ за 19 сезонов и перейдите от графика к опыту. Определяйте неизвестные вещества и проводите титрование в виртуальной лаборатории.</p>
+          <p className="vs-intro">Изучите задания ВсОШ за 19 сезонов и попробуйте 10 авторских вариантов повышенной сложности. Распознайте до 12 неизвестных проб или рассчитайте состав смеси по результатам титрования.</p>
           <div className="vs-scope">
             <span><BookOpen />319 архивных работ</span>
             <span><Trophy />3 этапа ВсОШ</span>
             <span><Droplet />320 тренажёров по материалам тура</span>
+            <span><GraduationCap />24 авторских варианта</span>
           </div>
         </div>
         <div className="lp-tubes" aria-hidden="true">

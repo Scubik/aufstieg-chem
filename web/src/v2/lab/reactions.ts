@@ -31,23 +31,25 @@ export function collect(lab:Lab,t:Variant|Qualitative,order:string[]){
  const rows:Row[]=[]
  const real='tests' in t
  const id=(i:number)=>'№ '+(i+1)+' · '+formula(order[i])
- function push(i:number,j:number,note:string,name:string,b:string){
+ function push(i:number,j:number,note:string,name:string,b:string,provided?:string[]){
   const active=!/изменений нет|без видимых изменений|осадка и пузырьков нет|подписанную проверку|не выявлена|отделено|не прошел|не прошёл/i.test(note)
-  const lines=lookup(lab,order[i],b,active)
+  const lines=provided??lookup(lab,order[i],b,active)
   rows.push({name,note,lines,numbers:j<0?[i]:[i,j]})
  }
  if(!real||t.pairs)order.forEach((x,i)=>order.forEach((y,j)=>{
   if(i>=j)return
   const note=real?t.pairs![t.list.indexOf(x)][t.list.indexOf(y)]:lab.observe(x,y)?.title||''
-  push(i,j,note,id(i)+' + '+id(j),y)
+  push(i,j,note,id(i)+' + '+id(j),y,real?t.pairLines?.[t.list.indexOf(x)][t.list.indexOf(y)]:undefined)
  }))
  if(real)for(const test of t.tests){
   const reactant=reagent(test.name)
   order.forEach((x,i)=>{
    const note=test.results[t.list.indexOf(x)]
-   if(reactant&&reactant!==x&&t.source!=='reg2014_28'&&!/водной вытяжкой|остатком/.test(test.name))push(i,-1,note,id(i)+' · '+test.name,reactant)
+   if(test.lines||reactant&&reactant!==x&&t.source!=='reg2014_28'&&!/водной вытяжкой|остатком/.test(test.name))push(i,-1,note,id(i)+' · '+test.name,reactant,test.lines?.[t.list.indexOf(x)])
   })
  }
+ // Expert sets specify ionic equations for these conditions, including negative tests.
+ if(real&&t.expert)return rows
  const used=new Set(rows.flatMap(r=>r.lines))
  for(const eq of lab.eqs){
   const line=pretty(eq.formula)

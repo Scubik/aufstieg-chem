@@ -40,6 +40,7 @@ export function Burette({t,r,change}:{t:Titration}&RunProps){
     <div><small>Индикатор</small><strong>{t.indicator}</strong></div>
     <div className="lab-reading" aria-live="polite">
      <strong>{fmt(v)} мл</strong>
+     {t.expert&&<small>Цвет · {v<t.volume?t.before:t.after}</small>}
     </div>
     <small>Бюретка · 25 мл<br/>Одна капля · 0,05 мл</small>
    </div>

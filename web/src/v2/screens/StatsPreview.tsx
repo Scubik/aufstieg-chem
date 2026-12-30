@@ -192,7 +192,7 @@ export function StatsPreview({ subscribe, onReturn }: { subscribe: () => void; o
               <button type="button" className="v2-btn primary" onClick={subscribe}>
                 Оформить подписку <ArrowRight size={17} aria-hidden="true" />
               </button>
-              <small>Без автосписаний. Включён экспериментальный тур.</small>
+              <small>В подписку входит экспериментальный тур с 24 авторскими вариантами, включая 10 повышенной сложности. Без автосписаний.</small>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Check,ChevronRight,BookOpen,TestTubes,Droplet,NotebookPen} from 'lucide-react'
-import {stages,type Stage} from './reagents'
+import {stages,requirements,type Stage} from './reagents'
 import {useLab,type Variant,type Practical,type Entry} from './variants'
 import {caption,season,readNotes} from './Paper'
 
@@ -10,6 +10,7 @@ const options:Record<Filter,string>={all:'Все тренажёры',quality:'К
 const kind=(t:Training)=>'list' in t?'quality':'volume' in t?'titre':'short'
 const levels=Object.keys(stages) as Stage[]
 const isReal=(t:Training)=>'prompt' in t&&!!t.source
+const advanced=(t:Training)=>'expert' in t&&t.expert
 const unique=(values:string[])=>[...new Set(values.filter(Boolean))]
 type Props={
  owner:string;completed:(id:string)=>boolean;status:(id:string)=>string;start:(t:Training)=>void
@@ -20,11 +21,12 @@ export function Catalog({owner,completed,status,start,paper,local,hidden}:Props)
  const [real,choose]=useState(true),[stage,setStage]=useState<Stage>('reg')
  const [filter,method]=useState<Filter>('all'),[year,seasonOf]=useState(''),[grade,gradeOf]=useState(''),[area,region]=useState('')
  const [limit,more]=useState(24)
+ const [expert,onlyExpert]=useState(false)
  const reset=()=>{seasonOf('');gradeOf('');region('');more(24)}
  if(hidden)return null
  const tasks:Training[]=[...practicals,...variants].filter(t=>isReal(t)===real)
  const isBook=filter==='notes'
- const selected=tasks.filter(t=>filter==='all'||kind(t)===filter)
+ const selected=tasks.filter(t=>(real||!expert||advanced(t))&&(filter==='all'||kind(t)===filter))
  const sources=(t:Training)=>t.source?byKey.get(t.source):undefined
  const byStage=selected.filter(t=>t.stage===stage)
  const books=volumes.filter(([d])=>d.stage===stage)
@@ -37,11 +39,18 @@ export function Catalog({owner,completed,status,start,paper,local,hidden}:Props)
  return <>
   <div className="lab-between">
    <h2>Тренировочные варианты</h2>
-   <div className="lab-origin">{[true,false].map(flag=><button key={String(flag)} aria-pressed={flag===real} onClick={()=>{choose(flag);if(isBook||filter==='short')method('all');reset()}}>{flag?'ВсОШ прошлых лет':'Авторские'}</button>)}</div>
+   <div className="lab-origin">{[true,false].map(flag=><button key={String(flag)} aria-pressed={flag===real} onClick={()=>{choose(flag);onlyExpert(false);if(isBook||filter==='short')method('all');reset()}}>{flag?'ВсОШ прошлых лет':'Авторские'}</button>)}</div>
   </div>
+  {!real&&<div className="lab-between">
+    <button aria-pressed={expert} onClick={()=>{
+     if(!expert&&stage==='mun')setStage('reg')
+     onlyExpert(!expert);reset()
+    }}>Повышенная сложность · {tasks.filter(advanced).length}</button>
+    <small>Для сложных вариантов использованы реактивы из <a href={requirements} target="_blank" rel="noreferrer">перечня РЭ 2026/27</a>.</small>
+  </div>}
   <div className="lab-levels">{levels.map(s=>{
    const list=selected.filter(t=>t.stage===s)
-   return <button key={s} onClick={()=>{setStage(s);reset()}} aria-pressed={s===stage}><span>{stages[s]}</span><small>{isBook?volumes.filter(([d])=>d.stage===s).length:list.filter(t=>completed(t.id)).length+' / '+list.length}</small></button>
+   return <button key={s} disabled={!real&&expert&&!list.length} onClick={()=>{setStage(s);reset()}} aria-pressed={s===stage}><span>{stages[s]}</span><small>{isBook?volumes.filter(([d])=>d.stage===s).length:list.filter(t=>completed(t.id)).length+' / '+list.length}</small></button>
   })}</div>
   <div className="lab-actions lab-methods">{(Object.keys(options) as Filter[]).filter(f=>real||f!=='notes'&&f!=='short').map(f=><button key={f} onClick={()=>{method(f);reset()}} aria-pressed={filter===f}>
    {f==='quality'?<TestTubes size={16}/>:f==='titre'?<Droplet size={16}/>:f==='notes'?<NotebookPen size={16}/>:null}{options[f]}</button>)}</div>
@@ -72,7 +81,7 @@ export function Catalog({owner,completed,status,start,paper,local,hidden}:Props)
     const done=completed(t.id),quality='list' in t
     return <button key={t.id} className="lab-choice" onClick={()=>start(t)}>
      <span className={'lab-number '+(done?'done':kind(t)==='titre'?'titre':'')}>{done?<Check size={20}/>:quality?<TestTubes size={20}/>:kind(t)==='titre'?<Droplet size={20}/>:<NotebookPen size={20}/>}</span>
-     <span><strong>{t.title}</strong><small>{real?caption(sources(t)!):'Авторский вариант'} · {quality?'Качественный анализ · '+t.list.length+' проб':kind(t)==='titre'?options.titre:'Короткое задание'}</small></span>
+     <span><strong>{t.title}</strong><small>{real?caption(sources(t)!):advanced(t)?'Повышенная сложность':'Авторский вариант'} · {quality?'Качественный анализ · '+t.list.length+([2,3,4].includes(t.list.length)?' пробы':' проб'):kind(t)==='titre'?options.titre:'Короткое задание'}</small></span>
      <span className="lab-go">{status(t.id)||(done?'Повторить':'Начать')}<ChevronRight size={17}/></span>
     </button>
    })}

@@ -11,8 +11,8 @@ export function shuffle(list:string[]){
 
 
 export type Entry={key:string;stage:string;year:string;grades:number[];area:string;type:string;url:string;hits:string[];limited?:boolean}
-type Base={id:string;stage:Stage;title:string;hint:string;prompt:string;explain:string;source?:string}
-export type Qualitative=Base&{list:string[];colors?:string[];tests:{name:string;results:string[]}[];pairs?:string[][]}
+type Base={id:string;stage:Stage;title:string;hint:string;prompt:string;explain:string;source?:string;expert?:boolean;reagents?:string[]}
+export type Qualitative=Base&{list:string[];colors?:string[];tests:{name:string;results:string[];lines?:string[][]}[];pairs?:string[][];pairLines?:string[][][]}
 export type Titration=Base&{titrant:string;indicator:string;before:string;after:string;startColor:string;endColor:string;volume:number;question:string;unit:string;factor:number;inverse?:boolean;offset?:number}
 export type Exercise=Base&({options:string[]}|{equations:string[]})
 export type Practical=Qualitative|Titration|Exercise
