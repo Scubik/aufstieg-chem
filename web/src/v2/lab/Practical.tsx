@@ -1,3 +1,4 @@
+import ReactionReview from './ReactionReview'
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Lightbulb,RotateCcw} from 'lucide-react'
 import {describeResult,ResultSign,SignLegend} from './Signs'
@@ -153,6 +154,7 @@ export function Station({t,r,save,back,notebook,backLabel}:{t:Practical;r:Trial;
       <button className="lab-plain" onClick={()=>ask('reveal')}>Показать решение</button></>}
    </section>
   </div>
+  {done&&'list' in t&&<ReactionReview task={t} order={r.order}/>}
   {confirm&&<Confirm reset={confirm==='new'} cancel={()=>ask(undefined)} accept={()=>{
    if(confirm==='reveal')change({revealed:true})
    else{save(freshTrial(t,r.order));check(false);help(false);setAttempt(attempt+1)}

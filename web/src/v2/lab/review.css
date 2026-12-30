@@ -1,0 +1,8 @@
+.lab .lab-review{overflow-wrap:anywhere;scroll-margin-block:12px 80px}
+.lab .lab-review>button{width:100%;justify-content:flex-start;font-size:16px;text-align:left}
+.lab-review>button svg:last-child{margin-left:auto}
+.lab-review>button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.lab-review select{max-width:100%}
+.lab-review article{border-top:1px solid var(--v2-border);padding-top:12px}
+.lab-review article div{padding:7px 10px;background:var(--lab-hint);margin:5px 0;border-radius:8px;font-size:15px;line-height:1.55}
+.lab-review label{font-size:13px}

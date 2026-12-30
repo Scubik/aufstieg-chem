@@ -1,3 +1,4 @@
+import ReactionReview from './ReactionReview'
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ChevronRight,FlaskConical,Lightbulb,RotateCcw} from 'lucide-react'
 import {color,display,labels,stages} from './reagents'
@@ -174,6 +175,7 @@ function Bench({t,run,save,back}:{t:Variant;run:Run;save:(r:Run)=>void;back:()=>
     {finished&&<><p>{t.hint}</p>{t.source&&<Original id={t.source}/>}<button className="lab-primary" onClick={back}>К вариантам <ArrowRight size={16}/></button></>}
    </section>
   </div>
+  {finished&&<ReactionReview task={t} order={order}/>}
   <p className="lab-foot">Модель разбавленных водных растворов. Для кислот и карбонатов принята достаточная порция кислоты. Концентрации и порядок смешивания могут менять результат. Только для виртуальных опытов.</p>
   {confirm&&<Confirm reset={confirm==='new'} cancel={()=>ask(undefined)} accept={()=>{
     if(confirm==='reveal')update({revealed:true})
