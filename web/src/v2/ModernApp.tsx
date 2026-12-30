@@ -1461,6 +1461,18 @@ export const ModernApp: React.FC = () => {
 
             <button
               type="button"
+              className={`v2-nav-item lab-nav ${section === 'lab' ? 'active' : ''}`}
+              onClick={() => setSection('lab')}
+              title="Экспериментальный тур"
+            >
+              <span className="v2-nav-item-left">
+                <TestTubes size={17} style={{flexShrink:0}} />
+                <span className="v2-nav-label">Экспериментальный<br />тур <span className="vsosh-pro">PRO</span></span>
+              </span>
+            </button>
+
+            <button
+              type="button"
               className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
               onClick={() => setSection('resources')}
               title="Библиотека"
@@ -1468,18 +1480,6 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <BookOpen size={17} />
                 <span className="v2-nav-label">Библиотека</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
-              onClick={() => setSection('test2')}
-              title="Тест 2 (наша база + поиск по CbyD)"
-            >
-              <span className="v2-nav-item-left">
-                <FlaskConical size={17} />
-                <span className="v2-nav-label">Тест 2</span>
               </span>
             </button>
 
@@ -1495,17 +1495,6 @@ export const ModernApp: React.FC = () => {
               </span>
             </button>
 
-            <button
-              type="button"
-              className={`v2-nav-item lab-nav ${section === 'lab' ? 'active' : ''}`}
-              onClick={() => setSection('lab')}
-              title="Экспериментальный тур"
-            >
-              <span className="v2-nav-item-left">
-                <TestTubes size={17} style={{flexShrink:0}} />
-                <span className="v2-nav-label">Экспериментальный<br />тур <span className="vsosh-pro">PRO</span></span>
-              </span>
-            </button>
             <button type="button"
               className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
               onClick={() => setSection('calendar')}
@@ -1514,6 +1503,18 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <CalendarDays size={17} />
                 <span className="v2-nav-label">Календарь олимпиад</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
+              onClick={() => setSection('test2')}
+              title="Тест 2 (наша база + поиск по CbyD)"
+            >
+              <span className="v2-nav-item-left">
+                <FlaskConical size={17} />
+                <span className="v2-nav-label">Тест 2</span>
               </span>
             </button>
           </div>
@@ -2291,6 +2292,17 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
+                className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
+                onClick={() => {setSection('lab');setMobileMoreOpen(false)}}
+              >
+                <span className="v2-nav-item-left">
+                  <TestTubes size={17} />
+                  <span>Экспериментальный тур</span>
+                </span><span className="vsosh-pro">PRO</span>
+              </button>
+
+              <button
+                type="button"
                 className={`v2-nav-item ${section === 'resources' ? 'active' : ''}`}
                 onClick={() => {
                   setSection('resources');
@@ -2300,20 +2312,6 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <BookOpen size={17} />
                   <span>Библиотека</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('test2');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <FlaskConical size={17} />
-                  <span>Тест 2</span>
                 </span>
               </button>
 
@@ -2331,16 +2329,6 @@ export const ModernApp: React.FC = () => {
                 </span>
               </button>
 
-              <button
-                type="button"
-                className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
-                onClick={() => {setSection('lab');setMobileMoreOpen(false)}}
-              >
-                <span className="v2-nav-item-left">
-                  <TestTubes size={17} />
-                  <span>Экспериментальный тур</span>
-                </span><span className="vsosh-pro">PRO</span>
-              </button>
               <button type="button"
                 className={`v2-nav-item ${section === 'calendar' ? 'active' : ''}`}
                 onClick={() => {
@@ -2351,6 +2339,20 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <CalendarDays size={17} />
                   <span>Календарь олимпиад</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
+                onClick={() => {
+                  setSection('test2');
+                  setMobileMoreOpen(false);
+                }}
+              >
+                <span className="v2-nav-item-left">
+                  <FlaskConical size={17} />
+                  <span>Тест 2</span>
                 </span>
               </button>
 
