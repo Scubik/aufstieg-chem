@@ -471,31 +471,6 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
     return <StatsPreview subscribe={subscribe} onReturn={() => onPreviewChange(false)} />;
   }
 
-  if (loading) {
-    return (
-      <div className="v2-scroll">
-        <div className="center-screen" style={{ minHeight: '60dvh' }}>
-          <div className="spinner" />
-          <div style={{ fontSize: 14, color: 'var(--v2-ink-muted)' }}>
-            Загрузка статистики ВсОШ…
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error==='blocked') return <StatsPreview subscribe={subscribe}/>;
-  if (error || !data) {
-    return (
-      <div className="v2-scroll">
-        <div className="center-screen" style={{ minHeight: '60dvh' }}>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>Не удалось загрузить статистику</div>
-          <div style={{ fontSize: 13.5, color: 'var(--v2-error)' }}>{error || 'Данные не найдены'}</div>
-        </div>
-      </div>
-    );
-  }
-
   const maxTableSteps = Math.max(1, sortedTable[0]?.totalSteps ?? 1);
   const headerMeta = SECTION_HEADERS[activeTab];
   const isSectionTab =
@@ -507,7 +482,7 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
         <div className="v2-page-header">
           <div>
             <h1 className="v2-page-title">{headerMeta.title}</h1>
-            <div className="v2-page-subtitle">{headerMeta.subtitle(data.years)}</div>
+            <div className="v2-page-subtitle">{headerMeta.subtitle(data?.years ?? [])}</div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -543,7 +518,7 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
                 Сбросить фильтры
               </button>
             )}
-            {activeTab === 'organic' && (
+            {activeTab === 'organic' && data?.sourceUrl && (
               <button
                 type="button"
                 className="v2-pill-btn"
@@ -574,6 +549,28 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
             searchQuery={searchQuery}
             onClearSearch={onClearSearch}
           />
+        ) : loading ? (
+          <div className="center-screen" style={{ minHeight: '45dvh' }}>
+            <div className="spinner" />
+            <div style={{ fontSize: 14, color: 'var(--v2-ink-muted)' }}>
+              Загрузка статистики ВсОШ…
+            </div>
+          </div>
+        ) : error === 'blocked' ? (
+          <div className="center-screen" style={{ minHeight: '45dvh', maxWidth: 520, margin: '0 auto', textAlign: 'center', gap: 8 }}>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>Сервер отчёта отклонил доступ к разделу «Органика»</div>
+            <div style={{ fontSize: 13.5, color: 'var(--v2-ink-muted)', lineHeight: 1.5 }}>
+              Подписка подтверждена в браузере, но внешний сервер статистики вернул 401/403.
+              Попробуйте обновить страницу или перезайти в аккаунт. Если ошибка повторяется,
+              проверьте права доступа для Pro/Pro+ на сервере отчётов.
+              Вкладки «Неорганика», «Физхимия», «Биохимия» и «CbyD» уже доступны.
+            </div>
+          </div>
+        ) : error || !data ? (
+          <div className="center-screen" style={{ minHeight: '45dvh' }}>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>Не удалось загрузить статистику</div>
+            <div style={{ fontSize: 13.5, color: 'var(--v2-error)' }}>{error || 'Данные не найдены'}</div>
+          </div>
         ) : (
         <>
 
