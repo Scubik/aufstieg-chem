@@ -7,13 +7,13 @@ let memoryId = '';
 async function post(path: string, payload: object, user?: User | null, signal?: AbortSignal) {
   const headers: Record<string,string> = { 'Content-Type': 'text/plain;charset=UTF-8' };
   if (user) headers.Authorization = 'Bearer ' + await user.getIdToken();
-  if (!(path === 'progress' && 'ranking' in payload) && path !== 'report' && path !== 'note' && choice() !== 'yes') throw new Error('No consent');
+  if (!(path === 'progress' && 'ranking' in payload) && path !== 'report' && path !== 'note' && path !== 'profile' && choice() !== 'yes') throw new Error('No consent');
   const response = await fetch(api + '/' + path, {
     method: 'POST', headers, body: JSON.stringify(payload), signal,
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-    keepalive: path !== 'report',
+    keepalive: path !== 'report' && path !== 'profile',
   });
-  if (path==='note' && response.status===409) return response;
+  if ((path==='note'||path==='profile') && response.status===409) return response;
   if (!response.ok) throw new Error([401,403].includes(response.status) ? 'blocked' : 'error');
   return response;
 }
@@ -258,7 +258,15 @@ export async function fetchHistory(user: User, audience: Audience, signal: Abort
   throw new Error('Aborted');
 }
 
+export async function profileContact(user:User, change?:{telegram:string;previous:string}, signal?:AbortSignal) {
+  const res=await post('profile',change??{},user,signal);
+  const {telegram}=await res.json();
+  if(typeof telegram!=='string')throw new Error('Missing contact');
+  return {telegram,conflict:res.status===409};
+}
+
 export type Profile = {
+  telegram?:string;
   uid:string; name:string; email:string; registered:number|null; firstSeen:number|null; lastSeen:number|null;
   seconds?:number|null; note:string; author:string; edited:number; version:number;
 };

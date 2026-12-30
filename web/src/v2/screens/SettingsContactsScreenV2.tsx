@@ -1,5 +1,8 @@
 import { AgreementFooter } from '../../screens/Traffic';
 import React from 'react';
+import { ProfileContact } from './ProfileContact';
+import { StatusBadge } from '../../Membership';
+import './profile.css';
 import {
   Cloud,
   Copy,
@@ -20,6 +23,8 @@ import { AufstiegChairLogo } from '../../components/AufstiegLogo';
 import { openExternalUrl } from '../../utils/telegram';
 
 interface SettingsContactsScreenV2Props {
+  chains?: number;
+  streak?: number;
   themeMode: AppThemeMode;
   adaptiveDark: boolean;
   defaultViewMode: ViewMode;
@@ -48,6 +53,7 @@ const SYNC_STATUS_LABEL: Record<SyncStatus, string> = {
 };
 
 export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> = ({
+  chains, streak,
   themeMode,
   adaptiveDark,
   defaultViewMode,
@@ -80,12 +86,114 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
       <div className="v2-container">
         <div className="v2-page-header">
           <div>
-            <h1 className="v2-page-title">Настройки и контакты</h1>
+            <h1 className="v2-page-title">Профиль</h1>
+          </div>
+        </div>
+
+        <div className="v2-card profile-panel">
+          <div className="v2-card-head">
+            <h2 className="v2-card-title">Мой аккаунт</h2>
+            <span className={`sync-pill sync-pill-${syncStatus}`}>
+              {SYNC_STATUS_LABEL[syncStatus]}
+            </span>
+          </div>
+          <div className="v2-card-body profile-panel-body">
+            {!isFirebaseConfigured ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Cloud size={19} color="var(--v2-ink-muted)" />
+                  <span style={{ fontSize: 13.5, fontWeight: 600 }}>
+                    Локальный режим
+                  </span>
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--v2-ink-muted)', lineHeight: 1.5 }}>
+                  Все избранные синтезы, изученные цепочки и история сохраняются в браузере. Вход и синхронизация сейчас недоступны.
+                </div>
+              </div>
+            ) : authUser ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="account-row">
+                  {authUser.photoURL ? (
+                    <img
+                      src={authUser.photoURL}
+                      alt=""
+                      className="account-avatar"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="account-avatar account-avatar-fallback">
+                      {(authUser.displayName || authUser.email || '?').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 14.5, fontWeight: 700 }}>
+                        {authUser.displayName || 'Пользователь'}
+                      </span>
+                      {isAdmin && (
+                        <span className="admin-badge">
+                          <ShieldCheck size={12} />
+                          Админ
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        color: 'var(--v2-ink-muted)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {authUser.email}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="v2-pill-btn"
+                    onClick={onSignOut}
+                    disabled={authBusy}
+                  >
+                    <LogOut size={14} />
+                    <span>Выйти</span>
+                  </button>
+                </div>
+                <div className="profile-totals">
+                  <span>Решено цепочек <b>{chains ?? '—'}</b></span>
+                  <span>Серия в днях <b>{streak ?? '—'}</b></span>
+                  <StatusBadge />
+                </div>
+                {syncError && (
+                  <div style={{ fontSize: 12.5, color: 'var(--v2-error)' }}>{syncError}</div>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--v2-ink-muted)', lineHeight: 1.5 }}>
+                  Войдите через Google, чтобы синхронизировать прогресс, избранное и историю между устройствами. В профиле можно будет указать свой Telegram.
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    className="v2-btn primary"
+                    onClick={onSignInGoogle}
+                    disabled={authBusy}
+                  >
+                    <LogIn size={16} />
+                    <span>{authBusy ? 'Вход…' : 'Войти через Google'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            {authUser&&<ProfileContact key={authUser.uid} user={authUser} />}
           </div>
         </div>
 
         <div className="v2-settings-grid">
-          {/* Left Column: Appearance & Cloud Sync */}
+          {/* Left Column: Appearance */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="v2-card">
               <div className="v2-card-head">
@@ -168,101 +276,7 @@ export const SettingsContactsScreenV2: React.FC<SettingsContactsScreenV2Props> =
               </div>
             </div>
 
-            <div className="v2-card">
-              <div className="v2-card-head">
-                <h2 className="v2-card-title">Аккаунт и облачная синхронизация</h2>
-                <span className={`sync-pill sync-pill-${syncStatus}`}>
-                  {SYNC_STATUS_LABEL[syncStatus]}
-                </span>
-              </div>
-              <div className="v2-card-body">
-                {!isFirebaseConfigured ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Cloud size={19} color="var(--v2-ink-muted)" />
-                      <span style={{ fontSize: 13.5, fontWeight: 600 }}>
-                        Локальный режим
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--v2-ink-muted)', lineHeight: 1.5 }}>
-                      Все избранные синтезы, изученные цепочки и история сохраняются в браузере. Для облачной синхронизации задайте переменные <code>VITE_FIREBASE_*</code> в <code>.env.local</code>.
-                    </div>
-                  </div>
-                ) : authUser ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div className="account-row">
-                      {authUser.photoURL ? (
-                        <img
-                          src={authUser.photoURL}
-                          alt=""
-                          className="account-avatar"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <span className="account-avatar account-avatar-fallback">
-                          {(authUser.displayName || authUser.email || '?').slice(0, 2).toUpperCase()}
-                        </span>
-                      )}
 
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontSize: 14.5, fontWeight: 700 }}>
-                            {authUser.displayName || 'Пользователь'}
-                          </span>
-                          {isAdmin && (
-                            <span className="admin-badge">
-                              <ShieldCheck size={12} />
-                              Админ
-                            </span>
-                          )}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 12.5,
-                            color: 'var(--v2-ink-muted)',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {authUser.email}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="v2-pill-btn"
-                        onClick={onSignOut}
-                        disabled={authBusy}
-                      >
-                        <LogOut size={14} />
-                        <span>Выйти</span>
-                      </button>
-                    </div>
-                    {syncError && (
-                      <div style={{ fontSize: 12.5, color: 'var(--v2-error)' }}>{syncError}</div>
-                    )}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ fontSize: 13, color: 'var(--v2-ink-muted)', lineHeight: 1.5 }}>
-                      Войдите через Google, чтобы синхронизировать избранное, изученные синтезы, цепочки элементов и историю между компьютером и телефоном.
-                    </div>
-                    <div>
-                      <button
-                        type="button"
-                        className="v2-btn primary"
-                        onClick={onSignInGoogle}
-                        disabled={authBusy}
-                      >
-                        <LogIn size={16} />
-                        <span>{authBusy ? 'Вход…' : 'Войти через Google'}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
 
           {/* Right Column: Brand Card, Community Links, Authors & Sources */}

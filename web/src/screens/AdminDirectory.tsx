@@ -143,7 +143,7 @@ export function useUserSort(guests=false){
       {!count&&!pending&&!failed&&' · Нет пользователей с таким статусом'}
     </p>;
   }
-  return {compare,controls,matches,summary,rank:key==='status'||filter?update:undefined};
+  return {compare,controls,matches,summary,orderKey:[key,desc,filter].join('/'),rank:key==='status'||filter?update:undefined};
 }
 
 
@@ -179,7 +179,7 @@ export function AccountStatus({uid,rank,identity}:{uid:string;rank?:Rank;identit
     return ()=>clearTimeout(timeout);
   },[enabled,status.loading,uid]);
   useEffect(()=>{
-    if(rank)rank(uid,status.error?null:status.loading?(delayed?null:undefined):levels.indexOf(status.label||'Бесплатно'));
+    if(rank&&(!status.loading||delayed))rank(uid,status.error||status.loading?null:levels.indexOf(status.label||'Бесплатно'));
   },[rank,uid,status.error,status.loading,status.label,delayed]);
   const expires=status.until?status.record?.expires?.toDate():undefined;
   const label=status.error||(status.loading&&delayed)?'Статус недоступен':

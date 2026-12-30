@@ -1,0 +1,34 @@
+.profile-panel { container-type:inline-size; }
+.profile-panel .v2-card-head { flex-wrap:wrap; gap:8px; }
+.profile-panel .profile-panel-body:has(.profile-contact) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:center; gap:22px;
+}
+.profile-panel .account-row { flex-wrap:wrap; }
+.profile-panel .account-row > div { min-width:min(100%,140px)!important; overflow-wrap:anywhere; }
+.profile-panel .account-row > div > div { flex-wrap:wrap; }
+.profile-totals, .tg-row, .profile-contact h2 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.profile-totals > span:not(.membership-badge) {
+  background:var(--v2-surface-2); padding:7px 10px; border-radius:9px; font-size:13px; color:var(--v2-ink-muted);
+}
+.profile-totals b { margin-left:5px; font-variant-numeric:tabular-nums; color:var(--v2-ink); }
+.profile-contact { border-left:1px solid var(--v2-border); padding-left:22px; min-width:0; }
+.profile-contact h2 { font-size:16px; margin:0; }
+.profile-contact h2 svg, .profile-contact a { color:var(--v2-accent-text); }
+.profile-contact h2 small { font-size:12px; font-weight:500; color:var(--v2-ink-muted); }
+.profile-contact p { font-size:13px; line-height:1.5; color:var(--v2-ink-muted); margin:7px 0 12px; }
+.tg-row input {
+  flex:1 1 210px; min-width:0; width:100%; min-height:40px; font:inherit; font-size:14px; padding:8px 11px;
+  color:var(--v2-ink); background:var(--v2-bg); border:1px solid var(--v2-border-strong); border-radius:10px;
+}
+.tg-row input:focus { outline:2px solid var(--v2-accent); outline-offset:1px; }
+.tg-row button { min-height:40px; font-size:14px; }
+.tg-row a { font-weight:600; overflow-wrap:anywhere; margin-right:auto; }
+.tg-row + .tg-row { margin-top:10px; }
+.tg-row button:disabled { opacity:.55; cursor:default; }
+.tg-row .tg-remove { color:var(--v2-error); padding:6px; }
+#tg-feedback:not(:empty) { font-size:13px; margin-top:9px; line-height:1.45; color:var(--v2-ink-2); }
+@container (max-width:780px) {
+  .profile-panel .profile-panel-body:has(.profile-contact) { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .profile-contact { padding:16px 0 0; border-top:1px solid var(--v2-border); border-left:none; }
+  .tg-row input { font-size:16px; }
+}

@@ -1,10 +1,11 @@
+import {PeopleList, Metrics, TelegramLink} from './PeopleList';
 import { StudyAdmin, type StudyProps } from '../v2/screens/StudyAdmin';
 import { AnnouncementEditor } from './AnnouncementEditor';
 import {AccountStatus,useUserSort,ProfileDates,useDirectory,stamp} from './AdminDirectory';
 import { TrafficReport, time } from './Traffic';
 import { MembershipEditor } from '../Membership';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 import type { AdminUserStatsRow } from '../types/models';
 import { fetchAllUsersStats } from '../data/cloudSync';
 
@@ -49,7 +50,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
     if(audience!=='guest')directory.profiles?.forEach(p=>{
       if(audience==='all'&&p.uid.startsWith('guest:'))return;
       const row=map.get(p.uid);
-      if(!row&&!p.lastSeen)return;
+      if(!row&&!p.lastSeen&&!p.telegram)return;
       map.set(p.uid,{
         sessionsCount:0,organicOpenedCount:0,inorganicOpenedCount:0,inorganicRevealsCount:0,pdfExportsCount:0,
         favoritesCount:0,completedCount:0,inorganicFavoritesCount:0,inorganicCompletedCount:0,historyCount:0,
@@ -148,7 +149,8 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
       (r) =>
         r.email.toLowerCase().includes(q) ||
         r.displayName.toLowerCase().includes(q) ||
-        r.uid.toLowerCase().includes(q) || !!directory.profiles?.get(r.uid)?.note.toLowerCase().includes(q),
+        r.uid.toLowerCase().includes(q) ||
+        ('@'+(directory.profiles?.get(r.uid)?.telegram||'')).toLowerCase().includes(q) || !!directory.profiles?.get(r.uid)?.note.toLowerCase().includes(q),
     );
   }, [rows, query,directory.profiles]);
 
@@ -159,7 +161,7 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
   const filteredRows=[...matches].sort((a,b)=>sort.compare(sortFields(a),sortFields(b)));
   return (
     <div className="page-scroll">
-      <div className="page-container">
+      <div className="page-container people-admin">
         <div className="section-heading-row" style={{ flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h1 className="page-title">Статистика пользователей</h1>
@@ -186,12 +188,15 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           <button aria-pressed={!studyOpen} onClick={()=>setStudyOpen(false)}>Посещаемость</button>
           <button aria-pressed={studyOpen} onClick={()=>{setStudyOpen(true); setAudience('all');}}>Архив и достижения</button>
         </div>}
-        {studyOpen && study ? <StudyAdmin {...study} accounts={rows} refresh={refresh} warning={error}/> : <>
+        {studyOpen && study ? <StudyAdmin {...study} accounts={rows} refresh={refresh} warning={error} profiles={directory.profiles}/> : <>
         <div className="traffic-toggle traffic-audience">
           <button aria-pressed={audience === 'member'} onClick={() => setAudience('member')}>Зарегистрированные</button>
           <button aria-pressed={audience === 'guest'} onClick={() => setAudience('guest')}>Гости</button>
           <button aria-pressed={audience === 'all'} onClick={() => setAudience('all')}>Общая статистика</button>
         </div>
+        {audience!=='guest'&&<div className="people-jumps">
+          <button type="button" onClick={()=>document.getElementById('account-list')?.scrollIntoView()}>К списку аккаунтов · {rows.length}</button>
+        </div>}
         {directory.panel}
         <p className="directory-hint">Время московское. Первый визит — самое раннее сохранённое посещение. Для старых аккаунтов дата создания профиля может отличаться от регистрации.</p>
         <TrafficReport directory={directory} key={audience} reload={refresh} days={days} setDays={setDays} accounts={rows} audience={audience} />
@@ -273,19 +278,6 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
           </div>
         )}
 
-        <div className="account-toolbar">
-        <div className="search-box" style={{ maxWidth: 420 }}>
-          <Search size={17} color="var(--on-surface-variant)" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Имя, почта или текст заметки…"
-          />
-        </div>
-
-        {sort.controls}</div>
-        {sort.summary(filteredRows.map(row=>row.uid))}
         {error && rows.length>0 && <p role="alert">{error}</p>}
         {loading && !rows.length ? (
           <div className="section-card resources-empty-card">
@@ -299,101 +291,50 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onShowMessag
               {error}
             </div>
           </div>
-        ) : filteredRows.length === 0 ? (
-          <div className="section-card resources-empty-card">
-            <div className="resources-empty-icon">
-              <Users size={26} />
-            </div>
-            <div className="resources-empty-title">Пользователи не найдены</div>
-            <div className="resources-empty-desc">
-              {query ? 'Попробуйте изменить поисковый запрос.' : 'Пока никто не входил в аккаунт.'}
-            </div>
-          </div>
         ) : (
-          <div className="section-card admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Пользователь</th>
-                  <th>Заметка</th><th>Поддержка</th>
-                  <th>Последний визит</th><th>Время на сайте</th>
-                  <th>Сессии</th>
-                  <th>Органика (откр / изуч / избр)</th>
-                  <th>Неорганика (откр / изуч / избр / X)</th>
-                  <th>PDF</th>
-                  <th>Режим / Тема / Ист.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRows.map((u) => {
-                  const seconds=directory.profiles?.get(u.uid)?.seconds;
-                  const initials = (u.displayName || u.email || '?').slice(0, 2).toUpperCase();
-                  return (
-                    <tr key={u.uid} hidden={!sort.matches(u.uid)}>
-                      <td>
-                        <div className="admin-user-cell">
-                          {u.photoURL ? (
-                            <img
-                              src={u.photoURL}
-                              alt=""
-                              className="account-avatar"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <span className="account-avatar account-avatar-fallback">{initials}</span>
-                          )}
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-                              {u.displayName || 'Без имени'} <AccountStatus uid={u.uid} rank={sort.rank} identity={u.email||u.uid}/>
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 12,
-                                color: 'var(--on-surface-variant)',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {u.email || u.uid}
-                            </div>
-                            <ProfileDates profile={directory.profiles?.get(u.uid)} created={u.createdAtMs}/>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{directory.note(u.uid,u.displayName||u.email||u.uid)}</td>
-                      <td>
-                        {editing === u.uid
-                          ? <MembershipEditor uid={u.uid} close={() => setEditing(undefined)} />
-                          : <button type="button" className="membership-manage" onClick={() => setEditing(u.uid)}>Статус</button>}
-                      </td>
-                      <td className="mono" style={{ fontSize: 12 }}>
-                        {stamp(u.lastSeenAtMs)}
-                      </td>
-                      <td className="mono">{seconds==null?'—':time(seconds)}</td>
-                      {legacyIds.has(u.uid)?<><td className="mono">{u.sessionsCount}</td>
-                      <td className="mono">
-                        {u.organicOpenedCount} / {u.completedCount} / {u.favoritesCount}
-                      </td>
-                      <td className="mono">
-                        {u.inorganicOpenedCount} / {u.inorganicCompletedCount} /{' '}
-                        {u.inorganicFavoritesCount} / {u.inorganicRevealsCount}
-                      </td>
-                      <td className="mono">{u.pdfExportsCount}</td>
-                      <td className="mono" style={{ fontSize: 12 }}>
-                        {(u.defaultViewMode === 'canvas' ? 'Схема' : u.defaultViewMode === 'feed' ? 'Лента' : '—')}
-                        {' / '}
-                        {(u.themeMode === 'dark' ? 'Тёмн' : u.themeMode === 'light' ? 'Светл' : u.themeMode === 'system' ? 'Сист' : '—')}
-                        {' / '}
-                        {u.historyCount}
-                      </td>
-                      </>:<td colSpan={5}>Нет данных профиля</td>}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <PeopleList id="account-list" title="Все аккаунты" rows={filteredRows} uid={u=>u.uid}
+            sort={sort} resetKey={query+':'+audience}
+            controls={<input type="search" value={query} aria-label="Поиск по аккаунтам"
+              onChange={e=>setQuery(e.target.value)} placeholder="Имя, почта, Telegram или заметка"/>}>
+            {u=>{
+              const profile=directory.profiles?.get(u.uid);
+              return <>
+                <div className="people-id">
+                  <div className="people-name">
+                    {u.photoURL?<img src={u.photoURL} alt="" className="account-avatar" referrerPolicy="no-referrer"/>:
+                      <span className="account-avatar account-avatar-fallback">{(u.displayName||u.email||'?').slice(0,2).toUpperCase()}</span>}
+                    <div><strong>{u.displayName||'Без имени'}</strong>
+                      <small>{u.email||u.uid}</small>
+                      <TelegramLink name={profile?.telegram}/>
+                    </div>
+                  </div>
+                  <ProfileDates profile={profile} created={u.createdAtMs}/>
+                </div>
+                <div className="people-data">
+                  <Metrics values={[
+                    ['Последний визит',stamp(u.lastSeenAtMs)],
+                    ['Время на сайте',profile?.seconds==null?'—':time(profile.seconds)],
+                    ['Сессии',legacyIds.has(u.uid)?u.sessionsCount:'—'],
+                    ['PDF',legacyIds.has(u.uid)?u.pdfExportsCount:'—']
+                  ]}/>
+                  {legacyIds.has(u.uid)?<details className="people-more">
+                    <summary>Прогресс и настройки</summary>
+                    <p>Открыто / изучено / в избранном</p>
+                    <div>Органика · {u.organicOpenedCount} / {u.completedCount} / {u.favoritesCount}</div>
+                    <div>Неорганика · {u.inorganicOpenedCount} / {u.inorganicCompletedCount} / {u.inorganicFavoritesCount}</div>
+                    <div>Открыто X · {u.inorganicRevealsCount} · История · {u.historyCount}</div>
+                    <div>{u.defaultViewMode==='canvas'?'Схема':u.defaultViewMode==='feed'?'Лента':'—'} · {u.themeMode==='dark'?'Тёмная':u.themeMode==='light'?'Светлая':u.themeMode==='system'?'Системная':'—'}</div>
+                  </details>:<small>Нет данных профиля</small>}
+                </div>
+                <div className="people-actions">
+                  <div><AccountStatus uid={u.uid} rank={sort.rank} identity={u.email||u.uid}/></div>
+                  {editing===u.uid?<MembershipEditor uid={u.uid} close={()=>setEditing(undefined)}/>:
+                    <button className="membership-manage" onClick={()=>setEditing(u.uid)}>Статус</button>}
+                  {directory.note(u.uid,u.displayName||u.email||u.uid)}
+                </div>
+              </>
+            }}
+          </PeopleList>
         )}
         </>}
         </>}

@@ -37,7 +37,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Settings,
+  CircleUserRound,
   ShieldCheck,
   SlidersHorizontal,
   Sun,
@@ -147,7 +147,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   ranking: 'Рейтинг',
   stats: 'Статистика',
   collection: 'Коллекция',
-  contacts: 'Настройки и контакты',
+  contacts: 'Профиль',
   admin: 'Админ-панель',
   developments: 'В разработке',
   support: 'Поддержать проект',
@@ -175,6 +175,7 @@ export const ModernApp: React.FC = () => {
     if (window.location.hash === '#achievements') return 'achievements';
     if (window.location.hash === '#calendar') return 'calendar';
     if (window.location.hash === '#lab') return 'lab';
+    if (window.location.hash === '#profile') return 'contacts';
     if (window.location.hash === '#library') return 'resources';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
@@ -1013,7 +1014,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'resources' ? '#library' : section === 'lab' || section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'contacts' ? '#profile' : section === 'resources' ? '#library' : section === 'lab' || section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1563,11 +1564,11 @@ export const ModernApp: React.FC = () => {
               type="button"
               className={`v2-nav-item ${section === 'contacts' ? 'active' : ''}`}
               onClick={() => setSection('contacts')}
-              title="Настройки и контакты"
+              title="Профиль, настройки и контакты"
             >
               <span className="v2-nav-item-left">
-                <Settings size={17} />
-                <span className="v2-nav-label">Настройки</span>
+                <CircleUserRound size={17} />
+                <span className="v2-nav-label">Профиль</span>
               </span>
             </button>
 
@@ -1938,8 +1939,8 @@ export const ModernApp: React.FC = () => {
                   type="button"
                   className="header-user-pill"
                   style={{ width: 36, height: 36, borderRadius: 10 }}
-                  onClick={() => setSection(isAdmin ? 'admin' : 'contacts')}
-                  title={authUser.email || 'Аккаунт'}
+                  onClick={() => setSection('contacts')}
+                  aria-label="Открыть профиль" title={authUser.email || 'Профиль'}
                 >
                   {authUser.photoURL ? (
                     <img
@@ -2166,6 +2167,8 @@ export const ModernApp: React.FC = () => {
 
           {section === 'contacts' && (
             <SettingsContactsScreenV2
+              chains={status==='ready'?chainTotals.organic+chainTotals.inorganic:undefined}
+              streak={practice.loaded?practice.current:undefined}
               themeMode={themeMode}
               adaptiveDark={adaptiveDark}
               defaultViewMode={defaultViewMode}
@@ -2389,8 +2392,8 @@ export const ModernApp: React.FC = () => {
                 }}
               >
                 <span className="v2-nav-item-left">
-                  <Settings size={17} />
-                  <span>Настройки и контакты</span>
+                  <CircleUserRound size={17} />
+                  <span>Профиль</span>
                 </span>
               </button>
 

@@ -1,3 +1,4 @@
+import {PeopleList, Metrics, TelegramLink} from './PeopleList';
 import {resolveCities} from '../data/cities';
 import {AccountStatus,useUserSort,ProfileDates,stamp,type Directory} from './AdminDirectory';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -395,7 +396,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
     uid,recent:v.seen,duration:v.seconds,first:directory.profiles?.get(uid)?.firstSeen,
     registered:directory.profiles?.get(uid)?.registered||names.get(uid)?.createdAtMs||null
   });
-  const list = stats.people.filter(([uid,v]) => (label(uid) + ' ' + (v.city||'') + ' ' + (v.source||'') + ' ' + locationName(v.country) + ' ' + (names.get(uid)?.email || '') + ' ' + (directory.profiles?.get(uid)?.note||'')).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort.compare(fields(a),fields(b)));
+  const list = stats.people.filter(([uid,v]) => (label(uid) + ' ' + (v.city||'') + ' ' + (v.source||'') + ' ' + locationName(v.country) + ' ' + (names.get(uid)?.email || directory.profiles?.get(uid)?.email || '') + (directory.profiles?.get(uid)?.telegram?' @'+directory.profiles.get(uid)?.telegram:'') + ' ' + (directory.profiles?.get(uid)?.note||'')).toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>sort.compare(fields(a),fields(b)));
   const max = Math.max(1,...stats.bars);
   const metrics = [['Посетители',stats.people.length],['Визиты',stats.visits],['Онлайн · 2 мин',stats.online],['Время активности',time(stats.seconds)],['Открыто синтезов',stats.organic],['Открыто цепочек',stats.inorganic],['Отмечено решёнными',stats.solved],['Экспорт PDF',stats.pdf]];
   return <section className="traffic">
@@ -411,6 +412,7 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
       email={uid=>isGuest(audience,uid)?'':names.get(uid)?.email||directory.profiles?.get(uid)?.email||''} close={()=>setPlace(undefined)}/>}
     {network!==null&&<NetworkHistory audience={audience} label={label} uid={network||undefined} close={()=>setNetwork(null)}/>}
     {status==='loading' ? <p>Загрузка отчёта…</p> : status!=='ready' ? <p role="alert">{status==='blocked' ? 'Войдите под подтверждённым аккаунтом администратора, чтобы открыть отчёт.' : 'Не удалось получить данные. Проверьте подключение.'} <button onClick={()=>setRetry(x=>x+1)}>Повторить</button></p> : archive ? history && <ArchiveChart open={setPlace} data={history} all={days===999} audience={audience}/> : <>
+      <div className="people-jumps"><button type="button" onClick={()=>document.getElementById('visitor-list')?.scrollIntoView()}>К посетителям за период · {stats.people.length}</button></div>
       <p>Обновление каждые 30 секунд. Визит начинается в новой вкладке или после 30 минут бездействия. Онлайн — активность за последние две минуты.</p>
       <div className="traffic-metrics">{metrics.map(([title,value])=><div key={title}><span>{title}</span><b>{value}</b></div>)}</div>
       {combined&&<p className="traffic-total-note"><strong>Гостевые браузеры · {guestCount}</strong>　<strong>Аккаунты · {stats.people.length-guestCount}</strong></p>}
@@ -426,15 +428,37 @@ export function TrafficReport({ directory, accounts, audience, reload, days, set
       <div className="traffic-top">{([['Синтезы и цепочки',stats.chains],['Элементы',stats.elements]] as const).map(([name,items])=>
         <div className="traffic-panel" key={name}><h3>{name} · топ-5</h3>{items.length===0 && <p>Пока нет открытий</p>}
           {items.map(([id,n])=><div className="traffic-row" key={id}><span>{id}</span><b>{n}</b></div>)}</div>)}</div>
-      <div className="traffic-row"><h3>Посетители за период</h3>{sort.controls}<input type="search" value={search} aria-label="Найти посетителя" placeholder={combined?'Гость, имя, почта или город':guests?'Гость, город или сайт':'Имя, почта или город'} onChange={e=>setSearch(e.target.value)}/></div>
-      {sort.summary(list.map(([uid])=>uid))}
-      <div className="traffic-scroll"><table><thead><tr>{[combined?'Посетитель':guests?'Гость':'Аккаунт','Место и источник','Заметка','Визиты','Время','Открыто','Решено','PDF','Последняя активность'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-        <tbody>{list.map(([uid,v])=><tr key={uid} hidden={!sort.matches(uid)}><td><b>{label(uid)}</b> {!isGuest(audience,uid)&&<AccountStatus uid={uid} rank={sort.rank} identity={names.get(uid)?.email||uid}/>}
-        {!isGuest(audience,uid)&&names.get(uid)?.displayName&&<div>{names.get(uid)?.email}</div>}
-        <ProfileDates guest={isGuest(audience,uid)} profile={directory.profiles?.get(uid)} created={names.get(uid)?.createdAtMs}/>
-        </td><td><b>{[v.city,v.country && locationName(v.country)].filter(Boolean).join(', ')||'—'}</b><div>{v.source||'—'}</div>
-        <button type="button" className="admin-note" onClick={()=>setNetwork(uid)}>История IP</button></td><td>{directory.note(uid,label(uid))}</td><td>{v.visits.size}</td><td>{time(v.seconds)}</td><td>{v.opened}</td><td>{v.solved}</td><td>{v.pdf}</td><td>{stamp(v.seen)}</td></tr>)}</tbody></table>
-        {!list.length && <p>{search?'Никого не найдено':'За этот период данных пока нет.'}</p>}</div>
+      <PeopleList id="visitor-list" title="Посетители за период" rows={list} uid={row=>row[0]}
+        resetKey={search+':'+days} sort={sort}
+        empty={!stats.people.length?'За этот период данных пока нет.':undefined}
+        controls={<input type="search" value={search} aria-label="Найти посетителя"
+          placeholder={guests?'Гость, город или сайт':'Имя, почта, Telegram или город'} onChange={e=>setSearch(e.target.value)}/>}>
+        {([uid,v])=>{
+          const guest=isGuest(audience,uid)
+          const profile=directory.profiles?.get(uid)
+          const email=names.get(uid)?.email||profile?.email
+          return <>
+            <div className="people-id">
+              <strong>{label(uid)}</strong>
+              {!guest&&<>
+                {email!==label(uid)&&<small>{email}</small>}
+                <TelegramLink name={profile?.telegram}/>
+                <div><AccountStatus uid={uid} rank={sort.rank} identity={email||uid}/></div>
+              </>}
+              <ProfileDates guest={guest} profile={profile} created={names.get(uid)?.createdAtMs}/>
+            </div>
+            <div className="people-data">
+              <Metrics values={[['Визиты',v.visits.size],['Время',time(v.seconds)],['Открыто',v.opened],['Решено',v.solved],['PDF',v.pdf]]}/>
+              <small>Последняя активность · {stamp(v.seen)}</small>
+              <div>{[v.city,v.country && locationName(v.country)].filter(Boolean).join(', ')||'—'} · {v.source||'—'}</div>
+            </div>
+            <div className="people-actions">
+              <button type="button" className="admin-note" onClick={()=>setNetwork(uid)}>История IP</button>
+              {directory.note(uid,label(uid))}
+            </div>
+          </>
+        }}
+      </PeopleList>
     </>}
   </section>;
 }

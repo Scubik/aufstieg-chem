@@ -1,3 +1,5 @@
+import { PeopleList, TelegramLink, Metrics } from '../../screens/PeopleList';
+import type { Profile } from '../../data/traffic';
 import React, { useEffect, useMemo, useState } from 'react';
 import { type User } from 'firebase/auth';
 import { type AdminUserStatsRow } from '../../types/models';
@@ -6,9 +8,9 @@ import { achievements, chainCounts, contests, type Catalog, type Papers } from '
 import './achievements.css';
 
 export type StudyProps = { user: User; catalog: Catalog };
-type Props = StudyProps & { accounts: AdminUserStatsRow[]; refresh: number; warning: string | null };
+type Props = StudyProps & { accounts: AdminUserStatsRow[]; refresh: number; profiles?:Map<string,Profile>; warning: string | null };
 
-export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
+export function StudyAdmin({user,catalog,accounts,refresh,warning,profiles}:Props) {
   const [data,setData] = useState<StudyReport>();
   const [failed,setFailed] = useState(false);
   const [tab,setTab] = useState(0);
@@ -74,7 +76,7 @@ export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
   if (!result) return <p role="status">Загружаем отчёт…</p>;
   const {users,archive,awards,years} = result;
   const filtered = users.filter(u=>(!badge || u.badges.some(b=>b.earned && b.title===badge)) &&
-    (!contest || u.papers.has(contest)) && [u.uid,u.name,u.email].some(t=>t?.toLowerCase().includes(query.trim().toLowerCase())));
+    (!contest || u.papers.has(contest)) && [u.uid,u.name,u.email,profiles?.get(u.uid)?.telegram?'@'+profiles.get(u.uid)?.telegram:''].some(t=>t?.toLowerCase().includes(query.trim().toLowerCase())));
   const selected = archive.filter(c=>!section || c.section===section);
   const summary = [
     ['Решено вариантов',users.reduce((n,u)=>n+u.solved,0)],
@@ -114,20 +116,25 @@ export function StudyAdmin({user,catalog,accounts,refresh,warning}:Props) {
       <tbody>{awards.sort((a,b)=>b.count-a.count).map(b=><tr key={b.title}><td>{b.title}<small>{b.description}</small></td>
         <td><button onClick={()=>showUsers('',b.title)}>{b.count}</button></td></tr>)}</tbody></table></div>}
     {tab===2 && <>
+      <PeopleList id="study-people" title="Прогресс пользователей" rows={filtered} uid={u=>u.uid}
+        resetKey={JSON.stringify([query,badge,contest])} controls={
       <div className="study-search">
-        <input type="search" aria-label="Поиск пользователей" placeholder="Имя или почта" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input type="search" aria-label="Поиск пользователей" placeholder="Имя, почта или Telegram" value={query} onChange={e=>setQuery(e.target.value)}/>
         <select aria-label="Награда" value={badge} onChange={e=>setBadge(e.target.value)}><option value="">Все награды</option>
           {awards.map(b=><option key={b.title}>{b.title}</option>)}</select>
         <select aria-label="Олимпиада" value={contest} onChange={e=>setContest(e.target.value)}><option value="">Все олимпиады</option>
           {contests.map(c=><option value={c.code} key={c.code}>{c.name}</option>)}</select>
       </div>
-      <p>Найдено · {filtered.length}</p>
-      <div className="study-scroll"><table><thead><tr>{['Пользователь','Органика','Неорганика',contest?'В подборке':'Варианты','Страны','Награды'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-        <tbody>{filtered.map(u=><tr key={u.uid}><td>{u.name}{u.email!==u.name && <small>{u.email}</small>}</td>
-          <td>{u.chains?.organic??'—'}</td><td>{u.chains?.inorganic??'—'}</td><td>{contest?u.papers.get(contest):u.solved}</td><td>{u.countries}</td>
-          <td>{u.earned?<details><summary>{u.earned} / {awards.length}</summary>{u.badges.filter(b=>b.earned).map(b=><small key={b.title}>{b.title}</small>)}</details>:0}</td>
-        </tr>)}</tbody>
-      </table></div>
+        }>
+        {u=><>
+          <div className="people-id"><strong>{u.name}</strong>{u.email!==u.name&&<small>{u.email}</small>}
+            <TelegramLink name={profiles?.get(u.uid)?.telegram}/>
+          </div>
+          <Metrics values={[['Органика',u.chains?.organic??'—'],['Неорганика',u.chains?.inorganic??'—'],
+            [contest?'В подборке':'Варианты',contest?u.papers.get(contest):u.solved],['Страны',u.countries]]}/>
+          <div>{u.earned?<details className="people-more"><summary>Награды · {u.earned} / {awards.length}</summary>{u.badges.filter(b=>b.earned).map(b=><small key={b.title}>{b.title}</small>)}</details>:'Нет наград'}</div>
+        </>}
+      </PeopleList>
     </>}
   </section>;
 }
