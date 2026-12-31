@@ -2659,18 +2659,73 @@ input {
   border-top: 1px solid var(--border-subtle);
 }
 
-.detail-section h4 {
+.detail-section h3 {
   margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
   color: var(--text-main);
 }
-
-.detail-prop-table {
+.detail-section h4 { margin: 14px 0 10px; font-size: 14px; }
+.detail-content-inner:has(.detail-facts) { container: overview / inline-size; }
+.detail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 32px;
+  gap: 32px;
 }
+.detail-facts .prop-row { padding-block: 6px; }
+.detail-section .prop-value { min-width: 0; overflow-wrap: anywhere; }
+.detail-section .prop-label { flex-shrink: 0; max-width: 58%; overflow-wrap: anywhere; }
+.detail-discovery {
+  display: flex;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.detail-discovery .prop-row { justify-content: start; flex-wrap: wrap; gap: 4px 10px; }
+.detail-discovery .prop-label { max-width: 100%; }
+.detail-discovery .prop-value { text-align: left; }
+.detail-formula {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.detail-formula strong { font-size: 16px; color: var(--text-main); line-height: 1.5; }
+@container overview (max-width: 675px) {
+  .detail-facts { grid-template-columns: 1fr; gap: 0; }
+  .detail-section .prop-row { flex-wrap: wrap; gap: 4px 8px; }
+  .detail-facts .prop-value { margin-left: auto; }
+  .detail-section .prop-label { max-width: 100%; }
+  .detail-section .isotopes-table, .isotopes-table tbody { display: block; }
+  .isotopes-table thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .isotopes-table tr {
+    display: block;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+  .isotopes-table tr td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    gap: 4px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .isotopes-table td[data-label]::before { content: attr(data-label); color: var(--text-secondary); }
+  .isotopes-table tr td:first-child { font-size: 16px; background: var(--bg-surface-2); }
+  .isotopes-table tr td:last-child { border-bottom: 0; }
+}
+[data-theme="light"] .isotopes-table .iso-badge.stable { color: #167043; }
+[data-theme="light"] .isotopes-table .iso-badge.unstable { color: #ac3030; }
 
 /* Электронная конфигурация */
 .detail-content-inner:has(.ec-view) {
@@ -3963,9 +4018,20 @@ input {
 }
 
 @media (max-width: 780px) {
-  .detail-prop-table {
-    grid-template-columns: 1fr;
+  .detail-content:has(.detail-facts) { padding: 10px 6px 24px; }
+  .detail-content-inner:has(.detail-facts) { padding: 16px 12px; }
+  .detail-tabs .detail-tab-btn {
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    font-size: 13px;
+    padding: 8px 6px;
+    flex: 1 1 auto;
   }
+  .detail-tabs .detail-tab-btn:first-child { flex-shrink: 0; }
+  .detail-overlay:has(.detail-facts) { display: block; overflow-y: auto; }
+  .detail-overlay:has(.detail-facts) .detail-sidebar { max-height: none; }
+  .detail-overlay:has(.detail-facts) .detail-content { overflow: visible; }
 
   .detail-overlay {
     flex-direction: column;

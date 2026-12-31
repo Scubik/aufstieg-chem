@@ -141,7 +141,7 @@
     modalZ: null,
     modalConfigExpanded: false,
     detailZ: null,
-    detailTab: "atom",     // atom | history | config | chemical | applications
+    detailTab: "atom",     // atom | config
     orbitalHelpLevel: "beginner", // beginner | pro
     mendeleevOpen: false,
     mendeleevTab: "bio",    // bio | facts | achievements
@@ -1797,18 +1797,14 @@
     const nextEl = BY_Z.get(nextZ);
 
     const tabs = [
-      { id: "atom", label: "Свойства атома" },
-      { id: "history", label: "История открытия" },
-      { id: "config", label: "Электронная конфигурация" },
-      { id: "chemical", label: "Химические свойства" },
-      { id: "applications", label: "Применение и изотопы" }
+      { id: "atom", label: "Об элементе" },
+      { id: "config", label: "Электронная конфигурация" }
     ];
 
     const groupDisplay = el.group !== null ? `${el.group} / ${el.casGroup}` : `— / ${el.casGroup}`;
-
-    let bodyHtml = "";
-    if (state.detailTab === "atom") {
-      bodyHtml = `
+    const bodyHtml = state.detailTab === "config"
+      ? renderConfiguration(el) + renderOrbitalGuide()
+      : `
         <div class="detail-top-bar">
           <div>
             <h2 class="detail-page-title">${escapeHtml(el.ruName)} (${escapeHtml(el.symbol)})</h2>
@@ -1825,9 +1821,9 @@
 
         <p class="detail-lead">${escapeHtml(el.summary)}</p>
 
-        <div class="detail-section">
-          <h4>Основные свойства</h4>
-          <div class="detail-prop-table">
+        <div class="detail-facts">
+          <section class="detail-section">
+            <h3>Свойства атома</h3>
             <div class="prop-row"><span class="prop-label">Порядковый номер ${renderHintBtn("number")}</span><span class="prop-value">${el.z}</span></div>
             <div class="prop-row"><span class="prop-label">Название (русское) ${renderHintBtn("ruName")}</span><span class="prop-value">${escapeHtml(el.ruName)}</span></div>
             <div class="prop-row"><span class="prop-label">Название (английское) ${renderHintBtn("enName")}</span><span class="prop-value">${escapeHtml(el.enName)}</span></div>
@@ -1836,82 +1832,52 @@
             <div class="prop-row"><span class="prop-label">Атомная масса ${renderHintBtn("mass")}</span><span class="prop-value">${escapeHtml(el.mass)}</span></div>
             <div class="prop-row"><span class="prop-label">Период ${renderHintBtn("period")}</span><span class="prop-value">${el.period}</span></div>
             <div class="prop-row"><span class="prop-label">Группа ${renderHintBtn("group")}</span><span class="prop-value">${escapeHtml(groupDisplay)}</span></div>
-            <div class="prop-row"><span class="prop-label">Семейство (блок)</span><span class="prop-value">${el.block}-элемент</span></div>
+            <div class="prop-row"><span class="prop-label">Блок</span><span class="prop-value">${el.block}-элемент</span></div>
             <div class="prop-row"><span class="prop-label">Тип элемента</span><span class="prop-value">${escapeHtml(el.typeLabel)}</span></div>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <h4>Физические свойства</h4>
-          <div class="detail-prop-table">
+          </section>
+          <section class="detail-section">
+            <h3>Физические свойства</h3>
             <div class="prop-row"><span class="prop-label">Атомный радиус ${renderHintBtn("radius")}</span><span class="prop-value">${el.radius !== null ? el.radius + " Å" : "нет данных"}</span></div>
             <div class="prop-row"><span class="prop-label">Энергия ионизации ${renderHintBtn("ie")}</span><span class="prop-value">${el.ie !== null ? String(el.ie).replace(".", ",") + " эВ" : "нет данных"}</span></div>
-            <div class="prop-row"><span class="prop-label">Электроотрицательность ${renderHintBtn("en")}</span><span class="prop-value">${el.en !== null ? String(el.en).replace(".", ",") : "нет данных"}</span></div>
+            <div class="prop-row"><span class="prop-label">Электроотрицательность по Полингу ${renderHintBtn("en")}</span><span class="prop-value">${el.en !== null ? String(el.en).replace(".", ",") : "нет данных"}</span></div>
             <div class="prop-row"><span class="prop-label">Плотность ${renderHintBtn("density")}</span><span class="prop-value">${el.density ? escapeHtml(el.density) + " г/см³" : "нет данных"}</span></div>
             <div class="prop-row"><span class="prop-label">Содержание в земной коре ${renderHintBtn("crust")}</span><span class="prop-value">${escapeHtml(el.crust || "—")}</span></div>
             <div class="prop-row"><span class="prop-label">Радиоактивность</span><span class="prop-value">${el.radioactive ? "Радиоактивен" : "Стабильный"}</span></div>
             <div class="prop-row"><span class="prop-label">Температура плавления ${renderHintBtn("mp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.mp, state.tempUnit))}</span></div>
             <div class="prop-row"><span class="prop-label">${el.sublimes ? "Температура возгонки" : "Температура кипения"} ${renderHintBtn("bp")}</span><span class="prop-value">${escapeHtml(formatTemp(el.bp, state.tempUnit))}</span></div>
-          </div>
+          </section>
         </div>
 
-        <div class="detail-section">
-          <h4>Степени окисления ${renderHintBtn("oxidation")}</h4>
-          <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
-          ${oxidationLegend(el)}
+        <div class="detail-formula">
+          <span>Электронная конфигурация ${renderHintBtn("config")}</span>
+          <strong>${escapeHtml(el.fullConfig)}</strong>
         </div>
 
-        <div class="detail-section">
-          <h4>Электронная конфигурация ${renderHintBtn("config")}</h4>
-          <div class="config-hero-pill">${escapeHtml(el.fullConfig)}</div>
-        </div>
-      `;
-    } else if (state.detailTab === "history") {
-      bodyHtml = `
-        <h2 class="detail-page-title">История открытия: ${escapeHtml(el.ruName)}</h2>
-        <div class="detail-section">
-          <div class="detail-prop-table">
+        <section class="detail-section">
+          <h3>История открытия</h3>
+          <div class="detail-discovery">
             <div class="prop-row"><span class="prop-label">Год открытия ${renderHintBtn("discoveryYear")}</span><span class="prop-value">${escapeHtml(el.discoveryYearText)}</span></div>
             <div class="prop-row"><span class="prop-label">Первооткрыватель ${renderHintBtn("discoverer")}</span><span class="prop-value">${escapeHtml(el.discoverer)}</span></div>
           </div>
-        </div>
-        <div class="detail-section">
-          <h4>Происхождение названия</h4>
-          <p class="detail-lead">${escapeHtml(el.etymology)}</p>
-        </div>
-        <div class="detail-section">
-          <h4>Историческая справка</h4>
-          <p class="detail-lead">${escapeHtml(el.summary)}</p>
-        </div>
-      `;
-    } else if (state.detailTab === "config") {
-      bodyHtml = renderConfiguration(el) + renderOrbitalGuide();
-    } else if (state.detailTab === "chemical") {
-      bodyHtml = `
-        <h2 class="detail-page-title">Химические свойства: ${escapeHtml(el.ruName)}</h2>
-        <div class="detail-section">
-          <h4>Общая характеристика реакционной способности</h4>
+          <p class="detail-lead"><strong>Происхождение названия.</strong> ${escapeHtml(el.etymology)}</p>
+        </section>
+
+        <section class="detail-section">
+          <h3>Химические свойства</h3>
           <p class="detail-lead">${escapeHtml(el.chemicalNotes)}</p>
-        </div>
-        <div class="detail-section">
           <h4>Степени окисления ${renderHintBtn("oxidation")}</h4>
           <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
           ${oxidationLegend(el)}
-          <p class="detail-note">
-            ${el.stableOxidation.length ? `Характерные степени окисления в соединениях: <strong>${el.stableOxidation.map(formatOxNum).join(", ")}</strong>.` : ""}
-            Электроотрицательность по Полингу: <strong>${el.en !== null ? String(el.en).replace(".", ",") : "не определена"}</strong>.
-          </p>
-        </div>
-      `;
-    } else {
-      bodyHtml = `
-        <h2 class="detail-page-title">Применение и изотопы: ${escapeHtml(el.ruName)}</h2>
-        <div class="detail-section">
-          <h4>Основные области применения</h4>
+          ${el.stableOxidation.length ? `<p class="detail-note">Характерные степени окисления в соединениях: <strong>${el.stableOxidation.map(formatOxNum).join(", ")}</strong>.</p>` : ""}
+        </section>
+
+        <section class="detail-section">
+          <h3>Применение</h3>
           <p class="detail-lead">${escapeHtml(el.applications)}</p>
-        </div>
-        <div class="detail-section">
-          <h4>Основные изотопы</h4>
+        </section>
+
+        <section class="detail-section">
+          <h3>Основные изотопы</h3>
           <table class="isotopes-table">
             <thead>
               <tr>
@@ -1926,17 +1892,16 @@
               ${el.isotopes.map((iso) => `
                 <tr>
                   <td><strong><sup>${iso.mass}</sup>${escapeHtml(el.symbol)}</strong></td>
-                  <td>${escapeHtml(iso.abundance)}</td>
-                  <td>${escapeHtml(iso.halfLife)}</td>
-                  <td><span class="iso-badge ${iso.stable ? "stable" : "unstable"}">${iso.stable ? "Стабильный" : "Радиоактивный"}</span></td>
-                  <td>${escapeHtml(iso.decay)}</td>
+                  <td data-label="Распространённость">${escapeHtml(iso.abundance)}</td>
+                  <td data-label="Период полураспада">${escapeHtml(iso.halfLife)}</td>
+                  <td data-label="Статус"><span class="iso-badge ${iso.stable ? "stable" : "unstable"}">${iso.stable ? "Стабильный" : "Радиоактивный"}</span></td>
+                  <td data-label="Тип распада">${escapeHtml(iso.decay)}</td>
                 </tr>
               `).join("")}
             </tbody>
           </table>
-        </div>
+        </section>
       `;
-    }
 
     dom.elementDetailOverlay.innerHTML = `
       <aside class="detail-sidebar">
