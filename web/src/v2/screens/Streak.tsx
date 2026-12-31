@@ -1,5 +1,5 @@
 import React, {useCallback,useEffect,useState} from 'react';
-import {Check,Flame,Trophy} from 'lucide-react';
+import {Check,Flame,Snowflake,Trophy} from 'lucide-react';
 import type {User} from 'firebase/auth';
 import './streak.css';
 
@@ -14,16 +14,33 @@ function localDays():number[] {
 }
 
 export function measure(days:number[],today:number){
-  const done=new Set(days.filter(d=>d<=today));
-  let best=0,run=0,last=-2;
+  const done=new Set(days.filter(d=>Number.isInteger(d)&&d<=today));
+  const frozen=new Set<number>();
+  let best=0,run=0,last=-Infinity;
+  let freezeDay:number|null=null;
   for(const d of [...done].sort((a,b)=>a-b)){
-    run=d===last+1?run+1:1;
+    if(d===last+2 && freezeDay===null){
+      freezeDay=last+1;
+      frozen.add(freezeDay);
+    }else if(d!==last+1){
+      run=0;
+      freezeDay=null;
+    }
+    // Count only completed days, including the first day after a protected gap.
+    run++;
     best=Math.max(run,best);
     last=d;
   }
-  const current=last>=today-1?run:0;
+  // Keep the flame alive throughout the return day, even before today's activity.
+  if(last===today-2 && freezeDay===null){
+    freezeDay=today-1;
+    frozen.add(freezeDay);
+  }else if(last<today-1){
+    run=0;
+    freezeDay=null;
+  }
   const monday=today-((today+3)%7);
-  return {current,best,done,today,monday};
+  return {current:run,best,done,frozen,freezeDay,today,monday};
 }
 export function useStreak(user:User|null,ready:boolean){
   const uid=user?.uid || '';
@@ -98,13 +115,21 @@ export type Streak = ReturnType<typeof useStreak>;
 function duration(n:number){
   return n+' '+(n%100>=11&&n%100<=14?'дней':n%10===1?'день':[2,3,4].includes(n%10)?'дня':'дней');
 }
+function freezeLabel(s:Streak){
+  if(s.freezeDay===null) return 'Доступна 1 заморозка';
+  if(s.freezeDay===s.today-1) return 'Вчера сработала заморозка';
+  return 'Заморозка использована '+new Date(s.freezeDay*DAY).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+}
 export function StreakBadge({value:s,open}:{value:Streak;open:()=>void}){
   const done=s.done.has(s.today);
-  const label=s.loaded?'Серия занятий · '+duration(s.current)+(done?' · Сегодня засчитано':''):'Серия занятий';
+  const label=s.loaded?'Серия занятий · '+duration(s.current)+(done?' · Сегодня засчитано':'')+' · '+freezeLabel(s):'Серия занятий';
   return <button type="button" className="practice-badge" onClick={open} data-done={done}
     aria-label={label+' · Открыть достижения'} title={label+' · Достижения'}>
     <Flame size={17} fill={done?'currentColor':'none'} aria-hidden="true"/>
     <span>{s.loaded?s.current:'—'}</span>
+    {s.loaded && <span className="practice-ice" data-available={s.freezeDay===null} aria-hidden="true">
+      <Snowflake size={13} strokeWidth={2.5}/>
+    </span>}
   </button>;
 }
 export function StreakCard({value:s}:{value:Streak}){
@@ -114,22 +139,35 @@ export function StreakCard({value:s}:{value:Streak}){
     <div className="practice-row">
       <div className="practice-info">
         <span className="practice-flame"><Flame size={27} fill="currentColor"/></span>
-        <div><strong>{!s.loaded?'Серия занятий':s.current?duration(s.current)+' подряд':'Начните серию'}</strong>
+        <div><strong>{!s.loaded?'Серия занятий':s.current?'Серия · '+duration(s.current):'Начните серию'}</strong>
           <div className="practice-best"><Trophy size={14}/>Рекорд · {s.loaded?duration(s.best):'—'}</div></div>
       </div>
       <div className="practice-week">
         {['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((name,i)=>{
-          const day=s.monday+i,done=s.done.has(day);
-          return <div key={name} data-done={done} aria-current={day===s.today?'date':undefined}
-            aria-label={name+(done?' · занятие засчитано':'')}><small>{name}</small>
-            <b>{done?<Check size={16}/>:new Date(day*DAY).getUTCDate()}</b></div>;
+          const day=s.monday+i,done=s.done.has(day),frozen=s.frozen.has(day);
+          const title=name+(done?' · занятие засчитано':frozen?' · день защищён заморозкой':'');
+          return <div key={name} data-done={done} data-frozen={frozen} aria-current={day===s.today?'date':undefined}
+            aria-label={title} title={title}><small>{name}</small>
+            <b>{done?<Check size={16}/>:frozen?<Snowflake size={18}/>:new Date(day*DAY).getUTCDate()}</b></div>;
         })}
       </div>
       <span className="practice-goal">{goal?'Следующая цель · '+duration(goal):'Все награды серии получены'}</span>
     </div>
+    {s.loaded && <div className="practice-freeze" data-available={s.freezeDay===null}>
+      <Snowflake size={18} aria-hidden="true"/>
+      <div>
+        <strong>{freezeLabel(s)}</strong>
+        <span>{s.freezeDay===null
+          ? 'Один пропуск за серию защищён автоматически. Пропущенный день не увеличит счётчик.'
+          : s.freezeDay===s.today-1 && !complete
+            ? 'Позанимайтесь сегодня до полуночи по Москве, чтобы сохранить серию.'
+            : 'Следующий пропуск прервёт серию. В новой серии снова будет одна заморозка.'}</span>
+      </div>
+    </div>}
     <div className="practice-tip">
       {s.error?<>{s.error} <button onClick={()=>void s.read(s.error.includes('сохранить'))}>Повторить</button></>:
         !s.loaded?'Загружаем серию…':complete?'Сегодняшнее занятие засчитано. Продолжайте завтра!':
+        s.freezeDay===s.today-1?null:
         'Отметьте решённую цепочку'+(s.guest?'':' или вариант олимпиады или экспериментального тура')+' до полуночи по Москве.'}
       {s.guest && <div>Гостевая серия хранится только в этом браузере.</div>}
     </div>
