@@ -495,33 +495,81 @@ window.TABLE_META = {
     { red: "Au", e0: "+1,500", ox: "Au³⁺", z: 79, zone: "low" }
   ],
 
+  // Standard reduction potentials at 25 °C, V vs SHE. P. Vanýsek, CRC Handbook, 91st ed.
+  // https://diverdi.colostate.edu/all_courses/CRC%20reference%20data/electrochemical%20series.pdf
+  // n = electrons in the reduction half-reaction. The zone selects the subset for electrolysis.
   metalActivityRow: [
-    { symbol: "Li", z: 3 },
-    { symbol: "Rb", z: 37 },
-    { symbol: "K", z: 19 },
-    { symbol: "Ba", z: 56 },
-    { symbol: "Sr", z: 38 },
-    { symbol: "Ca", z: 20 },
-    { symbol: "Na", z: 11 },
-    { symbol: "Mg", z: 12 },
-    { symbol: "Al", z: 13 },
-    { symbol: "Mn", z: 25 },
-    { symbol: "Zn", z: 30 },
-    { symbol: "Cr", z: 24 },
-    { symbol: "Fe", z: 26 },
-    { symbol: "Cd", z: 48 },
-    { symbol: "Co", z: 27 },
-    { symbol: "Ni", z: 28 },
-    { symbol: "Sn", z: 50 },
-    { symbol: "Pb", z: 82 },
-    { symbol: "(H₂)", z: 1, isHydrogen: true },
-    { symbol: "Sb", z: 51 },
-    { symbol: "Bi", z: 83 },
-    { symbol: "Cu", z: 29 },
-    { symbol: "Hg", z: 80 },
-    { symbol: "Ag", z: 47 },
-    { symbol: "Pt", z: 78 },
-    { symbol: "Au", z: 79 }
+    { z: 3, n: 1, volts: -3.0401, compact: true, zone: "no-water" }, // Li
+    { z: 55, n: 1, volts: -3.026, zone: "no-water" }, // Cs
+    { z: 37, n: 1, volts: -2.98, compact: true, zone: "no-water" }, // Rb
+    { z: 19, n: 1, volts: -2.931, compact: true, zone: "no-water" }, // K
+    { z: 56, n: 2, volts: -2.912, compact: true, zone: "no-water" }, // Ba
+    { z: 38, n: 2, volts: -2.899, compact: true, zone: "no-water" }, // Sr
+    { z: 20, n: 2, volts: -2.868, compact: true, zone: "no-water" }, // Ca
+    { z: 88, n: 2, volts: -2.8 }, // Ra
+    { z: 11, n: 1, volts: -2.71, compact: true, zone: "no-water" }, // Na
+    { z: 57, n: 3, volts: -2.379 }, // La
+    { z: 12, n: 2, volts: -2.372, compact: true, zone: "no-water" }, // Mg
+    { z: 39, n: 3, volts: -2.372 }, // Y
+    { z: 59, n: 3, volts: -2.353 }, // Pr
+    { z: 58, n: 3, volts: -2.336 }, // Ce
+    { z: 68, n: 3, volts: -2.331 }, // Er
+    { z: 67, n: 3, volts: -2.33 }, // Ho
+    { z: 60, n: 3, volts: -2.323 }, // Nd
+    { z: 69, n: 3, volts: -2.319 }, // Tm
+    { z: 62, n: 3, volts: -2.304 }, // Sm
+    { z: 61, n: 3, volts: -2.3 }, // Pm
+    { z: 66, n: 3, volts: -2.295 }, // Dy
+    { z: 65, n: 3, volts: -2.28 }, // Tb
+    { z: 71, n: 3, volts: -2.28 }, // Lu
+    { z: 64, n: 3, volts: -2.279 }, // Gd
+    { z: 89, n: 3, volts: -2.2 }, // Ac
+    { z: 70, n: 3, volts: -2.19 }, // Yb
+    { z: 21, n: 3, volts: -2.077 }, // Sc
+    { z: 95, n: 3, volts: -2.048 }, // Am
+    { z: 96, n: 3, volts: -2.04 }, // Cm
+    { z: 94, n: 3, volts: -2.031 }, // Pu
+    { z: 63, n: 3, volts: -1.991 }, // Eu
+    { z: 90, n: 4, volts: -1.899 }, // Th
+    { z: 93, n: 3, volts: -1.856 }, // Np
+    { z: 4, n: 2, volts: -1.847, zone: "no-water" }, // Be
+    { z: 92, n: 3, volts: -1.798 }, // U
+    { z: 13, n: 3, volts: -1.662, compact: true, zone: "no-water" }, // Al
+    { z: 22, n: 2, volts: -1.63 }, // Ti
+    { z: 72, n: 4, volts: -1.55 }, // Hf
+    { z: 91, n: 4, volts: -1.49 }, // Pa
+    { z: 40, n: 4, volts: -1.45 }, // Zr
+    { z: 25, n: 2, volts: -1.185, compact: true, zone: "both" }, // Mn
+    { z: 23, n: 2, volts: -1.175 }, // V
+    { z: 41, n: 3, volts: -1.099 }, // Nb
+    { z: 30, n: 2, volts: -0.7618, compact: true, zone: "both" }, // Zn
+    { z: 24, n: 3, volts: -0.744, compact: true, zone: "both" }, // Cr
+    { z: 73, n: 3, volts: -0.6 }, // Ta
+    { z: 31, n: 3, volts: -0.549 }, // Ga
+    { z: 26, n: 2, volts: -0.447, compact: true, zone: "both" }, // Fe
+    { z: 48, n: 2, volts: -0.403, compact: true, zone: "both" }, // Cd
+    { z: 49, n: 3, volts: -0.3382 }, // In
+    { z: 81, n: 1, volts: -0.336 }, // Tl
+    { z: 27, n: 2, volts: -0.28, compact: true, zone: "both" }, // Co
+    { z: 28, n: 2, volts: -0.257, compact: true, zone: "both" }, // Ni
+    { z: 42, n: 3, volts: -0.2 }, // Mo
+    { z: 50, n: 2, volts: -0.1375, compact: true, zone: "both" }, // Sn
+    { z: 82, n: 2, volts: -0.1262, compact: true, zone: "both" }, // Pb
+    { z: 1, n: 2, volts: 0, compact: true, zone: "hydrogen" }, // H
+    { z: 74, n: 3, volts: 0.1 }, // W
+    { z: 51, n: 3, volts: 0.212, compact: true }, // Sb
+    { z: 75, n: 3, volts: 0.3 }, // Re
+    { z: 83, n: 3, volts: 0.308, compact: true }, // Bi
+    { z: 29, n: 2, volts: 0.3419, compact: true, zone: "metal-only" }, // Cu
+    { z: 43, n: 2, volts: 0.4 }, // Tc
+    { z: 44, n: 2, volts: 0.455 }, // Ru
+    { z: 45, n: 3, volts: 0.758 }, // Rh
+    { z: 80, n: 2, volts: 0.7973, compact: true, zone: "metal-only" }, // Hg
+    { z: 47, n: 1, volts: 0.7996, compact: true, zone: "metal-only" }, // Ag
+    { z: 46, n: 2, volts: 0.951 }, // Pd
+    { z: 77, n: 3, volts: 1.156 }, // Ir
+    { z: 78, n: 2, volts: 1.18, compact: true, zone: "metal-only" }, // Pt
+    { z: 79, n: 3, volts: 1.498, compact: true, zone: "metal-only" }, // Au
   ],
 
   solubilityTable: {
@@ -611,36 +659,6 @@ window.TABLE_META = {
     { symbol: "N", en: "3,04", z: 7 },
     { symbol: "Cl", en: "3,16", z: 17 },
     { symbol: "O", en: "3,44", z: 8 },
-    { symbol: "F", en: "3,98", z: 9 }
-  ],
-
-  // Электрохимический ряд напряжений металлов (26 электродных пар, E°298 в В)
-  electrodePotentialsRow: [
-    { ox: "Li⁺", e0: "-3,05", red: "Li", z: 3, zone: "no-water" },
-    { ox: "Rb⁺", e0: "-2,93", red: "Rb", z: 37, zone: "no-water" },
-    { ox: "Cs⁺", e0: "-2,92", red: "Cs", z: 55, zone: "no-water" },
-    { ox: "K⁺", e0: "-2,92", red: "K", z: 19, zone: "no-water" },
-    { ox: "Ba²⁺", e0: "-2,91", red: "Ba", z: 56, zone: "no-water" },
-    { ox: "Sr²⁺", e0: "-2,89", red: "Sr", z: 38, zone: "no-water" },
-    { ox: "Ca²⁺", e0: "-2,87", red: "Ca", z: 20, zone: "no-water" },
-    { ox: "Na⁺", e0: "-2,71", red: "Na", z: 11, zone: "no-water" },
-    { ox: "Mg²⁺", e0: "-2,36", red: "Mg", z: 12, zone: "no-water" },
-    { ox: "Be²⁺", e0: "-1,85", red: "Be", z: 4, zone: "no-water" },
-    { ox: "Al³⁺", e0: "-1,66", red: "Al", z: 13, zone: "no-water" },
-    { ox: "Mn²⁺", e0: "-1,18", red: "Mn", z: 25, zone: "both" },
-    { ox: "Zn²⁺", e0: "-0,76", red: "Zn", z: 30, zone: "both" },
-    { ox: "Cr³⁺", e0: "-0,74", red: "Cr", z: 24, zone: "both" },
-    { ox: "Fe²⁺", e0: "-0,44", red: "Fe", z: 26, zone: "both" },
-    { ox: "Cd²⁺", e0: "-0,40", red: "Cd", z: 48, zone: "both" },
-    { ox: "Co²⁺", e0: "-0,28", red: "Co", z: 27, zone: "both" },
-    { ox: "Ni²⁺", e0: "-0,25", red: "Ni", z: 28, zone: "both" },
-    { ox: "Sn²⁺", e0: "-0,14", red: "Sn", z: 50, zone: "both" },
-    { ox: "Pb²⁺", e0: "-0,13", red: "Pb", z: 82, zone: "both" },
-    { ox: "2H⁺", e0: "0,00", red: "H₂", z: 1, zone: "hydrogen" },
-    { ox: "Cu²⁺", e0: "0,34", red: "Cu", z: 29, zone: "metal-only" },
-    { ox: "Hg₂²⁺", e0: "0,79", red: "2Hg", z: 80, zone: "metal-only" },
-    { ox: "Ag⁺", e0: "0,80", red: "Ag", z: 47, zone: "metal-only" },
-    { ox: "Pt²⁺", e0: "1,19", red: "Pt", z: 78, zone: "metal-only" },
-    { ox: "Au³⁺", e0: "1,50", red: "Au", z: 79, zone: "metal-only" }
+    { symbol: "F", en: "3,04", z: 9 }
   ]
 };

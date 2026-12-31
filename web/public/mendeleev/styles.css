@@ -3342,6 +3342,145 @@ button.ox-pill:focus-visible { box-shadow: 0 0 0 5px var(--bg-surface), 0 0 0 7p
   color: var(--text-secondary);
 }
 
+/* Расширенный ряд остаётся по ширине экрана, даже если сетка элементов прокручена вбок. */
+.metal-activity-section {
+  container: metals / inline-size;
+  min-width: 0;
+  position: sticky;
+  left: 0;
+  width: 100%;
+  --ms-blue: #83b1ff;
+  --ms-teal: #64dbc0;
+}
+[data-theme="light"] .metal-activity-section { --ms-blue: #2154bb; --ms-teal: #08766b; }
+.ms-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ms-head h3 { margin: 0; text-align: left; line-height: 1.4; }
+.ms-toggle, .ms-close, .ms-swap {
+  color: var(--ms-blue);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ms-toggle { margin-left: auto; flex: none; }
+.ms-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.ms-close { display: flex; margin: 12px auto 0; }
+.metal-activity-section :is(button,select):focus-visible { outline: 2px solid var(--ms-blue); outline-offset: -2px; }
+.metal-activity-section :is(.ms-toggle,.ms-swap,.ms-close):hover { border-color: var(--ms-blue); }
+.ms-track { overflow-x: auto; padding: 1px 5px 4px 0; }
+.ms-track .metal-activity-row { min-width: max-content; }
+.ms-track .metal-activity-arrow { min-width: 100%; }
+.ms-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr) minmax(225px, 1.1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+.ms-half { display: grid; gap: 8px; min-width: 0; }
+.ms-half label, .ms-result span:first-child { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.ms-half select {
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding-inline: 8px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ms-reaction { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.ms-swap { padding: 0; width: 38px; height: 38px; background: var(--bg-surface); }
+.ms-result { padding-left: 18px; border-left: 1px solid var(--border-subtle); display: grid; gap: 3px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.35; }
+.ms-result strong { color: var(--text-main); font-size: 22px; }
+.ms-result[data-sign="1"] strong { color: var(--ms-teal); }
+.ms-result[data-sign="-1"] strong { color: var(--ms-blue); }
+.ms-equation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ms-equation strong { font-size: 16px; color: var(--text-main); }
+.ms-scale { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 18px 0 6px; }
+.ms-scale strong { font-size: 15px; }
+.ms-scale span, .ms-read, .ms-help p { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.ms-read { margin: 0 0 12px; }
+.ms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
+.ms-cell {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 9px 3px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  --ms-ink: var(--ms-blue);
+}
+.ms-cell[data-polarity="positive"] { --ms-ink: var(--ms-teal); }
+.ms-cell.is-hydrogen { background: var(--accent-soft); border-color: var(--accent-border); }
+.ms-cell strong { font-size: 19px; line-height: 1.2; color: var(--text-main); }
+.ms-cell span { font-size: 12px; color: var(--text-secondary); }
+.ms-cell b { font-size: 13px; color: var(--ms-ink); }
+.ms-cell:hover, .ms-cell.ms-picked { border-color: var(--ms-ink); background: color-mix(in srgb, var(--ms-ink) 9%, var(--bg-surface)); }
+.ms-cell.ms-picked { box-shadow: inset 0 0 0 1px var(--ms-ink); }
+.ms-help { margin-top: 16px; }
+.ms-help summary { color: var(--ms-blue); font-weight: 600; cursor: pointer; font-size: 14px; }
+.ms-help p { margin: 8px 0; max-width: 88ch; }
+.ms-help a { color: var(--ms-blue); }
+@container metals (min-width: 781px) and (max-width: 950px) {
+  .ms-track .metal-activity-row { gap: 1px; }
+  .ms-track .metal-act-btn { font-size: 13px; padding-inline: 3px; }
+}
+@container metals (max-width: 780px) {
+  .ms-compare { grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .ms-result { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; border: 0; border-top: 1px solid var(--border-subtle); padding: 8px 0 0; }
+  .ms-result span:last-child { flex-basis: 100%; }
+  .ms-head { flex-wrap: wrap; }
+  .ms-head h3 { font-size: 13px; }
+  .ms-toggle { margin: 0; }
+  .ms-track .metal-activity-row { min-width: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; padding-inline: 0; }
+  .ms-track .metal-act-btn { padding: 6px 0; }
+}
+@container metals (max-width: 455px) {
+  .ms-toggle { width: 100%; }
+  .ms-track .metal-activity-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .ms-track .metal-act-btn { font-size: 12px; }
+  .ms-compare { grid-template-columns: minmax(0, 1fr) 38px; gap: 12px 6px; }
+  .ms-swap { grid-row: 1 / 3; grid-column: 2; transform: rotate(90deg); }
+  .ms-half { grid-column: 1; gap: 5px; }
+  .ms-half select { font-size: 16px; }
+  .ms-reaction { font-size: 14px; }
+  .ms-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .ms-cell span { font-size: 11px; overflow-wrap: anywhere; }
+}
+@media (max-width: 680px) { .metal-activity-section { padding: 12px 10px; } }
+@media print {
+  .ms-head .ms-toggle, #msExpanded { display: none !important; }
+  .ms-short[hidden] { display: block !important; }
+  .metal-activity-section { position: static; }
+}
+
 /* 2. Таблица растворимости */
 .solubility-header {
   display: flex;

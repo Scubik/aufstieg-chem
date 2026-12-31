@@ -706,21 +706,152 @@
     return "sol-empty";
   }
 
+  function potentialText(value, digits = 4) {
+    const number = Math.abs(value).toFixed(digits).replace(/(\.\d{2})0+$/, "$1").replace(/(\.\d{3})0$/, "$1");
+    return (value < 0 ? "−" : value > 0 ? "+" : "") + number.replace(".", ",");
+  }
+
+  // Reduction half-reactions at 25 °C. Hydrogen, antimony and mercury use special pairs.
+  const metalSeries = META.metalActivityRow.map(item => {
+    const { z, n, volts } = item;
+    const { symbol, ruName } = BY_Z.get(z);
+    const ox = z === 1 ? "2H⁺" : z === 80 ? "Hg₂²⁺" : z === 51 ? "SbO⁺ + 2H⁺"
+      : symbol + ["", "", "²", "³", "⁴"][n] + "⁺";
+    const red = z === 1 ? "H₂" : z === 80 ? "2Hg" : z === 51 ? "Sb + H₂O" : symbol;
+    const electrons = (n === 1 ? "" : n) + "e⁻";
+    return { ...item, symbol: z === 1 ? "H₂" : symbol, ruName, ox, red, electrons,
+      e0: potentialText(volts, 2).replace(/^\+/, ""), reduction: `${ox} + ${electrons} → ${red}` };
+  }).sort((a, b) => a.volts - b.volts);
+  const electrolysisPairs = metalSeries.filter(item => item.zone);
+
+  function activityCell(item, expanded) {
+    const { z, symbol, ruName, reduction, volts } = item;
+    const title = `${ruName} · ${reduction} · E° = ${potentialText(volts)} В`;
+    const group = volts < 0 ? "negative" : volts > 0 ? "positive" : "reference";
+    const label = expanded
+      ? `<strong>${symbol}</strong><span>${ruName}</span><b>${potentialText(volts)}</b>`
+      : z === 1 ? "(H₂)" : symbol;
+    return `<button type="button" class="${expanded ? "ms-cell" : "metal-act-btn"} ${z === 1 ? "is-hydrogen" : ""}"
+      data-act-z="${z}" data-polarity="${group}" title="${title}" aria-label="${title}. Открыть карточку">${label}</button>`;
+  }
+
+  function metalPicker(id, label, initial) {
+    const items = [...metalSeries].sort((a,b) => a.ruName.localeCompare(b.ruName, "ru"));
+    return `<div class="ms-half">
+      <label for="${id}">${label}</label>
+      <select id="${id}">${items.map(item => `<option value="${item.z}" ${item.z === initial ? "selected" : ""}>${item.ruName} (${item.symbol})</option>`).join("")}</select>
+      <div class="ms-reaction"></div>
+    </div>`;
+  }
+
+  // Sum the two half-reactions at the least common electron count.
+  function metalEquation(left, right) {
+    const count = left.n * right.n / gcd(left.n, right.n);
+    const balance = new Map();
+    function add(parts, factor) {
+      for (const term of parts.split(" + ")) {
+        const [, coefficient, species] = term.match(/^(\d*)(.+)$/);
+        balance.set(species, (balance.get(species) || 0) + factor * Number(coefficient || 1));
+      }
+    }
+    add(left.red, -count / left.n);
+    add(right.ox, -count / right.n);
+    add(left.ox, count / left.n);
+    add(right.red, count / right.n);
+    const side = sign => [...balance].filter(([, n]) => n * sign > 0)
+      .map(([species, n]) => (Math.abs(n) === 1 ? "" : Math.abs(n)) + species).join(" + ");
+    return `<span>Сумма полуреакций · ${count}e⁻</span><strong>${side(-1)} → ${side(1)}</strong>`;
+  }
+
+  function updateMetalComparison() {
+    const section = dom.metalActivitySection;
+    const [left, right] = Array.from(section.querySelectorAll("select"), select =>
+      metalSeries.find(item => item.z === Number(select.value)));
+    const [oxidation, reduction] = section.querySelectorAll(".ms-reaction");
+    oxidation.textContent = `${left.red} → ${left.ox} + ${left.electrons}`;
+    reduction.textContent = right.reduction;
+    // Keep four decimal places from the source when taking the difference.
+    const delta = Math.round((right.volts - left.volts) * 10000) / 10000;
+    const message = delta > 0 ? "При стандартных условиях выгодна прямая реакция."
+      : delta < 0 ? "При стандартных условиях выгодна обратная реакция."
+      : left.z === right.z ? "Выберите разные пары для сравнения." : "Потенциалы совпадают в пределах точности таблицы.";
+    const equation = section.querySelector(".ms-equation");
+    equation.hidden = left.z === right.z;
+    equation.innerHTML = equation.hidden ? "" : metalEquation(left, right);
+    const output = section.querySelector(".ms-result");
+    output.dataset.sign = Math.sign(delta);
+    output.innerHTML = `<span>Стандартная ЭДС</span><strong>${potentialText(delta)} В</strong>
+      <span>${potentialText(right.volts)} − (${potentialText(left.volts)})</span><span>${message}</span>`;
+    section.querySelectorAll(".ms-cell").forEach(cell => {
+      const z = Number(cell.dataset.actZ);
+      cell.classList.toggle("ms-picked", z === left.z || z === right.z);
+    });
+  }
+
   function renderMetalActivity() {
-    if (!dom.metalActivitySection) return;
-    const row = META.metalActivityRow || [];
-    dom.metalActivitySection.innerHTML = `
-      <h3 class="metal-activity-title">Ряд активности металлов / Электрохимический ряд напряжений</h3>
-      <div class="metal-activity-row">
-        ${row.map((item) => {
-          const el = BY_Z.get(item.z);
-          const title = el ? `${el.ruName} (${item.symbol})` : item.symbol;
-          return `<button type="button" class="metal-act-btn ${item.isHydrogen ? "is-hydrogen" : ""}" data-act-z="${item.z}" title="${escapeHtml(title)}">${escapeHtml(item.symbol)}</button>`;
-        }).join("")}
+    const section = dom.metalActivitySection;
+    if (!section) return;
+    section.innerHTML = `
+      <div class="ms-head">
+        <h3 class="metal-activity-title">Ряд активности металлов / Электрохимический ряд напряжений</h3>
+        <button type="button" class="ms-toggle" aria-expanded="false" aria-controls="msExpanded">
+          <span>Расширить · ${metalSeries.length} элемент</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
-      <div class="metal-activity-arrow" aria-hidden="true"></div>
-      <div class="metal-activity-caption">активность металлов уменьшается</div>
+      <div class="ms-short">
+        <div class="ms-track">
+          <div class="metal-activity-row">${metalSeries.filter(item => item.compact).map(item => activityCell(item, false)).join("")}</div>
+          <div class="metal-activity-arrow" aria-hidden="true"></div>
+        </div>
+        <div class="metal-activity-caption">активность металлов уменьшается</div>
+      </div>
+      <div id="msExpanded" hidden>
+        <div class="ms-compare">
+          ${metalPicker("msAnode", "Окисление · анод", 30)}
+          <button type="button" class="ms-swap" title="Поменять пары местами" aria-label="Поменять пары местами">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>
+          </button>
+          ${metalPicker("msCathode", "Восстановление · катод", 29)}
+          <div class="ms-result" role="status" aria-atomic="true"></div>
+          <div class="ms-equation"></div>
+        </div>
+        <div class="ms-scale">
+          <strong>Стандартный потенциал восстановления E°,&nbsp;В</strong>
+          <span>25 °C · относительно водородного электрода</span>
+        </div>
+        <p class="ms-read">Читайте слева направо, строка за строкой. Чем ниже E°, тем сильнее восстановитель в выбранной паре. Нажмите на элемент, чтобы открыть его карточку.</p>
+        <div class="ms-grid">${metalSeries.map(item => activityCell(item, true)).join("")}</div>
+        <details class="ms-help"><summary>Почему водород в ряду и когда сравнение работает?</summary>
+          <p>Потенциал пары 2H⁺/H₂ принят за ноль. Выберите водород на катоде, а металл на аноде. Положительная ЭДС указывает, что в стандартных условиях металл может восстанавливать ионы H⁺ до H₂.</p>
+          <p>ЭДС равна разности потенциалов восстановления катода и анода. При уравнивании электронов потенциалы на коэффициенты не умножают. У каждой полуреакции здесь свои минимальные коэффициенты.</p>
+          <p>Для каждого элемента выбрана одна пара. Уравнение показывает формальную сумму полуреакций. У других ионов того же металла E° может отличаться. Концентрации, кислотность, оксидная плёнка и побочные реакции влияют на наблюдаемый результат. ЭДС не показывает скорость реакции.</p>
+          <p>Табличные значения приведены по справочнику <a href="https://diverdi.colostate.edu/all_courses/CRC%20reference%20data/electrochemical%20series.pdf" target="_blank" rel="noopener noreferrer">CRC Handbook of Chemistry and Physics, Electrochemical Series</a>. Часть значений для редких элементов оценочная.</p>
+        </details>
+        <button type="button" class="ms-close">Свернуть ряд ↑</button>
+      </div>
     `;
+    const toggle = section.querySelector(".ms-toggle");
+    const expanded = section.querySelector("#msExpanded");
+    function setOpen(open) {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.querySelector("span").textContent = open ? "Свернуть" : `Расширить · ${metalSeries.length} элемент`;
+      expanded.hidden = !open;
+      section.querySelector(".ms-short").hidden = open;
+      if (open) updateMetalComparison();
+    }
+    toggle.addEventListener("click", () => setOpen(expanded.hidden));
+    section.querySelector(".ms-close").addEventListener("click", () => {
+      setOpen(false);
+      toggle.focus({preventScroll: true});
+      section.scrollIntoView({block: "center", inline: "nearest"});
+    });
+    section.querySelector(".ms-swap").addEventListener("click", () => {
+      const [a, b] = section.querySelectorAll("select");
+      [a.value, b.value] = [b.value, a.value];
+      updateMetalComparison();
+    });
+    section.addEventListener("change", updateMetalComparison);
   }
 
   function renderSolubilityTable() {
@@ -784,7 +915,7 @@
   function renderEnAndPotentials() {
     if (!dom.enPotentialsSection) return;
     const enRow = Array.isArray(META.electronegativityRow) ? META.electronegativityRow : [];
-    const potRow = Array.isArray(META.electrodePotentialsRow) ? META.electrodePotentialsRow : [];
+    const potRow = electrolysisPairs;
 
     // Плавный спектр слева направо: голубой -> синий -> фиолетовый -> коралл -> желто-зеленый -> зеленый
     const enHueStops = [194, 218, 250, 315, 366, 405, 442, 494];
@@ -2885,7 +3016,7 @@
         clearEnHighlight();
         clearPotHighlight();
         dom.enPotentialsSection.querySelectorAll(`.pot-pair-cell[data-ep-idx="${idx}"]`).forEach((c) => c.classList.add("is-active"));
-        const item = META.electrodePotentialsRow && META.electrodePotentialsRow[idx];
+        const item = electrolysisPairs[idx];
         if (item) {
           const card = dom.enPotentialsSection.querySelector(`.pot-zone-card[data-ep-zone-card="${item.zone}"]`);
           if (card) card.classList.add("is-active");
