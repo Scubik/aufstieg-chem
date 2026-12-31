@@ -34,7 +34,7 @@ function saveEvent(e:Round) {
 }
 
 const olympiads=[...new Map(events.map(e=>[String(e.id),e.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
-export function OlympiadCalendar(){
+export function OlympiadCalendar({isAdmin = false}: {isAdmin?: boolean}){
   const [contest,setContest]=useState('');
   const [now,setNow]=useState(nowMSK);
   const today=now.slice(0,10);
@@ -128,7 +128,11 @@ export function OlympiadCalendar(){
           <div className="oc-legend">{types.map((t,i)=><span key={t}><i data-type={i}/>{['Рег','Отб','Фин','Этапы'][i]} · {t}</span>)}</div>
           <button className="oc-today" onClick={()=>{move(clampMonth((filter.find(e=>finish(e)>=now)?.start||today).slice(0,7)));setMode(0);}}>К ближайшим событиям</button>
         </div>
-        <p>Время московское. Даты сверены 27 декабря 2026 года. Перед поездкой проверьте расписание у организатора.</p>
+        <p>Время московское. Перед поездкой проверьте расписание у организатора.</p>
+        {isAdmin && <p><a href="https://github.com/Scubik/aufstieg-chem/actions/workflows/calendar-review.yml"
+          target="_blank" rel="noopener noreferrer" style={{color:'var(--v2-accent-text)'}}>
+          Отчёты сверки дат <ExternalLink size={13} aria-hidden="true"/>
+        </a></p>}
       </aside>
       <main>
         <div className="oc-tabs">{['Ближайшие','Весь сезон','Избранное'].map((t,i)=><button key={t} aria-pressed={mode===i&&(!day||i===2)}

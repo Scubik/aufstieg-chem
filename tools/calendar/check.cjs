@@ -1,6 +1,7 @@
 // Node.js 20+. Read-only audit for the 2026/27 season. No credentials or writes to the site.
 const fs=require('node:fs'),path=require('node:path'),links=require('./bindings.json');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const {titles,fromOrganizer}=require('./organizers.cjs');
 const offline=process.argv.includes('--offline');
 const get=async url=>{
  const r=await fetch(url,{headers:{'User-Agent':'Aufstieg chemistry calendar monitor/1.0'},signal:AbortSignal.timeout(18000)});
@@ -28,10 +29,12 @@ async function main(){
  const contests=Array.from(source.matchAll(/^  (\d+):\['([^']+)',\d+,\d+,'(https:\/\/[^']+)'/gm),([,id,name,site])=>({id,name,site}));
  const entries=Array.from(source.matchAll(/^  \[(\d+),(\d),'(\d{4})','([^']+)'(?:,'(\d*)')?/gm),([,id,k,date,label,end])=>({id,date,end:end||date,label}));
  if(!entries.length||!contests.length||entries.length!==(source.match(/^\s*\[\d+,/gm)||[]).length||entries.some(e=>!contests.some(c=>c.id===e.id)))throw Error('Изменился формат календаря.');
- const rows=[],seen=new Set();let qty=0,parsed=0,stop=false;
+ const rows=[],seen=new Set();let qty=0,parsed=0,stop=false,official=0;
  for(const {id,name,site} of contests){
   const local=entries.filter(e=>e.id===id);
-  function add(status,event,own,external){rows.push({status,name,event,own,external,site,ref:id==='0'?'':url(id)})}
+  function add(status,event,own,external,officialPage=false){
+    rows.push({status,name,event,own,external,site,ref:officialPage?site:id==='0'?'':url(id),officialPage});
+  }
   let reason='Нет однозначной пары';
   if(id!=='0'&&!stop)try{
    if(!offline)await new Promise(r=>setTimeout(r,1400));
@@ -56,14 +59,29 @@ async function main(){
    }
   }catch(e){reason='Ошибка источника · '+e.message;if(/HTTP (429|403)/.test(e.message))stop=true}
   else reason=stop?'Проверка остановлена':'Отдельный график НТО';
+  if(titles[id])try{
+    const fixture={'445':'spbu','5616':'urfuhome','0':'0'}[id];
+    const page=offline?read(fixture+'.html'):await get(site);
+    const values=fromOrganizer(id,page,clean);
+    let used=0;
+    for(const e of local){
+      const remote=values.get(e.label);
+      if(!remote || seen.has(e))continue;
+      seen.add(e);used++;official++;parsed++;
+      const dateText=(start,end)=>fmt(start)+(start===end?'':' — '+fmt(end));
+      add(e.date===remote.start&&e.end===remote.end?'Совпало':'Расхождение',e.label,dateText(e.date,e.end),dateText(remote.start,remote.end),true);
+    }
+    if(id==='0'&&used)qty++;
+    if(used<titles[id].length)reason='Проверить график организатора';
+  }catch(error){reason='Ошибка сайта организатора · '+error.message}
   for(let e of local)if(!seen.has(e))add('Вручную',e.label,fmt(e.date)+(e.end===e.date?'':' — '+fmt(e.end)),reason);
  }
  const priority=['Расхождение','Проверить','Вручную','Совпало'];
  rows.sort((a,b)=>priority.indexOf(a.status)-priority.indexOf(b.status)||a.name.localeCompare(b.name,'ru'));
  const equal=rows.filter(r=>r.status==='Совпало').length;
- const stats={sources:qty,events:parsed,calendar:entries.length,matched:equal,manual:entries.length-seen.size,unlinked:rows.filter(r=>r.own==='Нет привязки').length};
+ const stats={sources:qty,official,events:parsed,calendar:entries.length,matched:equal,manual:entries.length-seen.size,unlinked:rows.filter(r=>r.own==='Нет привязки').length};
  console.log(stats);
- const view=rows.map(({status,name,event,own,external,site,ref})=>'<tr data-kind="'+status+'"><td><b>'+status+'</b></td><td><a href="'+esc(site)+'">'+esc(name)+'</a><br>'+esc(event)+'</td><td>'+esc(own)+'</td><td>'+esc(external)+(ref?'<br><a href="'+ref+'">Olimpiada.ru ↗</a>':'')+'</td></tr>').join('');
+ const view=rows.map(({status,name,event,own,external,site,ref,officialPage})=>'<tr data-kind="'+status+'"><td><b>'+status+'</b></td><td><a href="'+esc(site)+'">'+esc(name)+'</a><br>'+esc(event)+'</td><td>'+esc(own)+'</td><td>'+esc(external)+(ref?'<br><a href="'+esc(ref)+'">'+(officialPage?'Организатор':'Olimpiada.ru')+' ↗</a>':'')+'</td></tr>').join('');
  const template=read('template.html');
  const report=template.replace('ROWS_HERE',()=>view).replace('DATE_HERE',new Date().toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'})).replace('STATS_HERE',()=>[ [qty+' / '+contests.length,'расписаний прочитано'],[equal+' / '+entries.length,'дат совпало'],[entries.length-seen.size,'событий без сверки'],[stats.unlinked,'строк без привязки']].map(([n,k])=>'<article><strong>'+n+'</strong>'+k+'</article>').join(''));
  fs.writeFileSync('calendar-review.html',report);
@@ -74,7 +92,7 @@ async function main(){
     'Сверено расписаний — '+qty+' из '+contests.length+'. Совпало дат — '+equal+' из '+entries.length+'.',
     'Сверяются только календарные дни. Проверьте часы, регион и статус этапа на сайте организатора. Даты на сайте автоматически не меняются.',
     '### Что проверить',
-    '| Статус | Олимпиада | Этап | В календаре | [Olimpiada.ru](https://olimpiada.ru/) |',
+    '| Статус | Олимпиада | Этап | В календаре | Источник |',
     '|---|---|---|---|---|',
   ];
   const md=v=>esc(v).replace(/[^\p{L}\p{N}., /():·«»—–-]/gu,' ').slice(0,200);
@@ -84,7 +102,7 @@ async function main(){
   }
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary.join('\n')+'\n');
  }
- if(qty<contests.filter(c=>c.id!=='0').length){
+ if(qty<contests.length || official<Object.values(titles).flat().length){
   console.warn('Часть расписаний недоступна. Подробности в отчёте.');
   process.exitCode=2;
  }

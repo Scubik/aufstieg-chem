@@ -2089,7 +2089,7 @@ export const ModernApp: React.FC = () => {
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
               <Achievements practice={practice} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
-          {section === 'calendar' && <OlympiadCalendar/>}
+          {section === 'calendar' && <OlympiadCalendar isAdmin={isAdmin}/>}
           {section === 'lab' && <React.Suspense fallback={<p>Загружаем экспериментальный тур…</p>}>
             <Experiment solvedIds={practice.labs} ready={authReady} user={authUser} subscribe={()=>setSection('support')}/>
           </React.Suspense>}
