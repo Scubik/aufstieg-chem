@@ -1,0 +1,34 @@
+name: Сверка календаря олимпиад
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/calendar/**'
+      - 'web/src/v2/screens/season.ts'
+      - '.github/workflows/calendar-review.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/calendar/
+            /web/src/v2/screens/season.ts
+          sparse-checkout-cone-mode: false
+      - name: Проверить даты
+        run: node tools/calendar/check.cjs web/src/v2/screens/season.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calendar-review
+          path: calendar-review.html
+          retention-days: 7
+          if-no-files-found: error
