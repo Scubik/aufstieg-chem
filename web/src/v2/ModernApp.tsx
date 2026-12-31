@@ -99,7 +99,6 @@ import { InorganicChainScreenV2 } from './screens/InorganicChainScreenV2';
 import { SynthesisScreenV2 } from './screens/SynthesisScreenV2';
 import { CollectionScreenV2 } from './screens/CollectionScreenV2';
 import { VsoshStatsScreenV2 } from './screens/VsoshStatsScreenV2';
-import { Test2ScreenV2 } from './screens/Test2ScreenV2';
 import { SettingsContactsScreenV2 } from './screens/SettingsContactsScreenV2';
 import { ResourcesScreen } from '../screens/ResourcesScreen';
 import { AdminStatsScreen } from '../screens/AdminStatsScreen';
@@ -137,7 +136,6 @@ const SECTION_LABELS: Record<AppSection, string> = {
   overview: 'Главная',
   organic: 'Органический синтез',
   inorganic: 'Неорганические цепочки',
-  test2: 'Тест 2',
   ptable: 'Таблица Менделеева',
   resources: 'Библиотека',
   archive: 'Архив олимпиад',
@@ -179,7 +177,6 @@ export const ModernApp: React.FC = () => {
     if (window.location.hash === '#library') return 'resources';
     if (window.location.hash === '#archive') return 'archive';
     if (window.location.hash === '#developments') return 'developments';
-    if (window.location.hash === '#test2') return 'test2';
     return 'overview';
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
@@ -246,8 +243,6 @@ export const ModernApp: React.FC = () => {
   const [seqLoading, setSeqLoading] = useState(false);
   const [seqError, setSeqError] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
-
-  const [test2SelectedId, setTest2SelectedId] = useState<string | null>(null);
 
   const [activeChainId, setActiveChainId] = useState<string | null>(null);
   const [activeChain, setActiveChain] = useState<InorganicChainDetail | null>(null);
@@ -968,14 +963,6 @@ export const ModernApp: React.FC = () => {
     }
   }, []);
 
-  const openTest2Item = useCallback((id: string) => {
-    setTest2SelectedId(id);
-  }, []);
-
-  const handleBackFromTest2 = useCallback(() => {
-    setTest2SelectedId(null);
-  }, []);
-
   // Browser History API (Back / Forward) synchronization
   const isPoppingRef = useRef(false);
   const hasMountedHistoryRef = useRef(false);
@@ -988,7 +975,6 @@ export const ModernApp: React.FC = () => {
       section,
       activePath: activeItem?.path ?? null,
       seqDepth: activeItem ? Math.max(1, seqStack.length) : 0,
-      test2SelectedId,
       activeChainId: activeChainId ?? null,
       quickSearchOpen,
       mobileMoreOpen,
@@ -998,7 +984,6 @@ export const ModernApp: React.FC = () => {
       section,
       activeItem?.path,
       seqStack.length,
-      test2SelectedId,
       activeChainId,
       quickSearchOpen,
       mobileMoreOpen,
@@ -1014,7 +999,7 @@ export const ModernApp: React.FC = () => {
       lastHistKeyRef.current = currentHistKey;
       return;
     }
-    const urlHash = section === 'contacts' ? '#profile' : section === 'resources' ? '#library' : section === 'lab' || section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'test2' || section === 'developments' ? `#${section}` : '#';
+    const urlHash = section === 'contacts' ? '#profile' : section === 'resources' ? '#library' : section === 'lab' || section === 'calendar' || section === 'achievements' || section === 'archive' || section === 'developments' ? `#${section}` : '#';
     if (!hasMountedHistoryRef.current) {
       hasMountedHistoryRef.current = true;
       lastHistKeyRef.current = currentHistKey;
@@ -1033,16 +1018,28 @@ export const ModernApp: React.FC = () => {
     const onPopState = (e: PopStateEvent) => {
       const st = e.state;
       if (!st || !st.aufstiegNav) return;
-      isPoppingRef.current = true;
       if (typeof st.depth === 'number') histDepthRef.current = st.depth;
+
+      const restoredSection = Object.prototype.hasOwnProperty.call(SECTION_LABELS, st.section)
+        ? st.section as AppSection
+        : 'overview';
+      if (restoredSection !== st.section) {
+        window.history.replaceState({ ...st, section: restoredSection }, '', '#');
+      }
+      // A retired route can resolve to the page already on screen. In that case
+      // no history effect will run to clear this flag before the next navigation.
+      isPoppingRef.current = restoredSection !== section ||
+        Boolean(st.quickSearchOpen) !== quickSearchOpen ||
+        Boolean(st.mobileMoreOpen) !== mobileMoreOpen ||
+        Boolean(st.filterPopoverOpen) !== filterPopoverOpen ||
+        (st.activePath ?? null) !== currentHistState.activePath ||
+        (st.activeChainId ?? null) !== currentHistState.activeChainId ||
+        (st.seqDepth ?? 0) !== currentHistState.seqDepth;
 
       setQuickSearchOpen(Boolean(st.quickSearchOpen));
       setMobileMoreOpen(Boolean(st.mobileMoreOpen));
       setFilterPopoverOpen(Boolean(st.filterPopoverOpen));
-
-      if (st.section && st.section !== section) {
-        setSection(st.section as AppSection);
-      }
+      if (restoredSection !== section) setSection(restoredSection);
 
       if (!st.activePath) {
         openSeqReqIdRef.current += 1;
@@ -1067,8 +1064,6 @@ export const ModernApp: React.FC = () => {
         }
       }
 
-      setTest2SelectedId(typeof st.test2SelectedId === 'string' ? st.test2SelectedId : null);
-
       if (!st.activeChainId) {
         openChainReqIdRef.current += 1;
         setActiveChainId(null);
@@ -1089,7 +1084,8 @@ export const ModernApp: React.FC = () => {
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [section, activeItem?.path, activeChainId, itemsByPath, openSynthesis, openInorganicChain]);
+  }, [section, currentHistState, quickSearchOpen, mobileMoreOpen, filterPopoverOpen,
+    activeItem?.path, activeChainId, itemsByPath, openSynthesis, openInorganicChain]);
 
   useEffect(() => {
     const bb = getTgWebApp()?.BackButton;
@@ -1503,18 +1499,6 @@ export const ModernApp: React.FC = () => {
               <span className="v2-nav-item-left">
                 <CalendarDays size={17} />
                 <span className="v2-nav-label">Календарь олимпиад</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
-              onClick={() => setSection('test2')}
-              title="Тест 2 (наша база + поиск по CbyD)"
-            >
-              <span className="v2-nav-item-left">
-                <FlaskConical size={17} />
-                <span className="v2-nav-label">Тест 2</span>
               </span>
             </button>
           </div>
@@ -2134,15 +2118,6 @@ export const ModernApp: React.FC = () => {
             />
           )}
 
-          {section === 'test2' && (
-            <Test2ScreenV2
-              isDark={isDark}
-              selectedId={test2SelectedId}
-              onSelectId={openTest2Item}
-              onBack={handleBackFromTest2}
-            />
-          )}
-
           {section === 'collection' && (
             <CollectionScreenV2
               itemsByPath={itemsByPath}
@@ -2339,20 +2314,6 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <CalendarDays size={17} />
                   <span>Календарь олимпиад</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={`v2-nav-item ${section === 'test2' ? 'active' : ''}`}
-                onClick={() => {
-                  setSection('test2');
-                  setMobileMoreOpen(false);
-                }}
-              >
-                <span className="v2-nav-item-left">
-                  <FlaskConical size={17} />
-                  <span>Тест 2</span>
                 </span>
               </button>
 
