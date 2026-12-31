@@ -2672,111 +2672,114 @@ input {
   gap: 10px 32px;
 }
 
-/* Электронная конфигурация и Боровская схема */
-.config-pills-wrap {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: center;
+/* Электронная конфигурация */
+.detail-content-inner:has(.ec-view) {
+  container: config / inline-size;
+  --paired: #72a8ff;
+  --single: #4bdbbb;
+  --vacant: #72839e;
 }
-
-.config-hero-pill {
-  display: inline-block;
-  padding: 8px 16px;
-  border-radius: 10px;
+[data-theme="light"] .detail-content-inner:has(.ec-view) {
+  --paired: #225bce;
+  --single: #067c69;
+  --vacant: #8594ac;
+}
+.ec-view :is(h3, p, dl, dd) { margin: 0; }
+.ec-view h3 { font-size: 16px; }
+.ec-view p, .ec-name { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.ec-name { margin-top: 5px; }
+.ec-heading, .ec-formula, .ec-inspector-head, .ec-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ec-totals { display: flex; gap: 18px; }
+.ec-totals > div { display: flex; flex-direction: column-reverse; text-align: center; }
+.ec-totals dd { font-size: 23px; font-weight: 700; }
+.ec-totals > div:last-child dd { color: var(--single); }
+.ec-totals dt { color: var(--text-secondary); font-size: 12px; }
+.ec-formula {
+  margin: 18px 0 22px;
+  padding: 12px 14px;
   background: var(--bg-surface-2);
+  border-radius: 12px;
+}
+.ec-formula strong { flex: 1 1 180px; font-size: 19px; line-height: 1.5; color: var(--paired); word-spacing: 3px; }
+.ec-layout { display: grid; grid-template-columns: minmax(0, 1fr) 276px; gap: 24px; }
+.ec-plot { min-width: 0; }
+.ec-legend, .ec-legend span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ec-legend { gap: 6px 16px; margin: 12px 0; color: var(--text-secondary); font-size: 12px; }
+.ec-pair { color: var(--paired); }
+.ec-single { color: var(--single); }
+.ec-vacant { color: var(--vacant); }
+.ec-legend b, .ec-view svg rect:not([fill]):not(.ec-halo), .orbital-shape-card svg > * {
+  fill: color-mix(in srgb, currentColor 10%, var(--bg-surface));
+}
+.ec-legend b {
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  border: 1.4px solid currentColor;
+  background: color-mix(in srgb, currentColor 10%, var(--bg-surface));
+  line-height: 17px;
+  font-size: 14px;
+}
+.ec-chart { width: 100%; max-width: 540px; display: block; margin: 0 auto; }
+.ec-level { cursor: pointer; outline: none; }
+.ec-level text { fill: currentColor; font: italic 21px Georgia, serif; }
+.ec-halo { fill: transparent; stroke-width: 2; }
+.ec-level:is(:hover, [aria-pressed=true]) .ec-halo { stroke: var(--accent); }
+.ec-level[aria-pressed=true] text { color: var(--paired); font-weight: bold; }
+.ec-level:focus-visible .ec-halo { stroke: var(--text-main); stroke-dasharray: 4 2; }
+.ec-info { display: flex; flex-direction: column; gap: 14px; }
+.ec-inspector, .ec-shells, .ec-exception {
+  border-radius: 14px;
+  background: var(--bg-surface-2);
+  padding: 16px;
   border: 1px solid var(--border-subtle);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-main);
-  letter-spacing: 0.01em;
 }
-
-.config-hero-pill.accent {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
-
-.bohr-layout {
+.ec-inspector-head strong { font-size: 24px; color: var(--paired); }
+.ec-inspector-head span { font-size: 14px; color: var(--text-secondary); }
+.ec-zoom { display: block; max-width: 100%; margin: 16px 0; }
+.ec-values > div, .ec-model dl > div {
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  flex-wrap: wrap;
-  gap: 24px;
-  margin: 14px 0;
-}
-
-.bohr-shells-label {
+  justify-content: space-between;
   font-size: 14px;
-  color: var(--text-secondary);
-  margin-bottom: 10px;
-}
-
-.bohr-shells-label strong {
-  color: var(--text-main);
-}
-
-.shells-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.shell-chip {
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.orbital-diagram {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.orbital-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.orbital-subshell-label {
-  width: 34px;
-  font-size: 14px;
-  font-weight: 700;
+  line-height: 1.85;
   color: var(--text-secondary);
 }
-
-.orbital-boxes {
-  display: inline-flex;
-  gap: 4px;
+.ec-values dd, .ec-model dd { font-weight: 700; color: var(--text-main); }
+.ec-values > div:last-child dd { color: var(--single); }
+.ec-inspector p { border-top: 1px solid var(--border-subtle); padding-top: 10px; margin-top: 10px; }
+.ec-model { margin-top: 10px; flex-wrap: nowrap; justify-content: center; gap: 18px; }
+.ec-model svg { width: 65%; height: auto; max-width: 180px; }
+.ec-model dl { min-width: 48px; }
+.ec-model dl > div { font-size: 13px; }
+.ec-exception { margin-top: 18px; border-left: 3px solid var(--accent); }
+.ec-exception strong { font-size: 15px; }
+.ec-exception p { margin-top: 6px; }
+.ec-exception b { font-size: 15px; color: var(--text-main); white-space: nowrap; }
+@container config (max-width: 700px) {
+  .ec-layout { grid-template-columns: 1fr; gap: 14px; }
+  .ec-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); }
+  .ec-heading .detail-page-title { font-size: 20px; }
+  .ec-totals > div { flex-direction: row; align-items: center; gap: 6px; }
+  .ec-totals dd { font-size: 17px; }
+  .ec-formula { margin: 12px 0 16px; }
 }
-
-.orbital-box {
-  width: 34px;
-  height: 34px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--bg-surface-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-main);
+@container config (max-width: 450px) {
+  .ec-legend { gap: 6px 10px; font-size: 11px; }
+  .ec-level text { font-size: 23px; }
+  .ec-formula strong { font-size: 17px; }
+  .ec-view p { font-size: 12px; }
+  .orbital-help-card { padding: 14px; }
+  .orbital-shapes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.orbital-box.filled {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+@media (max-width: 900px) {
+  .detail-content:has(.ec-view) { padding: 10px 6px 24px; }
+  .detail-content-inner:has(.ec-view) { padding: 16px 12px; }
 }
 
 .orbital-help-card {
@@ -2859,6 +2862,18 @@ input {
   color: var(--text-main);
 }
 
+@media (max-width: 780px) {
+  .detail-overlay:has(.ec-view) { display: block; overflow-y: auto; }
+  .detail-overlay:has(.ec-view) .detail-sidebar { max-height: none; }
+  .detail-overlay:has(.ec-view) .detail-content { overflow: visible; }
+  .detail-overlay:has(.ec-view) .detail-nav-footer { padding-block: 4px; }
+  .detail-overlay:has(.ec-view) .detail-tabs { padding-block: 6px; }
+  .ec-inspector { padding: 12px 14px; }
+  .ec-inspector .ec-values { display: flex; justify-content: space-between; gap: 6px; }
+  .ec-inspector .ec-values > div { display: block; font-size: 12px; }
+  .ec-inspector .ec-values dd { font-size: 15px; }
+  .ec-zoom { margin: 10px 0; }
+}
 /* Таблица изотопов */
 .isotopes-table {
   width: 100%;

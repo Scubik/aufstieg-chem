@@ -1633,55 +1633,157 @@
     `;
   }
 
-  function renderOrbitalBoxesHtml(el) {
-    const subMap = new Map(el.subshells);
-    // Выбираем все подуровни вплоть до последнего заполненного в порядке Ауфбау
-    let maxIdx = 0;
-    AUFBAU_SEQUENCE.forEach(([name], idx) => {
-      if (subMap.has(name)) maxIdx = idx;
-    });
+  // Координаты учебной схемы. Расстояния по вертикали условны.
+  const ENERGY_ROWS = {
+    "1s": 505, "2s": 460, "2p": 415, "3s": 393, "3p": 370,
+    "4s": 337, "3d": 318, "4p": 297, "5s": 274, "4d": 255,
+    "5p": 231, "6s": 209, "4f": 188, "5d": 154, "6p": 134,
+    "7s": 109, "5f": 87, "6d": 51, "7p": 23
+  };
 
-    const rows = [];
-    for (let i = 0; i <= maxIdx; i++) {
-      const [name, boxCount] = AUFBAU_SEQUENCE[i];
-      const electrons = subMap.get(name) || 0;
-      const boxes = [];
-      for (let b = 0; b < boxCount; b++) {
-        const up = electrons > b;
-        const down = electrons > b + boxCount;
-        const arrows = (up ? "↑" : "") + (down ? "↓" : "");
-        boxes.push(`<span class="orbital-box ${arrows ? "filled" : ""}">${arrows}</span>`);
-      }
-      rows.push(`
-        <div class="orbital-row">
-          <span class="orbital-subshell-label">${name}</span>
-          <div class="orbital-boxes">${boxes.join("")}</div>
+  function orbitalLevels(el) {
+    const actual = new Map(el.subshells);
+    let remaining = el.z;
+    return AUFBAU_SEQUENCE.map(([name, size]) => {
+      const expected = Math.min(remaining, 2 * size);
+      remaining -= expected;
+      const count = actual.get(name) || 0;
+      const pairs = Math.max(0, count - size);
+      return { name, size, count, expected, pairs, singles: count - 2 * pairs };
+    });
+  }
+
+  function orbitalCells({ size, count, pairs }) {
+    const arrow = '<path d="M0 20V5 M-3.5 9L0 5 3.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    return Array.from({ length: size }, (_, i) => {
+      const type = i < pairs ? "pair" : i < count ? "single" : "vacant";
+      return `<g transform="translate(${i * 25} 0)" class="ec-${type}">
+        <rect width="25" height="25" stroke="currentColor" stroke-width="1.5"/>
+        ${type === "vacant" ? "" : `<g transform="translate(${type === "pair" ? 7.5 : 12.5} 0)">${arrow}</g>`}
+        ${type === "pair" ? `<g transform="translate(17.5 25) scale(1 -1)">${arrow}</g>` : ""}
+      </g>`;
+    }).join("");
+  }
+
+  function energyDiagram(levels, selected) {
+    return `<svg class="ec-chart" viewBox="0 0 540 550" role="group" aria-label="Энергетическая диаграмма. Выберите подуровень">
+      <path d="M13 535V18" stroke="currentColor" stroke-width="2.4"/>
+      <path d="M13 7L6 23H20Z" fill="currentColor"/>
+      <text x="27" y="34" fill="currentColor" font-family="serif" font-size="24" font-style="italic">E</text>
+      ${levels.map(level => {
+        const { name, size, count } = level;
+        const x = {s: 35, p: 100, d: 209, f: 348}[name[1]];
+        const w = size * 25;
+        const side = size <= 3;
+        return `<g role="button" class="ec-level" tabindex="0" data-orbital="${name}"
+          aria-pressed="${name === selected.name}" aria-label="${name}, электронов ${count} из ${size * 2}"
+          transform="translate(${x} ${ENERGY_ROWS[name]})">
+          <rect x="-7" y="-8" width="${w + (side ? 39 : 14)}" height="${side ? 41 : 58}" fill="transparent"/>
+          <rect class="ec-halo" x="-4" y="-4" width="${w+8}" height="33" rx="5"/>
+          ${orbitalCells(level)}
+          <text x="${side ? w + 19 : w / 2}" y="${side ? 19 : 47}" text-anchor="middle">${name}</text>
+        </g>`;
+      }).join("")}
+    </svg>`;
+  }
+
+  function orbitalInspector(level) {
+    const {name, count, size, pairs, singles} = level;
+    const l = (size - 1) / 2;
+    const reason = count === 0 ? "В этой конфигурации подуровень свободен."
+      : count === size * 2 ? "Подуровень заполнен. В каждой ячейке по два электрона с противоположными спинами."
+      : pairs ? "Все орбитали заняты. Дополнительные электроны образуют пары с уже имеющимися."
+      : count === size ? "Подуровень заполнен наполовину. На каждой орбитали по одному электрону."
+      : "По правилу Хунда электроны сначала занимают разные орбитали с параллельными спинами.";
+    return `<div class="ec-inspector-head"><strong>${name}<sup>${count}</sup></strong>
+        <span>n = ${name[0]} &nbsp; ℓ = ${l}</span></div>
+      <svg class="ec-zoom" aria-hidden="true" viewBox="-1 -1 ${size * 25 + 2} 27" width="${size * 34 + 2}">${orbitalCells(level)}</svg>
+      <dl class="ec-values">
+        <div><dt>Электронов</dt><dd>${count} из ${size * 2}</dd></div>
+        <div><dt>Пар</dt><dd>${pairs}</dd></div>
+        <div><dt>Неспаренных</dt><dd>${singles}</dd></div>
+      </dl>
+      <p>${reason}</p>`;
+  }
+
+  function renderConfiguration(el) {
+    const levels = orbitalLevels(el);
+    const selected = levels.filter(level => level.count).pop();
+    const singles = levels.reduce((sum, level) => sum + level.singles, 0);
+    const exceptions = levels.filter(level => level.count !== level.expected);
+    const changed = key => exceptions.map(level => `${level.name}<sup>${level[key]}</sup>`).join(" ");
+    return `<div class="ec-view">
+      <header class="ec-heading">
+        <div><h2 class="detail-page-title">Электронная конфигурация</h2>
+          <div class="ec-name">${escapeHtml(el.ruName)} · ${el.symbol} · Основное состояние атома</div>
         </div>
-      `);
-    }
-    return rows.join("");
+        <dl class="ec-totals"><div><dt>Электронов</dt><dd>${el.z}</dd></div>
+          <div><dt>Неспаренных</dt><dd>${singles}</dd></div></dl>
+      </header>
+      <div class="ec-formula">
+        <div class="level-radio-group" role="group" aria-label="Запись конфигурации">
+          <button type="button" class="level-radio-btn active" data-formula="short" aria-pressed="true">Краткая</button>
+          <button type="button" class="level-radio-btn" data-formula="full" aria-pressed="false">Полная</button>
+        </div>
+        <strong aria-live="polite">${escapeHtml(el.shortConfig)}</strong>
+      </div>
+      ${el.z >= 104 ? '<p class="detail-note">Для этого элемента приведена расчётная конфигурация.</p>' : ""}
+      <div class="ec-layout">
+        <section class="ec-plot">
+          <h3>Энергетическая диаграмма</h3>
+          <div class="ec-legend"><span><b class="ec-pair">↑↓</b> Пара</span>
+            <span><b class="ec-single">↑</b> Один электрон</span><span><b class="ec-vacant"></b> Свободно</span></div>
+          ${energyDiagram(levels, selected)}
+          <p>Нажмите на подуровень, чтобы разобрать его заполнение. Ось E задаёт условный порядок, расстояния между подуровнями не в масштабе.</p>
+        </section>
+        <aside class="ec-info">
+          <section class="ec-inspector" aria-live="polite" aria-atomic="true">${orbitalInspector(selected)}</section>
+          <section class="ec-shells">
+            <h3>Электроны по оболочкам</h3>
+            <div class="ec-model">${renderBohrSvg(el)}
+              <dl>${el.shells.map((cnt,i) => `<div><dt>${SHELL_LETTERS[i]}</dt><dd>${cnt}</dd></div>`).join("")}</dl>
+            </div>
+          </section>
+        </aside>
+      </div>
+      ${exceptions.length ? `<div class="ec-exception"><strong>Исключение из правила Клечковского</strong>
+        <p>По порядку заполнения получилось бы <b>${changed("expected")}</b>. В основном состоянии атома ${el.symbol} эти подуровни заполнены иначе — <b>${changed("count")}</b>. Энергии близких подуровней зависят от взаимодействия электронов, поэтому одного правила для предсказания недостаточно.</p></div>` : ""}
+    </div>`;
   }
 
   function renderOrbitalShapesSvg() {
+    // По одному схематичному примеру для каждого значения ℓ.
+    return `<div class="orbital-shapes-grid">${["s","p","d","f"].map((type,l) => {
+      const petals = Array.from({length: 2*l}, (_, i) =>
+        `<ellipse cx="35" cy="20" rx="${13-2*l}" ry="15" transform="rotate(${i * 180/l + (l === 2 ? 45 : 0)} 35 35)" class="ec-${i%2 ? "single" : "pair"}"/>`);
+      return `<div class="orbital-shape-card">
+        <svg width="66" height="66" viewBox="0 0 70 70" aria-hidden="true" stroke="currentColor" stroke-width="1.5">
+          ${l ? petals.join("") : '<circle class="ec-pair" cx="35" cy="35" r="23"/>'}
+        </svg>
+        <div><strong>${type} · ℓ = ${l}</strong><br/>Орбиталей — ${2*l+1}<br/>До ${4*l+2} e⁻</div>
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderOrbitalGuide() {
+    const helpData = META.orbitalHelp[state.orbitalHelpLevel];
     return `
-      <div class="orbital-shapes-grid">
-        <div class="orbital-shape-card">
-          <svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="22" fill="#93c5fd" fill-opacity="0.65" stroke="#2563eb" stroke-width="1.5"/></svg>
-          <div><strong>s-орбиталь (l=0)</strong><br/>Сферическая симметрия</div>
+        <div class="orbital-help-card">
+          <div class="orbital-help-head">
+            <h4 class="orbital-help-title">${escapeHtml(helpData.title)}</h4>
+            <div class="level-radio-group" role="group" aria-label="Уровень подсказки">
+              <button type="button" class="level-radio-btn ${state.orbitalHelpLevel === "beginner" ? "active" : ""}" data-help-level="beginner" aria-pressed="${state.orbitalHelpLevel === "beginner"}">Начинающий</button>
+              <button type="button" class="level-radio-btn ${state.orbitalHelpLevel === "pro" ? "active" : ""}" data-help-level="pro" aria-pressed="${state.orbitalHelpLevel === "pro"}">Профи</button>
+            </div>
+          </div>
+          ${helpData.blocks.map((b) => `
+            <div class="orbital-help-block">
+              <strong>${escapeHtml(b.heading)}</strong>
+              <p>${escapeHtml(b.text)}</p>
+            </div>
+          `).join("")}
+          ${state.orbitalHelpLevel === "pro" ? renderOrbitalShapesSvg() : ""}
         </div>
-        <div class="orbital-shape-card">
-          <svg width="70" height="70" viewBox="0 0 70 70"><ellipse cx="22" cy="35" rx="16" ry="11" fill="#fde047" fill-opacity="0.7" stroke="#ca8a04" stroke-width="1.5"/><ellipse cx="48" cy="35" rx="16" ry="11" fill="#fca5a5" fill-opacity="0.7" stroke="#dc2626" stroke-width="1.5"/></svg>
-          <div><strong>p-орбиталь (l=1)</strong><br/>Гантелеобразная (3 ориентации)</div>
-        </div>
-        <div class="orbital-shape-card">
-          <svg width="70" height="70" viewBox="0 0 70 70"><ellipse cx="24" cy="24" rx="12" ry="8" transform="rotate(45 24 24)" fill="#86efac" stroke="#16a34a" stroke-width="1.3"/><ellipse cx="46" cy="46" rx="12" ry="8" transform="rotate(45 46 46)" fill="#86efac" stroke="#16a34a" stroke-width="1.3"/><ellipse cx="46" cy="24" rx="12" ry="8" transform="rotate(-45 46 24)" fill="#93c5fd" stroke="#2563eb" stroke-width="1.3"/><ellipse cx="24" cy="46" rx="12" ry="8" transform="rotate(-45 24 46)" fill="#93c5fd" stroke="#2563eb" stroke-width="1.3"/></svg>
-          <div><strong>d-орбиталь (l=2)</strong><br/>Четырёхлепестковая (5 форм)</div>
-        </div>
-        <div class="orbital-shape-card">
-          <svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="5" fill="#1e293b"/><ellipse cx="35" cy="17" rx="6" ry="12" fill="#f9a8d4" stroke="#db2777" stroke-width="1.2"/><ellipse cx="35" cy="53" rx="6" ry="12" fill="#f9a8d4" stroke="#db2777" stroke-width="1.2"/><ellipse cx="19" cy="26" rx="11" ry="5" transform="rotate(30 19 26)" fill="#c4b5fd" stroke="#7c3aed" stroke-width="1.2"/><ellipse cx="51" cy="44" rx="11" ry="5" transform="rotate(30 51 44)" fill="#c4b5fd" stroke="#7c3aed" stroke-width="1.2"/><ellipse cx="51" cy="26" rx="11" ry="5" transform="rotate(-30 51 26)" fill="#c4b5fd" stroke="#7c3aed" stroke-width="1.2"/><ellipse cx="19" cy="44" rx="11" ry="5" transform="rotate(-30 19 44)" fill="#c4b5fd" stroke="#7c3aed" stroke-width="1.2"/></svg>
-          <div><strong>f-орбиталь (l=3)</strong><br/>Сложная многолепестковая (7 форм)</div>
-        </div>
-      </div>
     `;
   }
 
@@ -1783,53 +1885,7 @@
         </div>
       `;
     } else if (state.detailTab === "config") {
-      const helpData = state.orbitalHelpLevel === "pro" ? META.orbitalHelp.pro : META.orbitalHelp.beginner;
-      const shellChips = el.shells
-        .map((cnt, i) => `<span class="shell-chip">${SHELL_LETTERS[i]}${cnt}</span>`)
-        .join("");
-      bodyHtml = `
-        <h2 class="detail-page-title">Электронная конфигурация: ${escapeHtml(el.ruName)} (${escapeHtml(el.symbol)})</h2>
-        <div class="detail-section">
-          <h4>Полная и краткая запись</h4>
-          <div class="config-pills-wrap">
-            <div class="config-hero-pill">${escapeHtml(el.fullConfig)}</div>
-            <div class="config-hero-pill accent">${escapeHtml(el.shortConfig)}</div>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <h4>Распределение электронов по уровням</h4>
-          <div class="bohr-layout">
-            ${renderBohrSvg(el)}
-            <div>
-              <div class="bohr-shells-label">Электронов на уровнях: <strong>${el.shells.join(" — ")}</strong></div>
-              <div class="shells-strip">${shellChips}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <h4>Орбитальная (энергетическая) диаграмма</h4>
-          <div class="orbital-diagram">${renderOrbitalBoxesHtml(el)}</div>
-        </div>
-
-        <div class="orbital-help-card">
-          <div class="orbital-help-head">
-            <h4 class="orbital-help-title">${escapeHtml(helpData.title)}</h4>
-            <div class="level-radio-group" role="radiogroup" aria-label="Уровень подсказки">
-              <button type="button" class="level-radio-btn ${state.orbitalHelpLevel === "beginner" ? "active" : ""}" data-help-level="beginner">Начинающий</button>
-              <button type="button" class="level-radio-btn ${state.orbitalHelpLevel === "pro" ? "active" : ""}" data-help-level="pro">Профи</button>
-            </div>
-          </div>
-          ${helpData.blocks.map((b) => `
-            <div class="orbital-help-block">
-              <strong>${escapeHtml(b.heading)}</strong>
-              <p>${escapeHtml(b.text)}</p>
-            </div>
-          `).join("")}
-          ${state.orbitalHelpLevel === "pro" ? renderOrbitalShapesSvg() : ""}
-        </div>
-      `;
+      bodyHtml = renderConfiguration(el) + renderOrbitalGuide();
     } else if (state.detailTab === "chemical") {
       bodyHtml = `
         <h2 class="detail-page-title">Химические свойства: ${escapeHtml(el.ruName)}</h2>
@@ -1927,6 +1983,11 @@
         </div>
       </div>
     `;
+    if (state.detailTab === "config") {
+      const tabs = dom.elementDetailOverlay.querySelector(".detail-tabs");
+      const active = tabs.querySelector(".active");
+      tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+    }
   }
 
   // ==================== МОДАЛЬНЫЕ ОКНА МЕНДЕЛЕЕВА И ВЕРСИИ ====================
@@ -2931,6 +2992,12 @@
     });
 
     // Полноэкранная страница элемента
+    dom.elementDetailOverlay.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-orbital]")) {
+        e.preventDefault();
+        e.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
+    });
     dom.elementDetailOverlay.addEventListener("click", (e) => {
       if (e.target.closest("#detailBackToTableBtn")) {
         closeElementDetail();
@@ -2953,10 +3020,34 @@
         renderElementDetail();
         return;
       }
+      const orbital = e.target.closest("[data-orbital]");
+      const panel = dom.elementDetailOverlay;
+      if (orbital) {
+        const level = orbitalLevels(BY_Z.get(state.detailZ)).find(item => item.name === orbital.dataset.orbital);
+        panel.querySelectorAll("[data-orbital]").forEach(btn => btn.setAttribute("aria-pressed", String(btn === orbital)));
+        const inspector = panel.querySelector(".ec-inspector");
+        inspector.innerHTML = orbitalInspector(level);
+        if (window.innerWidth <= 780) {
+          const bottom = inspector.getBoundingClientRect().bottom;
+          if (bottom > window.innerHeight) panel.scrollBy(0, bottom - window.innerHeight + 10);
+        }
+        return;
+      }
+      const formula = e.target.closest("[data-formula]");
+      if (formula) {
+        const el = BY_Z.get(state.detailZ);
+        panel.querySelector(".ec-formula strong").textContent = formula.dataset.formula === "full" ? el.fullConfig : el.shortConfig;
+        panel.querySelectorAll("[data-formula]").forEach(btn => {
+          btn.classList.toggle("active", btn === formula);
+          btn.setAttribute("aria-pressed", String(btn === formula));
+        });
+        return;
+      }
       const levelBtn = e.target.closest("[data-help-level]");
       if (levelBtn) {
         state.orbitalHelpLevel = levelBtn.dataset.helpLevel;
-        renderElementDetail();
+        panel.querySelector(".orbital-help-card").outerHTML = renderOrbitalGuide();
+        panel.querySelector('[data-help-level].active').focus({preventScroll: true});
       }
     });
 
