@@ -141,7 +141,8 @@
     modalZ: null,
     modalConfigExpanded: false,
     detailZ: null,
-    detailTab: "atom",     // atom | config
+    charge: 0,
+    fullFormula: false,
     orbitalHelpLevel: "beginner", // beginner | pro
     mendeleevOpen: false,
     mendeleevTab: "bio",    // bio | facts | achievements
@@ -1426,11 +1427,17 @@
     return "unrated";
   }
 
-  function oxidationBadge(el, n, cls = "ox-pill") {
+  function oxidationBadge(el, n, cls = "ox-pill", selection = null) {
     const kind = oxidationKind(el, n);
     const value = formatOxNum(n);
     const note = n === 0 && kind !== "elemental" ? " (в соединениях)" : kind === "unrated" && el.z >= 109 ? " (прогноз)" : "";
     const hint = value + " · " + oxLabels[kind] + note;
+    if (cls === "ox-pill") {
+      const label = n ? hint : "0 · Нейтральный атом";
+      const pressed = selection === null ? "" : `aria-pressed="${n === selection}"`;
+      return `<button type="button" class="${cls} ox-mark ox-${kind}" data-charge="${n}" ${pressed}
+        title="Показать конфигурацию · ${label}" aria-label="${label}">${value}</button>`;
+    }
     return `<span class="${cls} ox-mark ox-${kind}" title="${hint}" aria-label="${hint}">${value}</span>`;
   }
 
@@ -1456,14 +1463,14 @@
     }
   }
 
-  function oxidationLegend(el) {
+  function oxidationLegend(el, selector = false) {
     const kinds = el ? el.oxidationStates.map(n => oxidationKind(el, n)) : Object.keys(oxLabels);
     const items = Object.entries(oxLabels).filter(([key]) => kinds.includes(key))
       .map(([key,label]) => `<span><i class="ox-mark ox-${key}"></i>${label}</span>`).join("");
     const limited = el && el.z >= 109 ? "Для соединений приведены прогнозы. Устойчивость не установлена."
       : el && el.z >= 104 ? "Данных мало для сравнения устойчивости. Указаны наблюдавшиеся состояния."
       : "Устойчивость зависит от соединения и среды.";
-    const zero = kinds.includes("elemental") && el ? "" : " Цвет нуля относится к соединениям. В простом веществе степень окисления всегда 0.";
+    const zero = selector ? " Выберите 0 для нейтрального атома." : kinds.includes("elemental") && el ? "" : " Цвет нуля относится к соединениям. В простом веществе степень окисления всегда 0.";
     return `<div class="ox-key">${items}</div><div class="ox-context">${limited}${zero}</div>`;
   }
 
@@ -1584,12 +1591,26 @@
   }
 
   // ==================== ПОЛНОЭКРАННАЯ СТРАНИЦА ЭЛЕМЕНТА ====================
-  function openElementDetail(z, tab) {
+  function openElementDetail(z, charge = 0, jump = false) {
     closeElementModal();
     state.detailZ = z;
-    if (tab) state.detailTab = tab;
+    state.charge = charge;
+    state.fullFormula = false;
     renderElementDetail();
     dom.elementDetailOverlay.hidden = false;
+    dom.elementDetailOverlay.scrollTop = 0;
+    if (jump) goToDetailSection("ec-section");
+  }
+
+  function goToDetailSection(name) {
+    const panel = dom.elementDetailOverlay;
+    const target = panel.querySelector("." + name);
+    const content = panel.querySelector(".detail-content");
+    const scroller = getComputedStyle(content).overflowY === "auto" ? content : panel;
+    scroller.scrollBy(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 14);
+    const focus = name === "ec-section" ? target.querySelector('[data-charge][aria-pressed="true"]') : target;
+    if (focus === target) focus.tabIndex = -1;
+    focus.focus({ preventScroll: true });
   }
 
   function closeElementDetail() {
@@ -1624,7 +1645,7 @@
     });
 
     return `
-      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="Модель атома Бора для элемента ${escapeHtml(el.ruName)}">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="Оболочки ${escapeHtml(el.ruName)}, электронов ${el.electrons}">
         ${rings}
         <circle cx="${cx}" cy="${cy}" r="22" fill="var(--bohr-nucleus-fill)" stroke="var(--bohr-nucleus-stroke)" stroke-width="1.5"/>
         <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="var(--bohr-nucleus-text)" font-size="13" font-weight="700">+${el.z}</text>
@@ -1641,15 +1662,98 @@
     "7s": 109, "5f": 87, "6d": 51, "7p": 23
   };
 
+  function formatSubshell([name, count]) {
+    return name + String(count).replace(/\d/g, digit => "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]);
+  }
+
+  function configurationFor(el, charge) {
+    if (!charge) return { ...el, electrons: el.z, charge: 0, changes: [] };
+
+    const actual = new Map(el.subshells);
+    const ref = META.ionOccupancies[el.symbol]?.[charge];
+    if (ref) {
+      // Ground-state rearrangements (e.g. V⁺, Ni⁺) cannot be inferred from Z alone.
+      for (const [name, count] of Object.entries(ref)) actual.set(name, count);
+    } else if (charge > 0) {
+      // Formal approximation for missing data. Remove outer ns before (n−1)d.
+      let left = charge;
+      for (const [name, count] of [...el.subshells].reverse()) {
+        const take = Math.min(left, count);
+        actual.set(name, count - take);
+        left -= take;
+        if (!left) break;
+      }
+    } else {
+      let left = -charge;
+      for (const [name, size] of AUFBAU_SEQUENCE) {
+        const count = actual.get(name) || 0;
+        const add = Math.min(left, 2 * size - count);
+        actual.set(name, count + add);
+        left -= add;
+        if (!left) break;
+      }
+    }
+
+    const neutral = new Map(el.subshells);
+    const changes = [];
+    for (const [name] of AUFBAU_SEQUENCE) {
+      const before = neutral.get(name) || 0;
+      const after = actual.get(name) || 0;
+      if (before !== after) changes.push({ name, before, after });
+    }
+    const subshells = [...actual].filter(([, count]) => count)
+      .sort(([a], [b]) => Number(a[0]) - Number(b[0]) || "spdf".indexOf(a[1]) - "spdf".indexOf(b[1]));
+    const shells = [];
+    for (const [name, count] of subshells) {
+      const i = Number(name[0]) - 1;
+      shells[i] = (shells[i] || 0) + count;
+    }
+    const fullConfig = subshells.map(formatSubshell).join(" ") || "Нет электронов";
+    const core = [86, 54, 36, 18, 10, 2].map(z => BY_Z.get(z))
+      .find(atom => atom.subshells.every(([name, count]) => actual.get(name) === count));
+    const coreLevels = new Map(core?.subshells);
+    const shortConfig = core ? [`[${core.symbol}]`, ...subshells.filter(([name]) => !coreLevels.has(name))
+      .map(formatSubshell)].join(" ") : fullConfig;
+    return { ...el, subshells, shells, fullConfig, shortConfig, electrons: el.z - charge,
+      charge, changes, formal: !ref && el.z !== 1 };
+  }
+
+  function configurationSelector(el) {
+    return `<section class="ec-section" aria-label="Электронная конфигурация">
+      <h2 class="detail-page-title">Электронная конфигурация</h2>
+      <div class="ec-choice">
+        <h3>Степень окисления</h3>
+        <div class="ox-pills-row" role="group" aria-label="Степень окисления">
+          ${el.oxidationStates.map(n => oxidationBadge(el, n, "ox-pill", state.charge)).join("")}
+        </div>
+      </div>
+      ${oxidationLegend(el, true)}
+      <div class="ec-result">${renderConfiguration(el)}</div>
+      <details class="ec-guide"><summary>Как читать диаграмму и правила заполнения</summary>
+        ${renderOrbitalGuide()}
+      </details>
+    </section>`;
+  }
+
+  function renderComparison(atom, ion) {
+    if (!ion.charge) return "";
+    const delta = ion.changes.map(({ name, before, after }) =>
+      `<span>${formatSubshell([name, before])} → ${formatSubshell([name, after])}</span>`).join("");
+    return `<div class="ec-comparison">
+      <div>Атом ${atom.symbol} · ${atom.z} e⁻ <b>${escapeHtml(state.fullFormula ? atom.fullConfig : atom.shortConfig)}</b></div>
+      <div class="ec-delta">Изменения ${delta}</div>
+    </div>`;
+  }
+
   function orbitalLevels(el) {
     const actual = new Map(el.subshells);
-    let remaining = el.z;
+    let remaining = el.electrons;
     return AUFBAU_SEQUENCE.map(([name, size]) => {
       const expected = Math.min(remaining, 2 * size);
       remaining -= expected;
       const count = actual.get(name) || 0;
       const pairs = Math.max(0, count - size);
-      return { name, size, count, expected, pairs, singles: count - 2 * pairs };
+      return { name, size, count, expected, pairs, singles: count - 2 * pairs, changed: el.changes.some(c => c.name === name) };
     });
   }
 
@@ -1675,7 +1779,7 @@
         const x = {s: 35, p: 100, d: 209, f: 348}[name[1]];
         const w = size * 25;
         const side = size <= 3;
-        return `<g role="button" class="ec-level" tabindex="0" data-orbital="${name}"
+        return `<g role="button" class="ec-level${level.changed ? " ec-changed" : ""}" tabindex="0" data-orbital="${name}"
           aria-pressed="${name === selected.name}" aria-label="${name}, электронов ${count} из ${size * 2}"
           transform="translate(${x} ${ENERGY_ROWS[name]})">
           <rect x="-7" y="-8" width="${w + (side ? 39 : 14)}" height="${side ? 41 : 58}" fill="transparent"/>
@@ -1706,35 +1810,41 @@
       <p>${reason}</p>`;
   }
 
-  function renderConfiguration(el) {
+  function renderConfiguration(atom) {
+    const el = configurationFor(atom, state.charge);
     const levels = orbitalLevels(el);
-    const selected = levels.filter(level => level.count).pop();
+    const selected = levels.filter(level => level.changed).pop() || levels.filter(level => level.count).pop() || levels[0];
+    const label = !el.charge ? "Нейтральный атом" : el.formal ? "Формальная модель" : "Свободный ион";
+    const sign = el.charge < 0 ? "−" : "+";
+    const symbol = el.symbol + (el.charge ? `<sup>${Math.abs(el.charge) === 1 ? "" : Math.abs(el.charge)}${sign}</sup>` : "");
     const singles = levels.reduce((sum, level) => sum + level.singles, 0);
-    const exceptions = levels.filter(level => level.count !== level.expected);
+    const exceptions = el.charge ? [] : levels.filter(level => level.count !== level.expected);
     const changed = key => exceptions.map(level => `${level.name}<sup>${level[key]}</sup>`).join(" ");
     return `<div class="ec-view">
       <header class="ec-heading">
-        <div><h2 class="detail-page-title">Электронная конфигурация</h2>
-          <div class="ec-name">${escapeHtml(el.ruName)} · ${el.symbol} · Основное состояние атома</div>
+        <div class="ec-species" aria-live="polite">
+          <strong>${symbol}</strong><span>${label} · ${el.electrons} e⁻</span>
         </div>
-        <dl class="ec-totals"><div><dt>Электронов</dt><dd>${el.z}</dd></div>
+        <dl class="ec-totals"><div><dt>Протонов</dt><dd>${el.z}</dd></div>
           <div><dt>Неспаренных</dt><dd>${singles}</dd></div></dl>
       </header>
       <div class="ec-formula">
         <div class="level-radio-group" role="group" aria-label="Запись конфигурации">
-          <button type="button" class="level-radio-btn active" data-formula="short" aria-pressed="true">Краткая</button>
-          <button type="button" class="level-radio-btn" data-formula="full" aria-pressed="false">Полная</button>
+          <button type="button" class="level-radio-btn ${!state.fullFormula ? "active" : ""}" data-formula="short" aria-pressed="${!state.fullFormula}">Краткая</button>
+          <button type="button" class="level-radio-btn ${state.fullFormula ? "active" : ""}" data-formula="full" aria-pressed="${state.fullFormula}">Полная</button>
         </div>
-        <strong aria-live="polite">${escapeHtml(el.shortConfig)}</strong>
+        <strong aria-live="polite">${escapeHtml(state.fullFormula ? el.fullConfig : el.shortConfig)}</strong>
       </div>
+      ${renderComparison(atom, el)}
       ${el.z >= 104 ? '<p class="detail-note">Для этого элемента приведена расчётная конфигурация.</p>' : ""}
       <div class="ec-layout">
         <section class="ec-plot">
           <h3>Энергетическая диаграмма</h3>
           <div class="ec-legend"><span><b class="ec-pair">↑↓</b> Пара</span>
-            <span><b class="ec-single">↑</b> Один электрон</span><span><b class="ec-vacant"></b> Свободно</span></div>
+            <span><b class="ec-single">↑</b> Один электрон</span><span><b class="ec-vacant"></b> Свободно</span>${el.charge ? '<span class="ec-key-change">Изменилось</span>' : ""}</div>
           ${energyDiagram(levels, selected)}
           <p>Нажмите на подуровень, чтобы разобрать его заполнение. Ось E задаёт условный порядок, расстояния между подуровнями не в масштабе.</p>
+          ${el.charge ? `<p class="detail-note">Степень окисления в соединении не определяет реальный заряд и число неспаренных электронов у атома.</p>` : ""}
         </section>
         <aside class="ec-info">
           <section class="ec-inspector" aria-live="polite" aria-atomic="true">${orbitalInspector(selected)}</section>
@@ -1796,15 +1906,8 @@
     const prevEl = BY_Z.get(prevZ);
     const nextEl = BY_Z.get(nextZ);
 
-    const tabs = [
-      { id: "atom", label: "Об элементе" },
-      { id: "config", label: "Электронная конфигурация" }
-    ];
-
     const groupDisplay = el.group !== null ? `${el.group} / ${el.casGroup}` : `— / ${el.casGroup}`;
-    const bodyHtml = state.detailTab === "config"
-      ? renderConfiguration(el) + renderOrbitalGuide()
-      : `
+    const bodyHtml = `
         <div class="detail-top-bar">
           <div>
             <h2 class="detail-page-title">${escapeHtml(el.ruName)} (${escapeHtml(el.symbol)})</h2>
@@ -1848,11 +1951,6 @@
           </section>
         </div>
 
-        <div class="detail-formula">
-          <span>Электронная конфигурация ${renderHintBtn("config")}</span>
-          <strong>${escapeHtml(el.fullConfig)}</strong>
-        </div>
-
         <section class="detail-section">
           <h3>История открытия</h3>
           <div class="detail-discovery">
@@ -1865,13 +1963,12 @@
         <section class="detail-section">
           <h3>Химические свойства</h3>
           <p class="detail-lead">${escapeHtml(el.chemicalNotes)}</p>
-          <h4>Степени окисления ${renderHintBtn("oxidation")}</h4>
-          <div class="ox-pills-row">${buildOxidationPillsHtml(el)}</div>
-          ${oxidationLegend(el)}
           ${el.stableOxidation.length ? `<p class="detail-note">Характерные степени окисления в соединениях: <strong>${el.stableOxidation.map(formatOxNum).join(", ")}</strong>.</p>` : ""}
         </section>
 
-        <section class="detail-section">
+        ${configurationSelector(el)}
+
+        <section class="detail-section detail-uses">
           <h3>Применение</h3>
           <p class="detail-lead">${escapeHtml(el.applications)}</p>
         </section>
@@ -1922,12 +2019,10 @@
         </div>
 
         ${chainButton(el.z)}
-        <nav class="detail-tabs" aria-label="Разделы элемента">
-          ${tabs.map((t) => `
-            <button type="button" class="detail-tab-btn ${state.detailTab === t.id ? "active" : ""}" data-detail-tab="${t.id}">
-              <span>${escapeHtml(t.label)}</span>
-            </button>
-          `).join("")}
+        <nav class="detail-jumps" aria-label="На этой странице">
+          <button type="button" data-jump="detail-top-bar">Свойства</button>
+          <button type="button" data-jump="ec-section">Электронная конфигурация</button>
+          <button type="button" data-jump="detail-uses">Применение и изотопы</button>
         </nav>
 
         <div class="detail-nav-footer">
@@ -1948,11 +2043,6 @@
         </div>
       </div>
     `;
-    if (state.detailTab === "config") {
-      const tabs = dom.elementDetailOverlay.querySelector(".detail-tabs");
-      const active = tabs.querySelector(".active");
-      tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
-    }
   }
 
   // ==================== МОДАЛЬНЫЕ ОКНА МЕНДЕЛЕЕВА И ВЕРСИИ ====================
@@ -2940,8 +3030,13 @@
         openElementModal(next);
         return;
       }
+      const chargeBtn = e.target.closest("[data-charge]");
+      if (chargeBtn) {
+        openElementDetail(state.modalZ, Number(chargeBtn.dataset.charge), true);
+        return;
+      }
       if (e.target.closest("#modalDetailsBtn")) {
-        openElementDetail(state.modalZ, "atom");
+        openElementDetail(state.modalZ);
         return;
       }
       if (e.target.closest("#modalConfigToggleBtn")) {
@@ -2968,15 +3063,22 @@
         closeElementDetail();
         return;
       }
-      const tabBtn = e.target.closest("[data-detail-tab]");
-      if (tabBtn) {
-        state.detailTab = tabBtn.dataset.detailTab;
-        renderElementDetail();
+      const jump = e.target.closest("[data-jump]");
+      if (jump) {
+        goToDetailSection(jump.dataset.jump);
+        return;
+      }
+      const panel = dom.elementDetailOverlay;
+      const chargeBtn = e.target.closest("[data-charge]");
+      if (chargeBtn) {
+        state.charge = Number(chargeBtn.dataset.charge);
+        panel.querySelectorAll("[data-charge]").forEach(btn => btn.setAttribute("aria-pressed", String(btn === chargeBtn)));
+        panel.querySelector(".ec-result").innerHTML = renderConfiguration(BY_Z.get(state.detailZ));
         return;
       }
       const gotoBtn = e.target.closest("[data-detail-goto]");
       if (gotoBtn) {
-        openElementDetail(Number(gotoBtn.dataset.detailGoto), state.detailTab);
+        openElementDetail(Number(gotoBtn.dataset.detailGoto));
         return;
       }
       const unitBtn = e.target.closest("[data-temp-unit]");
@@ -2986,9 +3088,9 @@
         return;
       }
       const orbital = e.target.closest("[data-orbital]");
-      const panel = dom.elementDetailOverlay;
       if (orbital) {
-        const level = orbitalLevels(BY_Z.get(state.detailZ)).find(item => item.name === orbital.dataset.orbital);
+        const ion = configurationFor(BY_Z.get(state.detailZ), state.charge);
+        const level = orbitalLevels(ion).find(item => item.name === orbital.dataset.orbital);
         panel.querySelectorAll("[data-orbital]").forEach(btn => btn.setAttribute("aria-pressed", String(btn === orbital)));
         const inspector = panel.querySelector(".ec-inspector");
         inspector.innerHTML = orbitalInspector(level);
@@ -3000,8 +3102,12 @@
       }
       const formula = e.target.closest("[data-formula]");
       if (formula) {
-        const el = BY_Z.get(state.detailZ);
-        panel.querySelector(".ec-formula strong").textContent = formula.dataset.formula === "full" ? el.fullConfig : el.shortConfig;
+        state.fullFormula = formula.dataset.formula === "full";
+        const atom = BY_Z.get(state.detailZ);
+        const ion = configurationFor(atom, state.charge);
+        panel.querySelector(".ec-formula strong").textContent = state.fullFormula ? ion.fullConfig : ion.shortConfig;
+        const comparison = panel.querySelector(".ec-comparison b");
+        if (comparison) comparison.textContent = state.fullFormula ? atom.fullConfig : atom.shortConfig;
         panel.querySelectorAll("[data-formula]").forEach(btn => {
           btn.classList.toggle("active", btn === formula);
           btn.setAttribute("aria-pressed", String(btn === formula));
@@ -3080,7 +3186,7 @@
           openElementModal(next);
         } else if (state.detailZ !== null) {
           const next = adjacentElement(state.detailZ, delta);
-          openElementDetail(next, state.detailTab);
+          openElementDetail(next);
         }
       }
     });
