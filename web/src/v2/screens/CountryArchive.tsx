@@ -4,7 +4,7 @@ import { useYears, YearProgress, EmptyResults, Score, Filters } from './archiveP
 import { group } from './archivePapers';
 import { Mark, useGroups, type Material } from './archiveVariants';
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Maximize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { countryFlags } from './countryFlags';
 import { documentsFor, yearsFor } from './olympiadDocuments';
 import './countryArchive.css';
@@ -61,6 +61,9 @@ type ReaderProps = {
 };
 
 export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const toggleLabel = collapsed ? 'Раскрыть материалы' : 'Свернуть материалы';
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const [choice, setChoice] = useState('');
   const selected = Math.max(0, docs.findIndex(d => d.url === choice));
   const [alternate, setAlternate] = useState(false);
@@ -84,10 +87,17 @@ export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
     return duplicate ? d.label + ' · ' + d.url.split('/').pop() : d.label;
   };
   return (
-    <div className="oa-study">
+    <div className="oa-study" data-collapsed={collapsed}>
       <aside>
-        <h2>Материалы · {docs.length}</h2>
-        <div className="oa-papers">
+        <div className="oa-materials-head">
+          <h2>Материалы · {docs.length}</h2>
+          <button type="button" aria-label={toggleLabel} title={toggleLabel}
+            aria-expanded={!collapsed} aria-controls="oa-papers"
+            onClick={() => setCollapsed(value => !value)}>
+            <ToggleIcon size={18} aria-hidden="true"/>
+          </button>
+        </div>
+        <div className="oa-papers" id="oa-papers">
           {docs.map((d,i) => <button key={d.url} type="button" aria-pressed={i === selected}
             onClick={() => setChoice(d.url)}>
             <span><strong>{d.done && <span className="oa-tick" aria-label="Решено">✓ </span>}{d.kind}</strong>{title(d)}</span>
