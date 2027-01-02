@@ -2,6 +2,7 @@ import { useYears, YearProgress, EmptyResults, Score, Filters } from './archiveP
 import { competitionGroups, type Entry } from './archivePapers';
 import { useGroups } from './archiveVariants';
 import React, { useEffect, useState } from 'react';
+import { CustomSelect } from '../components/CustomSelect';
 import { ArrowLeft } from 'lucide-react';
 import { MaterialViewer } from './CountryArchive';
 import { season, type Competition } from './competitions';
@@ -59,20 +60,29 @@ export function CompetitionArchive({ event, onBack }: { event: Competition; onBa
       <Filters/>
       {!!year && <div className="oa-selectors">
         <label>Год
-          <select aria-label="Год" value={year} onChange={e => setYear(Number(e.target.value))}>
-            {options.map(y => <option key={y} value={y}>{season(event,y)}{suffix(y)}</option>)}
-          </select>
+          <CustomSelect
+            ariaLabel="Год"
+            value={year}
+            onChange={(val) => setYear(Number(val))}
+            options={options.map((y) => ({ value: y, label: `${season(event, y)}${suffix(y)}` }))}
+          />
         </label>
         <YearProgress code={code} year={year}/>
         {!!areas.length && <label>Регион
-          <select aria-label="Регион" value={region} onChange={e => setArea(e.target.value)}>
-            {areas.map(a => <option key={a}>{a}</option>)}
-          </select>
+          <CustomSelect
+            ariaLabel="Регион"
+            value={region}
+            onChange={(val) => setArea(val)}
+            options={areas.map((a) => ({ value: a, label: a }))}
+          />
         </label>}
-        {!!grades.length && <label>Класс
-          <select aria-label="Класс" value={currentGrade} onChange={e => setGrade(Number(e.target.value))}>
-            {grades.map(g => <option key={g} value={g}>{g}</option>)}
-          </select>
+        {!!grades.length && currentGrade !== undefined && <label>Класс
+          <CustomSelect
+            ariaLabel="Класс"
+            value={currentGrade}
+            onChange={(val) => setGrade(Number(val))}
+            options={grades.map((g) => ({ value: g, label: String(g) }))}
+          />
         </label>}
       </div>}
       {!year ? <EmptyResults/> : loading || (pending && !!result?.index) ? <p role="status">Загружаем список материалов…</p> :

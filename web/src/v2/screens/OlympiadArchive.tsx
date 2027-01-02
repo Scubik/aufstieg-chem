@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CustomSelect } from '../components/CustomSelect';
 import { CountryArchive } from './CountryArchive';
 import { Map as MapIcon, X, ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { competitions, season, type Competition } from './competitions';
@@ -91,10 +92,15 @@ function ArchiveContent() {
           <div className="oa-tools">
             <input type="search" aria-label="Поиск по странам" placeholder="Найти страну" value={query}
               onChange={event => setQuery(event.target.value)} />
-            <select aria-label="Регион" value={region} onChange={event => setRegion(event.target.value)}>
-              <option value="">Все регионы</option>
-              {regions.map(r => <option key={r.title}>{r.title}</option>)}
-            </select>
+            <CustomSelect
+              ariaLabel="Регион"
+              value={region}
+              onChange={(val) => setRegion(val)}
+              options={[
+                { value: '', label: 'Все регионы' },
+                ...regions.map((r) => ({ value: r.title, label: r.title })),
+              ]}
+            />
             <span role="status">Найдено: {total}</span>
             <Filters/>
           </div>

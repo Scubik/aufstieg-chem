@@ -1,3 +1,4 @@
+import { CustomSelect } from '../v2/components/CustomSelect';
 import { filenames } from '../data/libraryBooks';
 import './library.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -475,14 +476,25 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
               {['Книги','Другие материалы','Все'][i]}</button>)}
           </div>
           )}
-          <select aria-label="Раздел химии" value={activeSubject} onChange={e=>setActiveSubject(e.target.value)}>
-            <option value="all">Все разделы</option>
-            {subjectCounts.map(([name])=><option key={name}>{name}</option>)}
-          </select>
-          <select aria-label="Сортировка библиотеки" value={sort} onChange={e=>setSort(e.target.value)}>
-            <option value="catalog">По умолчанию</option><option value="title">По названию</option>
-            {scope==='books' && <option value="author">По автору</option>}
-          </select>
+          <CustomSelect
+            ariaLabel="Раздел химии"
+            value={activeSubject}
+            onChange={(val) => setActiveSubject(val)}
+            options={[
+              { value: 'all', label: 'Все разделы' },
+              ...subjectCounts.map(([name]) => ({ value: name, label: name })),
+            ]}
+          />
+          <CustomSelect
+            ariaLabel="Сортировка библиотеки"
+            value={sort}
+            onChange={(val) => setSort(val)}
+            options={[
+              { value: 'catalog', label: 'По умолчанию' },
+              { value: 'title', label: 'По названию' },
+              ...(scope === 'books' ? [{ value: 'author', label: 'По автору' }] : []),
+            ]}
+          />
           <a href="https://t.me/Aufchem_lib" target="_blank" rel="noopener noreferrer"><Send size={14}/>Канал библиотеки</a>
         </div>
         {!hideToolbar && (

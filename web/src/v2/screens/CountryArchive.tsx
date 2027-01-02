@@ -1,3 +1,4 @@
+import { CustomSelect } from '../components/CustomSelect';
 import { track } from '../../data/traffic';
 import { useYears, YearProgress, EmptyResults, Score, Filters } from './archiveProgress';
 import { group } from './archivePapers';
@@ -30,13 +31,15 @@ export function CountryArchive({ code, name, onBack }: Props) {
         <img className="oa-flag" src={countryFlags[code]} alt="" width={36} height={27}/>
         <h1 className="v2-page-title">{name} <Score code={code}/></h1>
         {!!year && <label>Год
-          <select value={year} onChange={event => {
-            setYear(Number(event.target.value));
-          }}>
-            {options.map(y => <option key={y} value={y}>
-              {['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}{suffix(y)}
-            </option>)}
-          </select>
+          <CustomSelect
+            ariaLabel="Год"
+            value={year}
+            onChange={(val) => setYear(Number(val))}
+            options={options.map((y) => ({
+              value: y,
+              label: `${['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}${suffix(y)}`,
+            }))}
+          />
         </label>}
         {!!year && <YearProgress code={code} year={year}/>}
       </header>
@@ -89,10 +92,16 @@ export function MaterialViewer({ name, code, year, docs }: ReaderProps) {
             <ChevronRight size={16}/>
           </button>)}
         </div>
-        <select className="oa-mobile-doc" aria-label="Материал" value={selected}
-          onChange={e => setChoice(docs[Number(e.target.value)].url)}>
-          {docs.map((d,i) => <option key={d.url} value={i}>{d.done && '✓ '}{d.kind} {title(d) && '· ' + title(d)}</option>)}
-        </select>
+        <CustomSelect
+          className="oa-mobile-doc"
+          ariaLabel="Материал"
+          value={selected}
+          onChange={(val) => setChoice(docs[Number(val)].url)}
+          options={docs.map((d, i) => ({
+            value: i,
+            label: `${d.done ? '✓ ' : ''}${d.kind}${title(d) ? ' · ' + title(d) : ''}`,
+          }))}
+        />
         {!docs.some(d => /решени|ответ|критери/i.test(d.kind)) &&
           <small>Отдельных решений для этой подборки в архиве нет.</small>}
       </aside>

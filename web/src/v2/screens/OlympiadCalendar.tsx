@@ -1,3 +1,4 @@
+import { CustomSelect } from '../components/CustomSelect';
 import React, { useEffect, useState } from 'react';
 import { Bookmark, CalendarPlus, ChevronLeft, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
 import {events, levels, types, type Round} from './season';
@@ -85,17 +86,44 @@ export function OlympiadCalendar({isAdmin = false}: {isAdmin?: boolean}){
   return <div className="v2-scroll"><div className="v2-container oc">
     <div className="oc-title"><h1 className="v2-page-title">Календарь олимпиад</h1><span>2026 / 27</span></div>
     <div className="oc-toolbar">
-      <select className="oc-contest" aria-label="Олимпиада" value={contest} onChange={e=>pick(e.target.value)}>
-        <option value="">Все олимпиады</option>
-        {olympiads.map(([id,name])=><option key={id} value={id}>{name}</option>)}
-      </select>
+      <CustomSelect
+        className="oc-contest"
+        ariaLabel="Олимпиада"
+        value={contest}
+        onChange={(val) => pick(val)}
+        options={[
+          { value: '', label: 'Все олимпиады' },
+          ...olympiads.map(([id, name]) => ({ value: String(id), label: String(name) })),
+        ]}
+      />
       <label><Search size={17}/><input aria-label="Поиск олимпиад" type="search" placeholder="Найти олимпиаду" value={query} onChange={e=>{setQuery(e.target.value);setDay('');}}/></label>
-      <select aria-label="Класс" value={grade} onChange={e=>{setGrade(e.target.value);setDay('');}}><option value="">Все классы</option>
-        {[5,6,7,8,9,10,11].map(n=><option key={n} value={n}>{n} класс</option>)}</select>
-      <select aria-label="Уровень" value={level} onChange={e=>{setLevel(e.target.value);setDay('');}}><option value="">Все уровни</option>
-        {levels.map((t,i)=><option key={t} value={i}>{t}</option>)}</select>
-      <select aria-label="Этап" value={kind} onChange={e=>{setKind(e.target.value);setDay('');}}><option value="">Все этапы</option>
-        {types.map((t,i)=><option key={t} value={i}>{t}</option>)}</select>
+      <CustomSelect
+        ariaLabel="Класс"
+        value={grade}
+        onChange={(val) => { setGrade(val); setDay(''); }}
+        options={[
+          { value: '', label: 'Все классы' },
+          ...[5,6,7,8,9,10,11].map((n) => ({ value: String(n), label: `${n} класс` })),
+        ]}
+      />
+      <CustomSelect
+        ariaLabel="Уровень"
+        value={level}
+        onChange={(val) => { setLevel(val); setDay(''); }}
+        options={[
+          { value: '', label: 'Все уровни' },
+          ...levels.map((t, i) => ({ value: String(i), label: t })),
+        ]}
+      />
+      <CustomSelect
+        ariaLabel="Этап"
+        value={kind}
+        onChange={(val) => { setKind(val); setDay(''); }}
+        options={[
+          { value: '', label: 'Все этапы' },
+          ...types.map((t, i) => ({ value: String(i), label: t })),
+        ]}
+      />
     </div>
     <div className="oc-layout">
       <aside>

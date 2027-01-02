@@ -1445,26 +1445,26 @@ export const ModernApp: React.FC = () => {
             <span className="v2-nav-group-label">Справочник</span>
             <button
               type="button"
-              className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
+              className={`v2-nav-item vsosh-nav pro-gold ${section === 'stats' ? 'active' : ''}`}
               onClick={() => setSection('stats')}
               title="Статистика ВсОШ"
             >
               <span className="v2-nav-item-left">
                 <BarChart3 size={17} />
                 <span className="v2-nav-label">Статистика ВсОШ</span>
-              </span><span className="vsosh-pro">PRO</span>
+              </span>
             </button>
 
             <button
               type="button"
-              className={`v2-nav-item lab-nav ${section === 'lab' ? 'active' : ''}`}
+              className={`v2-nav-item lab-nav pro-gold ${section === 'lab' ? 'active' : ''}`}
               onClick={() => setSection('lab')}
               title="Экспериментальный тур"
             >
               <span className="v2-nav-item-left">
                 <TestTubes size={17} style={{flexShrink:0}} />
-                <span className="v2-nav-label">Экспериментальный<br />тур</span>
-              </span><span className="vsosh-pro">PRO</span>
+                <span className="v2-nav-label">Экспериментальный тур</span>
+              </span>
             </button>
 
             <button
@@ -2253,7 +2253,7 @@ export const ModernApp: React.FC = () => {
 
               <button
                 type="button"
-                className={`v2-nav-item vsosh-nav ${section === 'stats' ? 'active' : ''}`}
+                className={`v2-nav-item vsosh-nav pro-gold ${section === 'stats' ? 'active' : ''}`}
                 onClick={() => {
                   setSection('stats');
                   setMobileMoreOpen(false);
@@ -2262,18 +2262,18 @@ export const ModernApp: React.FC = () => {
                 <span className="v2-nav-item-left">
                   <BarChart3 size={17} />
                   <span>Статистика ВсОШ</span>
-                </span><span className="vsosh-pro">PRO</span>
+                </span>
               </button>
 
               <button
                 type="button"
-                className={`v2-nav-item vsosh-nav ${section === 'lab' ? 'active' : ''}`}
+                className={`v2-nav-item vsosh-nav pro-gold ${section === 'lab' ? 'active' : ''}`}
                 onClick={() => {setSection('lab');setMobileMoreOpen(false)}}
               >
                 <span className="v2-nav-item-left">
                   <TestTubes size={17} />
                   <span>Экспериментальный тур</span>
-                </span><span className="vsosh-pro">PRO</span>
+                </span>
               </button>
 
               <button
