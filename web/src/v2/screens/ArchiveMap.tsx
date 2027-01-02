@@ -6,6 +6,8 @@ import data from './world.json';
 import './archiveMap.css';
 
 // Natural Earth Admin 0 (1:50m), world-atlas 2.0.2. Natural Earth I projection.
+// RU/UA use the shared Admin 1 line (Natural Earth 1:10m, v5.1.1)
+// along UA-09, UA-14, UA-23 and UA-65 for the Russian constitutional perspective.
 const shapes = data.paths as unknown as Record<string,[string,number,number]>;
 const W=1200, H=560;
 type Country={code:string;name:string};
@@ -129,6 +131,7 @@ export default function ArchiveMap({countries,open}:{countries:Country[];open:(c
     <div className="atlas-key"><span>Есть задания</span>
       {user && marks && <><span data-state="partial">Начато</span><span data-state="complete">Решено всё</span></>}
       <span className="atlas-off">Вне подборки</span>
+      <div>Граница России и Украины показана по позиции РФ на 2026 год.</div>
       <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>
     </div>
   </section>;
