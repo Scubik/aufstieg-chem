@@ -92,7 +92,6 @@ export default function Reference({mode}:{mode:number}){
    }):mode===3?equations.slice(0,limit).map(e=><details key={e.formula}><summary><b>{formula(e.formula)}</b> <small>{e.links.length} PDF</small></summary>
      {e.links.map(d=><Source key={d.key} d={d}/>)}</details>):
    records.slice(0,limit).map(d=><article key={d.key}><Source d={d}/>
-    {d.limited&&<small>Текст частично не распознан</small>}
     {d.hits.length>0&&<p>{d.hits.map(display).join(' · ')}</p>}</article>)}
   </div>
   {!size?<p>Совпадений нет. Попробуйте другую формулу или снимите фильтры.</p>:size>limit&&<button className="lab-more" onClick={()=>more(limit+40)}>Показать ещё</button>}
