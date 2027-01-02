@@ -478,13 +478,13 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
   return (
     <div className="v2-scroll">
       <div className="v2-container">
-        <div className="v2-page-header">
-          <div>
+        <div className="v2-page-header v2-stats-header">
+          <div className="v2-stats-header-copy">
             <h1 className="v2-page-title">{headerMeta.title}</h1>
             <div className="v2-page-subtitle">{headerMeta.subtitle(data?.years ?? [])}</div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="v2-stats-header-actions">
             <div className="v2-segmented" role="tablist" aria-label="Раздел статистики">
               {(
                 [
