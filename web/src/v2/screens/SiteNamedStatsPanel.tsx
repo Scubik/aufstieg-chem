@@ -259,36 +259,6 @@ export const SiteNamedStatsPanel: React.FC<SiteNamedStatsPanelProps> = ({
 
   return (
     <>
-      {/* 4-cell Summary Bar */}
-      <div className="v2-stats-summary-bar">
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Синтезов с метками</span>
-          <span className="v2-stats-num">{index.taggedCount.toLocaleString('ru-RU')}</span>
-          <span className="v2-stats-sub">
-            {taggedPct}% от {index.matchedCount.toLocaleString('ru-RU')} сопоставленных ({matchedPct}% каталога)
-          </span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Видимых меток на этапах</span>
-          <span className="v2-stats-num">{totalVisibleSteps.toLocaleString('ru-RU')}</span>
-          <span className="v2-stats-sub">подсвечено на стрелках</span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Правил именных реакций</span>
-          <span className="v2-stats-num">{REACTIONS.length}</span>
-          <span className="v2-stats-sub">
-            {totalUniqueExamples} с видимыми примерами в CbyD
-          </span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Точное совпадение цепочек</span>
-          <span className="v2-stats-num">{exactPct}%</span>
-          <span className="v2-stats-sub">
-            {index.exactStepsCount.toLocaleString('ru-RU')} из {index.matchedCount.toLocaleString('ru-RU')} синтезов
-          </span>
-        </div>
-      </div>
-
       {/* Full Registry Table (no level column / sort) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

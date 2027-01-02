@@ -523,36 +523,6 @@ export const VsoshSectionsStatsPanel: React.FC<VsoshSectionsStatsPanelProps> = (
 
   return (
     <>
-      {/* 4-cell Flat Summary Bar */}
-      <div className="v2-stats-summary-bar">
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Эквивалентных задач</span>
-          <span className="v2-stats-num">{fmtEq(summary.totalEq)}</span>
-          <span className="v2-stats-sub">{summary.sharePct}% от {matchingTasks.length} задач выборки</span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Задач с разделом</span>
-          <span className="v2-stats-num">{summary.uniqueTasks}</span>
-          <span className="v2-stats-sub">из них {summary.mixedTasks} смешанных</span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">{meta.itemNounPlural}</span>
-          <span className="v2-stats-num">{summary.uniqueCodes}</span>
-          <span className="v2-stats-sub">из {summary.totalCodesArchive} за 10 сезонов</span>
-        </div>
-        <div className="v2-stats-cell">
-          <span className="v2-stats-lbl">Закл. / Регион</span>
-          <span className="v2-stats-num">
-            {metric === 'tasks' ? summary.finalTasks : fmtEq(summary.finalEq)}{' '}
-            <span style={{ color: 'var(--v2-ink-muted)', fontWeight: 500 }}>/</span>{' '}
-            {metric === 'tasks' ? summary.regionTasks : fmtEq(summary.regionEq)}
-          </span>
-          <span className="v2-stats-sub">
-            {metric === 'tasks' ? 'задач по этапам' : 'экв. задач по этапам'}
-          </span>
-        </div>
-      </div>
-
       {/* Interactive Filter Controls */}
       <div className="v2-stats-filters">
         <div className="v2-segmented" aria-label="Фильтр по этапу">

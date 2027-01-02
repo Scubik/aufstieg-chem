@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CountryArchive } from './CountryArchive';
-import { Map as MapIcon, X, ChevronRight, Flag, Globe2, GraduationCap, Trophy, Languages, FileText, ExternalLink } from 'lucide-react';
+import { Map as MapIcon, X, ChevronRight, Flag, Globe2, GraduationCap, Trophy } from 'lucide-react';
 import { competitions, season, type Competition } from './competitions';
 import { CompetitionArchive } from './CompetitionArchive';
 import { countryFlags } from './countryFlags';
@@ -15,22 +15,6 @@ const groups = [
   { title: 'ВсОШ', icon: Trophy },
   { title: 'Перечневые олимпиады', icon: GraduationCap },
   { title: 'Международные этапы', icon: Globe2 },
-  { title: 'Переведённые олимпиады', icon: Languages },
-];
-
-const translatedOlympiads = [
-  {
-    code: 'vn',
-    country: 'Вьетнам',
-    title: 'Национальная олимпиада Вьетнама по химии (переводы на русский)',
-    items: [
-      { year: 2026, label: '2026 · День 2 (RU)', file: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2026_Day2_RU.pdf' },
-      { year: 2025, label: '2025 · День 2 (RU)', file: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2025_Day2_RU.pdf' },
-      { year: 2024, label: '2024 · День 2 (RU)', file: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2024_Day2_RU.pdf' },
-      { year: 2023, label: '2023 (RU)', file: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2023_RU.pdf' },
-      { year: 2022, label: '2022 (RU)', file: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2022_RU.pdf' },
-    ],
-  },
 ];
 
 export function OlympiadArchive(account: Account) {
@@ -102,36 +86,8 @@ function ArchiveContent() {
             </button>
           ))}
         </div>
-        {tab!==0 && tab!==4 && <Filters/>}
-        {tab === 4 ? <div className="oa-collections oa-translations">
-          {translatedOlympiads.map((tr) => (
-            <section className="oa-level-group" key={tr.code}>
-              <h2 className="oa-tr-heading">
-                <img className="oa-flag" src={countryFlags[tr.code]} width={36} height={27} alt="" />
-                <span>{tr.country}</span>
-                <small>{tr.items.length}</small>
-              </h2>
-              <p className="v2-page-subtitle">{tr.title}</p>
-              <div className="oa-events">
-                {tr.items.map((doc) => (
-                  <a
-                    key={doc.file}
-                    href={doc.file}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="oa-tr-link"
-                  >
-                    <span className="oa-tr-left">
-                      <FileText size={17} aria-hidden="true" />
-                      <strong>{doc.label}</strong>
-                    </span>
-                    <ExternalLink size={16} aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div> : tab === 0 ? <div className="oa-catalog">
+        {tab!==0 && <Filters/>}
+        {tab === 0 ? <div className="oa-catalog">
           <div className="oa-tools">
             <input type="search" aria-label="Поиск по странам" placeholder="Найти страну" value={query}
               onChange={event => setQuery(event.target.value)} />
@@ -148,7 +104,7 @@ function ArchiveContent() {
               {r.countries.map(([code, name, source]) => (
                 <button key={code} type="button" onClick={() => openCountry({code, name})}>
                   <img className="oa-flag" src={countryFlags[code]} width={36} height={27} alt="" />
-                  <span className="oa-country-info"><span>{name} <Score code={code}/></span>{source && <small>{source}</small>}</span>
+                  <span className="oa-country-info"><span>{name}{code === 'vn' && <span className="oa-ru-badge" title="Есть перевод на русский">RU</span>} <Score code={code}/></span>{source && <small>{source}</small>}</span>
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               ))}

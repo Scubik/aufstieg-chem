@@ -6,9 +6,24 @@ const languages: Record<string, string> = {
   NL: 'нидерл.', IT: 'итал.', HI: 'хинди', JA: 'яп.', UA: 'укр.', FL: 'флам.',
 };
 
+const VIETNAM_TRANSLATIONS: Record<number, { kind: string; label: string; url: string }> = {
+  2026: { kind: 'Перевод (RU)', label: 'День 2 · русский перевод', url: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2026_Day2_RU.pdf' },
+  2025: { kind: 'Перевод (RU)', label: 'День 2 · русский перевод', url: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2025_Day2_RU.pdf' },
+  2024: { kind: 'Перевод (RU)', label: 'День 2 · русский перевод', url: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2024_Day2_RU.pdf' },
+  2023: { kind: 'Перевод (RU)', label: 'Русский перевод', url: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2023_RU.pdf' },
+  2022: { kind: 'Перевод (RU)', label: 'Русский перевод', url: './data/olympiads/translations/vietnam/Chemistry_Olympiad_Vietnam_2022_RU.pdf' },
+};
+
 export function yearsFor(code: string) {
-  if (extra[code]) return Object.keys(extra[code]).map(Number).sort((a,b) => b - a);
-  return Array.from(new Set(Object.values(files[code]).flat())).sort((a,b) => b - a);
+  const base = extra[code]
+    ? Object.keys(extra[code]).map(Number)
+    : Array.from(new Set(Object.values(files[code]).flat()));
+  if (code === 'vn') {
+    for (const y of Object.keys(VIETNAM_TRANSLATIONS).map(Number)) {
+      if (!base.includes(y)) base.push(y);
+    }
+  }
+  return base.sort((a,b) => b - a);
 }
 
 function describe(code: string, path: string, year: number) {
@@ -58,13 +73,18 @@ function describe(code: string, path: string, year: number) {
 }
 
 export function documentsFor(code: string, year: number) {
-  if (extra[code]) return extra[code][year];
-  return Object.entries(files[code]).filter(([,years]) => years.includes(year)).map(([pattern]) => {
-    const path = pattern.replace(/@/g, String(year));
-    const url = path.startsWith('https://') ? path : path.startsWith('~')
-      ? 'https://www.chemistry-olympiad.com/resources/chemistry/' + path.slice(1)
-      : 'https://file.chemistry-olympiad.com/' + path;
-    const [kind, label] = describe(code, path, year);
-    return { kind, label, url };
-  });
+  const docs = extra[code]
+    ? [...(extra[code][year] || [])]
+    : Object.entries(files[code]).filter(([,years]) => years.includes(year)).map(([pattern]) => {
+        const path = pattern.replace(/@/g, String(year));
+        const url = path.startsWith('https://') ? path : path.startsWith('~')
+          ? 'https://www.chemistry-olympiad.com/resources/chemistry/' + path.slice(1)
+          : 'https://file.chemistry-olympiad.com/' + path;
+        const [kind, label] = describe(code, path, year);
+        return { kind, label, url };
+      });
+  if (code === 'vn' && VIETNAM_TRANSLATIONS[year]) {
+    docs.unshift(VIETNAM_TRANSLATIONS[year]);
+  }
+  return docs;
 }

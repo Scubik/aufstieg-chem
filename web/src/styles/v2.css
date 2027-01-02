@@ -352,9 +352,21 @@
 .v2-sidebar:not(.collapsed) .lab-nav {
   height: auto;
   min-height: 46px;
-  padding-block: 5px;
-  line-height: 1.3;
+  padding-block: 6px;
+  line-height: 1.25;
   text-align: left;
+  gap: 8px;
+}
+
+.lab-nav .v2-nav-item-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.lab-nav .v2-nav-label {
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .lab-nav .vsosh-pro {
@@ -1290,11 +1302,14 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   height: 34px;
+  padding: 0 10px;
   border-radius: 6px;
   background: var(--v2-surface-2);
   border: 1px solid var(--v2-border);
   color: var(--v2-ink-2);
+  cursor: pointer;
   transition: border-color 0.13s ease, background-color 0.13s ease, color 0.13s ease;
 }
 
@@ -1311,7 +1326,6 @@
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
-  padding-right: 4px;
 }
 .v2-sort-icon-right.rotated {
   transform: rotate(180deg);
@@ -1378,17 +1392,16 @@
 }
 
 .v2-sort-icon-left {
-  position: absolute;
-  left: 8px;
+  flex-shrink: 0;
   pointer-events: none;
   opacity: 0.72;
 }
 
 .v2-sort-icon-right {
-  position: absolute;
-  right: 7px;
+  flex-shrink: 0;
   pointer-events: none;
   opacity: 0.65;
+  transition: transform 0.14s ease;
 }
 
 .v2-publication-sort select {
