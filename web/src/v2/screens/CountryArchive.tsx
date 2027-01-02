@@ -24,26 +24,28 @@ export function CountryArchive({ code, name, onBack }: Props) {
 
   return <div className="v2-scroll">
     <div className="v2-container oa-detail">
-      <button type="button" className="v2-btn" onClick={onBack}>
-        <ArrowLeft size={16}/> К списку стран
-      </button>
-      <header>
-        <img className="oa-flag" src={countryFlags[code]} alt="" width={36} height={27}/>
-        <h1 className="v2-page-title">{name} <Score code={code}/></h1>
-        {!!year && <label>Год
-          <CustomSelect
-            ariaLabel="Год"
-            value={year}
-            onChange={(val) => setYear(Number(val))}
-            options={options.map((y) => ({
-              value: y,
-              label: `${['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}${suffix(y)}`,
-            }))}
-          />
-        </label>}
-        {!!year && <YearProgress code={code} year={year}/>}
-      </header>
-      <Filters/>
+      <div className="oa-detail-top">
+        <button type="button" className="v2-btn" onClick={onBack}>
+          <ArrowLeft size={16}/> К списку стран
+        </button>
+        <header>
+          <img className="oa-flag" src={countryFlags[code]} alt="" width={36} height={27}/>
+          <h1 className="v2-page-title">{name} <Score code={code}/></h1>
+          {!!year && <label>Год
+            <CustomSelect
+              ariaLabel="Год"
+              value={year}
+              onChange={(val) => setYear(Number(val))}
+              options={options.map((y) => ({
+                value: y,
+                label: `${['cn','vn'].includes(code) && y !== 1988 ? (y - 1) + '/' + y : y}${suffix(y)}`,
+              }))}
+            />
+          </label>}
+          {!!year && <YearProgress code={code} year={year}/>}
+        </header>
+        <Filters/>
+      </div>
       {failed ? <p role="alert">Не удалось определить варианты. Обновите страницу.</p> :
         pending && year ? <p role="status">Подбираем варианты…</p> : visible.length ?
         <MaterialViewer key={year} name={name} code={code} year={year} docs={visible[0].papers} /> : <EmptyResults/>}

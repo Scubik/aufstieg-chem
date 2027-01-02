@@ -53,11 +53,13 @@ export function CompetitionArchive({ event, onBack }: { event: Competition; onBa
 
   return <div className="v2-scroll">
     <div className="v2-container oa-detail oa-event">
-      <button type="button" className="v2-btn" onClick={onBack}>
-        <ArrowLeft size={16}/> Вернуться в архив
-      </button>
-      <h1 className="v2-page-title">{name} <Score code={code}/></h1>
-      <Filters/>
+      <div className="oa-detail-top">
+        <button type="button" className="v2-btn" onClick={onBack}>
+          <ArrowLeft size={16}/> Вернуться в архив
+        </button>
+        <h1 className="v2-page-title">{name} <Score code={code}/></h1>
+        <Filters/>
+      </div>
       {!!year && <div className="oa-selectors">
         <label>Год
           <CustomSelect
