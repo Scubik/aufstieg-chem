@@ -316,8 +316,21 @@ export const SnakeCanvasView: React.FC<SnakeCanvasViewProps> = ({
         drawRoundedRect(ctx, l.x - 8, l.y - 8, l.width + 16, l.height + 16, 14);
         ctx.fill();
       }
-      const img = drawableMap.get(l.bitmap.canvas) ?? l.bitmap.canvas;
-      ctx.drawImage(img, l.x, l.y, l.width, l.height);
+      const lVec =
+        useSvg && !l.bitmap.isColored && l.bitmap.recIdx !== undefined
+          ? path2dCache.get(l.bitmap.recIdx)
+          : undefined;
+      if (lVec) {
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.scale(l.width / lVec.sw, l.height / lVec.sh);
+        ctx.fillStyle = inkColor;
+        ctx.fill(lVec.path, 'evenodd');
+        ctx.restore();
+      } else {
+        const img = drawableMap.get(l.bitmap.canvas) ?? l.bitmap.canvas;
+        ctx.drawImage(img, l.x, l.y, l.width, l.height);
+      }
     }
 
     // Nodes

@@ -147,8 +147,7 @@ const SECTION_HEADERS: Record<StatsTab, { title: string; subtitle: (years: strin
   },
   site: {
     title: 'Статистика CbyD · Именные реакции',
-    subtitle: () =>
-      'Покрытие и частота распознанных именных реакций по базе CbyD на видимых этапах синтезов',
+    subtitle: () => '',
   },
 };
 
@@ -518,16 +517,6 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
                 Сбросить фильтры
               </button>
             )}
-            {activeTab === 'organic' && data?.sourceUrl && (
-              <button
-                type="button"
-                className="v2-pill-btn"
-                onClick={() => openExternalUrl(data.sourceUrl)}
-              >
-                <span>Google Таблица</span>
-                <ExternalLink size={13} />
-              </button>
-            )}
           </div>
         </div>
 
@@ -573,32 +562,6 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
           </div>
         ) : (
         <>
-
-        {/* 4-cell Flat Summary Bar */}
-        <div className="v2-stats-summary-bar">
-          <div className="v2-stats-cell">
-            <span className="v2-stats-lbl">Стадий в выборке</span>
-            <span className="v2-stats-num">{summary.totalSteps}</span>
-            <span className="v2-stats-sub">{summary.explicitPct}% явно указаны в условии</span>
-          </div>
-          <div className="v2-stats-cell">
-            <span className="v2-stats-lbl">Уникальных задач</span>
-            <span className="v2-stats-num">{summary.uniqueTasks}</span>
-            <span className="v2-stats-sub">за {data.years.length} олимпиадных сезонов</span>
-          </div>
-          <div className="v2-stats-cell">
-            <span className="v2-stats-lbl">Именных реакций</span>
-            <span className="v2-stats-num">{summary.uniqueReactions}</span>
-            <span className="v2-stats-sub">канонических типов</span>
-          </div>
-          <div className="v2-stats-cell">
-            <span className="v2-stats-lbl">Закл. / Регион</span>
-            <span className="v2-stats-num">
-              {summary.finalCount} <span style={{ color: 'var(--v2-ink-muted)', fontWeight: 500 }}>/</span> {summary.regionCount}
-            </span>
-            <span className="v2-stats-sub">стадий по этапам</span>
-          </div>
-        </div>
 
         {/* Interactive Filter Controls */}
         <div className="v2-stats-filters">
@@ -737,7 +700,7 @@ const Report: React.FC<VsoshStatsScreenV2Props & {user:User}> = ({
           {/* Season Distribution + Grade Breakdown */}
           <div className="v2-card">
             <div className="v2-card-head">
-              <h2 className="v2-card-title">По сезонам и классам</h2>
+              <h2 className="v2-card-title">По годам и классам</h2>
               <span style={{ fontSize: 11.5, color: 'var(--v2-ink-muted)' }}>
                 Нажмите столбец для фильтра
               </span>

@@ -194,6 +194,9 @@ async function decodeRecord(raw: Uint8Array, rec: RawImageRecord): Promise<ChemB
     if (w <= 0 || h <= 0) return null;
 
     const canvas = makeCanvas(w, h);
+    if (rec.length === 0) {
+      return { canvas, width: w, height: h, isColored: false };
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
@@ -292,6 +295,7 @@ export async function unpackSequence(payload: Uint8Array): Promise<SequenceModel
     if (idx < 0 || idx >= records.length) return null;
     if (decodedCache.has(idx)) return decodedCache.get(idx) ?? null;
     const decoded = await decodeRecord(raw, records[idx]);
+    if (decoded) decoded.recIdx = idx;
     decodedCache.set(idx, decoded);
     return decoded;
   }

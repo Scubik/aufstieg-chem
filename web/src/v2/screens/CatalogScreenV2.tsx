@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown, ChevronDown, Search, X,
+  ArrowUpDown, Check, ChevronDown, Search, X,
 } from 'lucide-react';
 import type { CatalogFilter, CatalogItem, SortOption } from '../../types/models';
 import { REACTION_MAP, reactionColorById } from '../../data/namedReactions';
@@ -161,6 +161,89 @@ interface CatalogScreenV2Props {
   onSelectRandom: () => void;
 }
 
+const SORT_OPTIONS: Array<[SortOption, string]> = [
+  ['name_asc', 'По названию'],
+  ['year_desc', 'Сначала новые'],
+  ['year_asc', 'Сначала ранние'],
+  ['steps_asc', 'Сначала короткие'],
+  ['steps_desc', 'Сначала длинные'],
+  ['author_asc', 'По автору'],
+  ['named_desc', 'Больше именных реакций'],
+  ['named_asc', 'Меньше именных реакций'],
+];
+
+const SortDropdown: React.FC<{ value: SortOption; onChange: (next: SortOption) => void }> = ({
+  value,
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const currentLabel = SORT_OPTIONS.find(([id]) => id === value)?.[1] ?? 'По названию';
+
+  return (
+    <div ref={rootRef} className="v2-sort-dropdown">
+      <button
+        type="button"
+        className={`v2-publication-sort ${value !== 'name_asc' ? 'active' : ''} ${open ? 'open' : ''}`}
+        aria-label="Сортировка синтезов"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <ArrowUpDown size={13} className="v2-sort-icon-left" aria-hidden="true" />
+        <span className="v2-sort-value">{currentLabel}</span>
+        <ChevronDown
+          size={13}
+          className={`v2-sort-icon-right ${open ? 'rotated' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div className="v2-sort-menu" role="listbox" aria-label="Варианты сортировки">
+          {SORT_OPTIONS.map(([id, label]) => {
+            const selected = id === value;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={`v2-sort-option ${selected ? 'selected' : ''}`}
+                onClick={() => {
+                  onChange(id);
+                  setOpen(false);
+                }}
+              >
+                <span>{label}</span>
+                {selected && <Check size={14} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   items: displayItems,
   totalCount,
@@ -304,21 +387,7 @@ export const CatalogScreenV2: React.FC<CatalogScreenV2Props> = ({
   return (
     <div className="v2-catalog-shell">
       <div className="v2-publications">
-        <label className={`v2-publication-sort ${sort !== 'name_asc' ? 'active' : ''}`}>
-          <ArrowUpDown size={13} className="v2-sort-icon-left" aria-hidden="true" />
-          <select aria-label="Сортировка синтезов" value={sort}
-            onChange={event => onSort(event.target.value as SortOption)}>
-            <option value="name_asc">По названию</option>
-            <option value="year_desc">Сначала новые</option>
-            <option value="year_asc">Сначала ранние</option>
-            <option value="steps_asc">Сначала короткие</option>
-            <option value="steps_desc">Сначала длинные</option>
-            <option value="author_asc">По автору</option>
-            <option value="named_desc">Больше именных реакций</option>
-            <option value="named_asc">Меньше именных реакций</option>
-          </select>
-          <ChevronDown size={13} className="v2-sort-icon-right" aria-hidden="true" />
-        </label>
+        <SortDropdown value={sort} onChange={onSort} />
         <YearPicker options={publicationYears} range={years} onChange={onYears} />
         <StagePicker options={stepCounts} range={stages} onChange={onStages} />
         <span className="v2-publication-count" role="status">

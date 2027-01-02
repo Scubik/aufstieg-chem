@@ -111,7 +111,7 @@ function ReportSample({ section, subscribe }: { section: Section; subscribe: () 
   const choices: View[] = ['ranking', 'seasons'];
   if (section.id === 'inorganic') choices.push('map');
   const title = view === 'ranking' ? section.title :
-    view === 'map' ? 'Тепловая карта элементов' : 'По сезонам и классам';
+    view === 'map' ? 'Тепловая карта элементов' : 'По годам и классам';
   return (
     <div className="vs-sample">
       <div className="vs-sample-top">

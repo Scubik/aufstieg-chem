@@ -1463,8 +1463,8 @@ export const ModernApp: React.FC = () => {
             >
               <span className="v2-nav-item-left">
                 <TestTubes size={17} style={{flexShrink:0}} />
-                <span className="v2-nav-label">Экспериментальный<br />тур <span className="vsosh-pro">PRO</span></span>
-              </span>
+                <span className="v2-nav-label">Экспериментальный<br />тур</span>
+              </span><span className="vsosh-pro">PRO</span>
             </button>
 
             <button
@@ -2071,7 +2071,7 @@ export const ModernApp: React.FC = () => {
             <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем рейтинг…'}</p>)}
           {section === 'achievements' && (status==='ready' ?
             <ArchiveProgress key={authUser?.uid || 'guest'} user={authUser} signIn={handleSignInGoogle}>
-              <Achievements practice={practice} catalog={studyCatalog} chains={chainTotals} open={setSection}/>
+              <Achievements practice={practice} catalog={studyCatalog} chains={chainTotals} open={setSection} isAdmin={isAdmin}/>
             </ArchiveProgress> : <p>{status==='error'?'Не удалось загрузить каталог':'Загружаем достижения…'}</p>)}
           {section === 'calendar' && <OlympiadCalendar isAdmin={isAdmin}/>}
           {section === 'lab' && <React.Suspense fallback={<p>Загружаем экспериментальный тур…</p>}>

@@ -956,6 +956,11 @@ const ReactionTimelineFeed: React.FC<ReactionTimelineFeedProps> = ({
                       <div className="v2-diagram-viewport v2-hfeed-viewport">
                         <ChemDiagramImage
                           chem={step.reaction.combined}
+                          svgTuple={
+                            useSvg && svgMap && step.reaction.combined.recIdx !== undefined
+                              ? (svgMap[step.reaction.combined.recIdx] ?? null)
+                              : null
+                          }
                           alt={`Реагенты и условия (стадия ${idx + 1})`}
                           isDark={isDark}
                           adaptiveDark={adaptiveDark}

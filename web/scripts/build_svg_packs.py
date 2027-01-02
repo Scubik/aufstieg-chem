@@ -3,8 +3,8 @@
 Ultra-fast full-database ChemDraw SVG builder (Python liblzma + native Go 16-goroutine core).
 
 1. Scans all syntheses from web/public/data/catalog.json + pack_XX.bin
-   (only molecule images: `start` and `step.target`, including sub-sequences —
-   skipping reagents, conditions, named-reaction labels, and citations).
+   (molecule images `start` and `step.target`, plus `step.reagent` conditions/reagents,
+   including sub-sequences — skipping named-reaction labels and citations).
 2. Deduplicates identical bitmaps by blake2b content hash.
 3. Streams all unique gray4 payloads through the native Go vectorizer (`vec_go.exe`)
    running 16 goroutines (exact v2 3-regime max-precision algorithm, Mean IoU 96.44%).
@@ -78,6 +78,9 @@ def _scan_chunk(args: tuple[str, list[dict[str, Any]]]) -> list[tuple[str, int, 
                     t_idx = st.get("target")
                     if isinstance(t_idx, int) and 0 <= t_idx < len(recs):
                         mol_idxs.add(t_idx)
+                    r_idx = st.get("reagent")
+                    if isinstance(r_idx, int) and 0 <= r_idx < len(recs):
+                        mol_idxs.add(r_idx)
                     if isinstance(st.get("sub"), dict):
                         _walk(st["sub"])
 
@@ -143,11 +146,11 @@ def main() -> None:
 
     t_scan = time.time() - t_start
     n_unique = len(unique_jobs)
-    print(f"Scan done in {t_scan:.1f}s: {total_refs} refs -> {n_unique} unique molecules", flush=True)
+    print(f"Scan done in {t_scan:.1f}s: {total_refs} refs -> {n_unique} unique bitmaps (molecules + reagents)", flush=True)
 
     # Stream to native Go vectorizer over stdin/stdout concurrently
     t_vec = time.time()
-    print(f"Vectorizing {n_unique} unique molecules with native Go ({bin_path.name}) ...", flush=True)
+    print(f"Vectorizing {n_unique} unique bitmaps with native Go ({bin_path.name}) ...", flush=True)
     proc = subprocess.Popen(
         [str(bin_path)],
         stdin=subprocess.PIPE,
@@ -251,7 +254,7 @@ def main() -> None:
 
     total_time = time.time() - t_start
     print(f"\nALL DONE in {total_time:.1f}s (xz pack: {time.time() - t_comp:.1f}s)!", flush=True)
-    print(f"Syntheses packed: {len(manifest_items)} | Unique molecules: {n_unique}", flush=True)
+    print(f"Syntheses packed: {len(manifest_items)} | Unique bitmaps: {n_unique}", flush=True)
     print(
         f"Raw SVG JSON: {total_raw_json / (1024*1024):.1f} MB -> "
         f"XZ packed: {total_xz_bytes / (1024*1024):.1f} MB ({len(chunk_sizes)} chunks)",

@@ -273,21 +273,23 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
   }, [mergedItems]);
 
   const [scope,setScope]=useState<'books'|'more'|'all'>('books');
+  const effectiveScope: 'books'|'more'|'all' = isAdmin ? scope : 'books';
   const [sort,setSort]=useState('catalog');
   const inLibrary=(url:string)=>/^https?:\/\/t\.me\/aufchem_lib\/\d+/i.test(url);
   const bookCount=mergedItems.filter(e=>inLibrary(e.item.url)).length;
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/ё/g, 'е');
     return mergedItems.filter((entry) => {
+      if (!isAdmin && !inLibrary(entry.item.url)) return false;
       if (activeSubject !== 'all' && entry.subject !== activeSubject) return false;
       if (activeFormat !== 'all' && entry.format !== activeFormat) return false;
-      if(scope!=='all' && inLibrary(entry.item.url)!==(scope==='books'))return false;
+      if(effectiveScope!=='all' && inLibrary(entry.item.url)!==(effectiveScope==='books'))return false;
       const haystack=[entry.item.title,entry.item.description,entry.subject,entry.format,entry.domain,
         filenames.get(entry.item.id)||''].join(' ').toLowerCase().replace(/ё/g,'е');
       return q.split(/\s+/).every(word=>haystack.includes(word));
     }).sort((a,b)=>sort==='title'?a.item.title.localeCompare(b.item.title,'ru',{numeric:true}):
       sort==='author'?a.item.description.localeCompare(b.item.description,'ru'):0);
-  }, [mergedItems, query, activeSubject, activeFormat,scope,sort]);
+  }, [mergedItems, query, activeSubject, activeFormat, effectiveScope, sort, isAdmin]);
 
   const groupedItems = useMemo(() => {
     const groups = new Map<string, EnrichedResource[]>();
@@ -466,11 +468,13 @@ export const ResourcesScreen: React.FC<ResourcesScreenProps> = ({
         </div>
 
         <div className="lib-tools">
+          {isAdmin && (
           <div className="lib-tabs" role="group" aria-label="Раздел библиотеки">
             {(['books','more','all'] as const).map((id,i)=><button type="button" key={id}
-              aria-pressed={scope===id} onClick={()=>{setScope(id);setSort('catalog');setActiveFormat('all');setActiveSubject('all');}}>
+              aria-pressed={effectiveScope===id} onClick={()=>{setScope(id);setSort('catalog');setActiveFormat('all');setActiveSubject('all');}}>
               {['Книги','Другие материалы','Все'][i]}</button>)}
           </div>
+          )}
           <select aria-label="Раздел химии" value={activeSubject} onChange={e=>setActiveSubject(e.target.value)}>
             <option value="all">Все разделы</option>
             {subjectCounts.map(([name])=><option key={name}>{name}</option>)}

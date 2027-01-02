@@ -96,6 +96,17 @@
 .oa-level-group .oa-events {
   display:block; margin:0; border:1px solid var(--v2-border); border-radius:14px; overflow:hidden;
 }
+.oa-tr-heading { display:flex; align-items:center; gap:10px; }
+.oa-tr-link {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 18px; border-radius:14px; border:1px solid var(--v2-border);
+  background:var(--v2-surface); color:var(--v2-ink); text-decoration:none;
+  transition:border-color 0.13s ease, color 0.13s ease;
+}
+.oa-tr-link:hover, .oa-tr-link:focus-visible { border-color:var(--v2-accent-text); color:var(--v2-accent-text); }
+.oa-tr-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.oa-tr-left strong { font-size:15px; }
+.oa-tr-link svg { flex:none; color:var(--v2-accent-text); }
 .oa-level-group .oa-events button {
   width:100%; padding:14px 18px; border:0; border-radius:0; display:grid;
   grid-template-columns:minmax(0,1fr) auto auto;
@@ -111,7 +122,18 @@
 .oa-sync-error { font-size:14px; }
 .oa-sync-error button { color:var(--v2-accent-text); background:none; border:none; text-decoration:underline; }
 @media (max-width:620px) {
-  .oa-level-group .oa-events button { padding:12px; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; }
+  .oa-tr-heading { display:flex; align-items:center; gap:10px; }
+.oa-tr-link {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 18px; border-radius:14px; border:1px solid var(--v2-border);
+  background:var(--v2-surface); color:var(--v2-ink); text-decoration:none;
+  transition:border-color 0.13s ease, color 0.13s ease;
+}
+.oa-tr-link:hover, .oa-tr-link:focus-visible { border-color:var(--v2-accent-text); color:var(--v2-accent-text); }
+.oa-tr-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.oa-tr-left strong { font-size:15px; }
+.oa-tr-link svg { flex:none; color:var(--v2-accent-text); }
+.oa-level-group .oa-events button { padding:12px; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; }
   .oa-level-group .oa-events strong { font-size:15px; }
   .oa-level-group .oa-events svg { grid-column:2; grid-row:1/3; }
   .oa-detail .oa-reader-bar strong { flex-basis:100%; }

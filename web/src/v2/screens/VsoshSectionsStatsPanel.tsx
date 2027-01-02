@@ -698,7 +698,7 @@ export const VsoshSectionsStatsPanel: React.FC<VsoshSectionsStatsPanelProps> = (
         {/* Season Distribution + Grade Breakdown */}
         <div className="v2-card">
           <div className="v2-card-head">
-            <h2 className="v2-card-title">По сезонам и классам</h2>
+            <h2 className="v2-card-title">По годам и классам</h2>
             <span style={{ fontSize: 11.5, color: 'var(--v2-ink-muted)' }}>
               Нажмите столбец для фильтра
             </span>
